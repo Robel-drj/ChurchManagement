@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../core/network/api_exceptions.dart';
-import '../core/theme/app_colors.dart';
 import '../services/post_service.dart';
 
 class PostLikeButton extends StatefulWidget {

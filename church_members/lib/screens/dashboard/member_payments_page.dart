@@ -900,7 +900,7 @@ ColorScheme get _colors => Theme.of(context).colorScheme;
                                 decimal: true,
                               ),
                               style:  TextStyle(
-                                color: _colors.onSurface,
+                                color: Color.fromARGB(255, 69, 69, 70),
                                 fontSize: 28,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: -0.5,
@@ -908,7 +908,7 @@ ColorScheme get _colors => Theme.of(context).colorScheme;
                               decoration: const InputDecoration(
                                 hintText: '0.00',
                                 hintStyle: TextStyle(
-                                  color: Color(0xFFCBD5E1),
+                                  color: Color.fromARGB(255, 172, 172, 173),
                                   fontSize: 28,
                                   fontWeight: FontWeight.w800,
                                 ),

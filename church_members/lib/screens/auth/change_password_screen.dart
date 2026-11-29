@@ -69,14 +69,15 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     required bool obscure,
     required VoidCallback onToggleObscure,
   }) {
+    final colors = Theme.of(context).colorScheme;
     return InputDecoration(
       labelText: label,
       hintText: hint,
       filled: true,
-      fillColor: AppColors.surfaceMuted.withValues(alpha: 0.45),
+      fillColor:colors.surfaceContainerHighest,
       prefixIcon: Icon(
         prefixIcon,
-        color: AppColors.textSecondary,
+        color:colors.onSurfaceVariant,
         size: 20,
       ),
       suffixIcon: IconButton(
@@ -84,7 +85,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         onPressed: onToggleObscure,
         icon: Icon(
           obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-          color: AppColors.textSecondary,
+          color:colors.onSurfaceVariant,
           size: 20,
         ),
       ),
@@ -101,17 +102,17 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: AppColors.background,
       appBar: AppBar(
         elevation: 0,
         scrolledUnderElevation: 0.5,
-        backgroundColor: AppColors.surface,
+        backgroundColor: colors.surface,
         surfaceTintColor: Colors.transparent,
-        title: const Text(
+        title:  Text(
           'Change Password',
           style: TextStyle(
-            color: AppColors.textPrimary,
+            color: Theme.of(context).colorScheme.onSurface,
             fontSize: 18,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.3,
@@ -210,7 +211,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                     color: colors.surface,
                       borderRadius: BorderRadius.circular(22),
                       border: Border.all(
                         color: AppColors.border.withValues(alpha: 0.85),
@@ -226,10 +227,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                         Text(
                           'VERIFY IDENTITY',
                           style: TextStyle(
-                            color: AppColors.textSecondary,
+                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                             fontSize: 10.5,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.8,
@@ -241,11 +242,11 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                           obscureText: _hideCurrent,
                           enabled: !_saving,
                           autofillHints: const [AutofillHints.password],
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w600,
-                          ),
+                         style: TextStyle(
+  color: colors.onSurface,
+  fontSize: 14.5,
+  fontWeight: FontWeight.w600,
+),
                           decoration: _fieldDecoration(
                             label: 'Current password',
                             hint: 'Enter your existing password',
@@ -265,10 +266,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                           child: Divider(height: 1),
                         ),
 
-                        const Text(
+                         Text(
                           'NEW CREDENTIALS',
                           style: TextStyle(
-                            color: AppColors.textSecondary,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             fontSize: 10.5,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.8,
@@ -280,8 +281,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                           obscureText: _hideNew,
                           enabled: !_saving,
                           autofillHints: const [AutofillHints.newPassword],
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
+                          style:  TextStyle(
+                            color: Theme.of(context).colorScheme.onSurface,
                             fontSize: 14.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -310,8 +311,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                           controller: _confirmPassword,
                           obscureText: _hideConfirm,
                           enabled: !_saving,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
+                          style:  TextStyle(
+                           color: Theme.of(context).colorScheme.onSurface,
                             fontSize: 14.5,
                             fontWeight: FontWeight.w600,
                           ),

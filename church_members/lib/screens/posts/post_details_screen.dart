@@ -20,6 +20,7 @@ class PostDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final title = _firstPostValue(post, const [
       'title',
       'post_title',
@@ -53,16 +54,17 @@ class PostDetailsScreen extends StatelessWidget {
     final displayAuthor = creator.isNotEmpty ? creator : 'Church Community';
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      
       appBar: AppBar(
         elevation: 0,
         scrolledUnderElevation: 0.5,
-        backgroundColor: AppColors.surface,
+        backgroundColor: colors.surface,
+foregroundColor: colors.onSurface,
         surfaceTintColor: Colors.transparent,
-        title: const Text(
+        title:  Text(
           'Post',
           style: TextStyle(
-            color: AppColors.textPrimary,
+            color: colors.onSurface,
             fontSize: 18,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.3,
@@ -86,7 +88,7 @@ class PostDetailsScreen extends StatelessWidget {
                 // Main Social Post Card
                 Container(
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: colors.surface,
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(
                       color: AppColors.border.withValues(alpha: 0.85),
@@ -133,8 +135,8 @@ class PostDetailsScreen extends StatelessWidget {
                                           displayAuthor,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: AppColors.textPrimary,
+                                          style:  TextStyle(
+                                            color: colors.onSurface,
                                             fontSize: 15,
                                             fontWeight: FontWeight.w800,
                                           ),
@@ -152,8 +154,8 @@ class PostDetailsScreen extends StatelessWidget {
                                     const SizedBox(height: 2),
                                     Text(
                                       _formatPostDate(publishedAt),
-                                      style: const TextStyle(
-                                        color: AppColors.textSecondary,
+                                      style:  TextStyle(
+                                        color: colors.onSurfaceVariant,
                                         fontSize: 12,
                                         fontWeight: FontWeight.w500,
                                       ),
@@ -173,8 +175,8 @@ class PostDetailsScreen extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 18),
                         child: Text(
                           title,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
+                          style:  TextStyle(
+                            color: colors.onSurface,
                             fontSize: 23,
                             height: 1.26,
                             fontWeight: FontWeight.w800,
@@ -209,10 +211,10 @@ class PostDetailsScreen extends StatelessWidget {
                                 vertical: 5,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.surfaceMuted,
+                                color: colors.surfaceContainerHighest,
                                 borderRadius: BorderRadius.circular(20),
                               ),
-                              child: const Row(
+                              child:  Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
@@ -224,7 +226,7 @@ class PostDetailsScreen extends StatelessWidget {
                                   Text(
                                     'Tap image to view full screen & zoom',
                                     style: TextStyle(
-                                      color: AppColors.textSecondary,
+                                      color: colors.onSurfaceVariant,
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -245,8 +247,8 @@ class PostDetailsScreen extends StatelessWidget {
                               : content,
                           style: TextStyle(
                             color: content.isEmpty
-                                ? AppColors.textSecondary
-                                : AppColors.textPrimary,
+                                ? colors.onSurfaceVariant
+                                : colors.onSurface,
                             fontSize: 15.5,
                             height: 1.68,
                           ),
@@ -281,18 +283,18 @@ class PostDetailsScreen extends StatelessWidget {
                                 onChanged: _applyLikeState,
                               ),
                               const Spacer(),
-                              const Row(
+                               Row(
                                 children: [
                                   Icon(
                                     Icons.favorite_border_rounded,
                                     size: 15,
-                                    color: AppColors.textSecondary,
+                                    color: 	colors.onSurfaceVariant,
                                   ),
                                   SizedBox(width: 5),
                                   Text(
                                     'Show appreciation',
                                     style: TextStyle(
-                                      color: AppColors.textSecondary,
+                                      color: 	colors.onSurfaceVariant,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w500,
                                     ),

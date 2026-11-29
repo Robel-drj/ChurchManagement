@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../core/theme/app_colors.dart';
-
 class AppTextField extends StatelessWidget {
   final String label;
   final String hint;
