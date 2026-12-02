@@ -6,6 +6,8 @@ class ApiConfig {
   static const String _configuredBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
   );
+  static const String _productionBaseUrl =
+    'https://church-management-api-41mj.onrender.com/api';
 
   /// Uses the Android emulator's host alias by default. A physical phone must
   /// provide the development computer's LAN address with API_BASE_URL.
@@ -31,11 +33,7 @@ class ApiConfig {
           : override;
     }
 
-    if (!isWeb && platform == TargetPlatform.android) {
-      return 'http:// 192.168.100.190:3000/api';
-    }
-
-    return 'http://localhost:3000/api';
+  return _productionBaseUrl;
   }
 
     static const Duration connectionTimeout = Duration(seconds: 30);
