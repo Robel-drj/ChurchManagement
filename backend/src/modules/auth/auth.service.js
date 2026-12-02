@@ -8,7 +8,12 @@ import {
   getPermittedChurchMemberships,
 } from "../../utils/platformAccess.js";
 
+
 const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET;
+console.log("JWT secret diagnostic:", {
+  exists: Boolean(ACCESS_SECRET),
+  length: ACCESS_SECRET?.length ?? 0,
+});
 const ACCESS_TTL = process.env.JWT_ACCESS_TTL || "15m";
 const REFRESH_DAYS = Number(process.env.REFRESH_TOKEN_DAYS || 30);
 const BCRYPT_ROUNDS = Number(process.env.BCRYPT_ROUNDS || 12);
