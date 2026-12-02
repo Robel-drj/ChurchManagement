@@ -17,9 +17,16 @@ async function startServer() {
       console.log(`Server running at http://${HOST}:${PORT}`);
     });
   } catch (error) {
-    console.error("Server startup failed:", error.message);
-    process.exit(1);
-  }
+  console.error("Server startup failed:");
+  console.error(error);
+  console.error("Error details:", {
+    message: error?.message,
+    code: error?.code,
+    stack: error?.stack,
+  });
+
+  process.exit(1);
+}
 }
 
 startServer();
