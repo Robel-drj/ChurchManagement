@@ -109,8 +109,7 @@ export interface InvitationListResponse {
 })
 export class PlatformService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:3000/api/platform';
-
+  private readonly apiUrl = 'https://church-management-api-41mj.onrender.com/api/platform';
   getDashboardSummary(): Observable<SummaryResponse> {
     return this.http.get<SummaryResponse>(
       `${this.apiUrl}/dashboard-summary`

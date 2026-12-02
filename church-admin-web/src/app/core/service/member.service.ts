@@ -97,7 +97,7 @@ export interface MemberResponse<T> {
 })
 export class MemberService {
 
-  private readonly apiUrl = 'http://localhost:3000/api/churches';
+  private readonly apiUrl = 'https://church-management-api-41mj.onrender.com/api/churches';
 
   constructor(private http: HttpClient) {}
 

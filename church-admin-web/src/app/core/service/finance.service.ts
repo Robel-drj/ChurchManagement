@@ -249,8 +249,7 @@ export interface UpdatePaymentMethodRequest {
   providedIn: 'root',
 })
 export class FinanceService {
-  private readonly apiUrl = 'http://localhost:3000/api/churches';
-
+  private readonly apiUrl = 'https://church-management-api-41mj.onrender.com/api/churches';
   getCategories(churchId: string): Observable<FinanceListResponse<FinanceCategory>> {
     return this.http.get<FinanceListResponse<FinanceCategory>>(
       `${this.apiUrl}/${churchId}/finance/categories`

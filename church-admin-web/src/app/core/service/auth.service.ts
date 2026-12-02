@@ -57,7 +57,7 @@ export interface LoginResponse {
 })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:3000/api/auth';
+  private readonly apiUrl = 'https://church-management-api-41mj.onrender.com/api/auth';
 
   login(credentials: {
     identifier: string;
