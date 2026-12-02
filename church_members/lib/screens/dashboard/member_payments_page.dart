@@ -659,7 +659,11 @@ ColorScheme get _colors => Theme.of(context).colorScheme;
       decoration: BoxDecoration(
         color: _colors.surface,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _colors.outline.withValues(alpha: 0.9)),
+       border: Border.all(
+  color: _colors.brightness == Brightness.dark
+      ? _colors.outlineVariant
+      : const Color(0xFFDCE4FF),
+),
         boxShadow: const [
           BoxShadow(
             color: Color(0x0B101828),
@@ -824,11 +828,13 @@ ColorScheme get _colors => Theme.of(context).colorScheme;
                         ),
                         selectedColor: AppColors.primary,
                         backgroundColor: _colors.surfaceContainerHighest,
-                        side: BorderSide(
-                          color: isSelected
-                              ? AppColors.primary
-                              : AppColors.border,
-                        ),
+                       side: BorderSide(
+  color: isSelected
+      ? AppColors.primary
+      : (_colors.brightness == Brightness.dark
+          ? _colors.outlineVariant
+          : const Color(0xFFDCE4FF)),
+),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -1150,7 +1156,11 @@ ColorScheme get _colors => Theme.of(context).colorScheme;
       decoration: BoxDecoration(
         color: _colors.surface,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.border),
+       border: Border.all(
+  color: _colors.brightness == Brightness.dark
+      ? _colors.outlineVariant
+      : const Color(0xFFDCE4FF),
+),
       ),
       child: Column(
         children: [
@@ -1215,7 +1225,11 @@ ColorScheme get _colors => Theme.of(context).colorScheme;
       decoration: BoxDecoration(
         color: _colors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border.withValues(alpha: 0.85)),
+        border: Border.all(
+  color: _colors.brightness == Brightness.dark
+      ? _colors.outlineVariant
+      : const Color(0xFFDCE4FF),
+),
         boxShadow: const [
           BoxShadow(
             color: Color(0x05101828),

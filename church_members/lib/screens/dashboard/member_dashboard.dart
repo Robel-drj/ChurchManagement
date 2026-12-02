@@ -175,7 +175,11 @@ class _MemberDashboardState extends State<MemberDashboard> {
         onViewAllPosts: () => setState(() => _selectedIndex = 1),
       ),
       _PostsTab(churchId: churchId, postService: widget.postService),
-      _EventsTab(churchId: churchId, eventService: widget.eventService),
+      _EventsTab(
+  churchId: churchId,
+  eventService: widget.eventService,
+  onBack: () => setState(() => _selectedIndex = 0),
+),
       _PaymentsTab(churchId: churchId, paymentService: widget.paymentService),
       _ProfileTab(
         user: widget.user,
@@ -790,7 +794,13 @@ class _EventsTab extends StatelessWidget {
   final String? churchId;
   final EventService eventService;
 
-  const _EventsTab({required this.churchId, required this.eventService});
+  final VoidCallback onBack;
+
+const _EventsTab({
+  required this.churchId,
+  required this.eventService,
+  required this.onBack,
+});
 
   @override
   Widget build(BuildContext context) {
@@ -804,13 +814,28 @@ class _EventsTab extends StatelessWidget {
       );
     }
 
-    return _DataListPage(
-      title: 'Church Events',
-      subtitle: 'Discover what is happening in your church community.',
-      icon: Icons.calendar_month_rounded,
-      future: eventService.getPublishedEvents(churchId!),
-      type: 'event',
-    );
+    return Column(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+    Padding(
+      padding: const EdgeInsets.only(left: 8, top: 4),
+      child: IconButton(
+        tooltip: 'Back to Feed',
+        icon: const Icon(Icons.arrow_back),
+        onPressed: onBack,
+      ),
+    ),
+    Expanded(
+      child: _DataListPage(
+        title: 'Church Events',
+        subtitle: 'Discover what is happening in your church community.',
+        icon: Icons.calendar_month_rounded,
+        future: eventService.getPublishedEvents(churchId!),
+        type: 'event',
+      ),
+    ),
+  ],
+);
   }
 }
 
@@ -868,9 +893,14 @@ class _ProfileTab extends StatelessWidget {
       useSafeArea: true,
       showDragHandle: true,
      
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+     shape: RoundedRectangleBorder(
+  borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+  side: BorderSide(
+    color: Theme.of(context).brightness == Brightness.dark
+        ? Theme.of(context).colorScheme.outlineVariant
+        : const Color(0xFFDCE4FF),
+  ),
+),
       builder: (sheetContext) {
         return SafeArea(
           child: Padding(
@@ -1010,6 +1040,7 @@ class _ProfileTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return ListView(
       padding: EdgeInsets.zero,
       children: [
@@ -1201,7 +1232,11 @@ children: [
                 decoration: BoxDecoration(
                  color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(
+  color: colors.brightness == Brightness.dark
+      ? colors.outlineVariant
+      : const Color(0xFFDCE4FF),
+),
                 ),
                 child: Column(
                   children: [
@@ -1241,7 +1276,11 @@ children: [
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     backgroundColor: Theme.of(context).colorScheme.surface,
-                    side: const BorderSide(color: AppColors.border),
+                    side: BorderSide(
+  color: Theme.of(context).brightness == Brightness.dark
+      ? Theme.of(context).colorScheme.outlineVariant
+      : const Color(0xFFDCE4FF),
+),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),
@@ -1556,7 +1595,11 @@ class _ContentCardState extends State<_ContentCard> {
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.border.withValues(alpha: 0.85)),
+       border: Border.all(
+  color: Theme.of(context).brightness == Brightness.dark
+      ? Theme.of(context).colorScheme.outlineVariant
+      : const Color(0xFFDCE4FF),
+),
         boxShadow: const [
           BoxShadow(
             color: Color(0x07101828),
@@ -1719,6 +1762,7 @@ class _ContentCardState extends State<_ContentCard> {
               child: ContentMediaGallery(
                 media: data['media'],
                 enableDownload: isPost,
+                enableFullScreenImage: !isPost,
               ),
             ),
 

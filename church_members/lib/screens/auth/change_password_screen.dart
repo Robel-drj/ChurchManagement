@@ -95,7 +95,11 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: AppColors.border),
+        borderSide: BorderSide(
+  color: colors.brightness == Brightness.dark
+      ? colors.outlineVariant
+      : const Color(0xFFDCE4FF),
+),
       ),
     );
   }
@@ -214,8 +218,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                      color: colors.surface,
                       borderRadius: BorderRadius.circular(22),
                       border: Border.all(
-                        color: AppColors.border.withValues(alpha: 0.85),
-                      ),
+  color: colors.brightness == Brightness.dark
+      ? colors.outlineVariant
+      : const Color(0xFFDCE4FF),
+),
                       boxShadow: const [
                         BoxShadow(
                           color: Color(0x07101828),

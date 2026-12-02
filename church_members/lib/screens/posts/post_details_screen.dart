@@ -54,14 +54,13 @@ class PostDetailsScreen extends StatelessWidget {
     final displayAuthor = creator.isNotEmpty ? creator : 'Church Community';
 
     return Scaffold(
-      
       appBar: AppBar(
         elevation: 0,
         scrolledUnderElevation: 0.5,
         backgroundColor: colors.surface,
-foregroundColor: colors.onSurface,
+        foregroundColor: colors.onSurface,
         surfaceTintColor: Colors.transparent,
-        title:  Text(
+        title: Text(
           'Post',
           style: TextStyle(
             color: colors.onSurface,
@@ -90,9 +89,11 @@ foregroundColor: colors.onSurface,
                   decoration: BoxDecoration(
                     color: colors.surface,
                     borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: AppColors.border.withValues(alpha: 0.85),
-                    ),
+                   border: Border.all(
+  color: colors.brightness == Brightness.dark
+      ? colors.outlineVariant
+      : const Color(0xFFDCE4FF),
+),
                     boxShadow: const [
                       BoxShadow(
                         color: Color(0x08101828),
@@ -135,7 +136,7 @@ foregroundColor: colors.onSurface,
                                           displayAuthor,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style:  TextStyle(
+                                          style: TextStyle(
                                             color: colors.onSurface,
                                             fontSize: 15,
                                             fontWeight: FontWeight.w800,
@@ -154,7 +155,7 @@ foregroundColor: colors.onSurface,
                                     const SizedBox(height: 2),
                                     Text(
                                       _formatPostDate(publishedAt),
-                                      style:  TextStyle(
+                                      style: TextStyle(
                                         color: colors.onSurfaceVariant,
                                         fontSize: 12,
                                         fontWeight: FontWeight.w500,
@@ -175,7 +176,7 @@ foregroundColor: colors.onSurface,
                         padding: const EdgeInsets.symmetric(horizontal: 18),
                         child: Text(
                           title,
-                          style:  TextStyle(
+                          style: TextStyle(
                             color: colors.onSurface,
                             fontSize: 23,
                             height: 1.26,
@@ -214,7 +215,7 @@ foregroundColor: colors.onSurface,
                                 color: colors.surfaceContainerHighest,
                                 borderRadius: BorderRadius.circular(20),
                               ),
-                              child:  Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
@@ -283,18 +284,18 @@ foregroundColor: colors.onSurface,
                                 onChanged: _applyLikeState,
                               ),
                               const Spacer(),
-                               Row(
+                              Row(
                                 children: [
                                   Icon(
                                     Icons.favorite_border_rounded,
                                     size: 15,
-                                    color: 	colors.onSurfaceVariant,
+                                    color: colors.onSurfaceVariant,
                                   ),
                                   SizedBox(width: 5),
                                   Text(
                                     'Show appreciation',
                                     style: TextStyle(
-                                      color: 	colors.onSurfaceVariant,
+                                      color: colors.onSurfaceVariant,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w500,
                                     ),
