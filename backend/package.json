@@ -19,6 +19,7 @@
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.5.0",
     "pg": "^8.13.1",
+    "santimpay-wallet-sdk": "file:vendor/santimpay-wallet-sdk",
     "zod": "^3.24.1"
   },
   "devDependencies": {

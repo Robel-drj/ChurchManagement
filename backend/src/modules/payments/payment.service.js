@@ -2,10 +2,8 @@
 import { randomBytes } from "node:crypto";
 import { pool } from "../../config/database.js";
 import bcrypt from "bcrypt";
-import {
-  initializeChapaCheckout,
-  verifyChapaPayment,
-} from "./chapa.service.js";
+import { verifyChapaPayment } from "./chapa.service.js";
+import { initializeSantimPayCheckout } from "./santimpay.service.js";
 
 function createHttpError(message, statusCode = 400) {
   const error = new Error(message);
@@ -67,6 +65,7 @@ async function getAttemptByIdempotencyKey(
      JOIN churches c ON c.id = opa.church_id
      WHERE opa.church_id = $1
        AND u.id = $2
+       AND opa.provider = 'SantimPay'
        AND opa.idempotency_key = $3`,
     [churchId, userId, idempotencyKey]
   );
@@ -181,8 +180,8 @@ if (!passwordMatches) {
         `SELECT id
          FROM payment_methods
          WHERE church_id = $1
-           AND provider = 'Chapa'
-           AND method_name = 'Chapa Online'
+          AND provider = 'SantimPay'
+AND method_name = 'SantimPay Online'
            AND is_active = TRUE
          LIMIT 1`,
         [churchId]
@@ -192,7 +191,7 @@ if (!passwordMatches) {
 
       if (!method) {
         throw createHttpError(
-          "Chapa Online is not enabled for this church.",
+          "SantimPay Online is not enabled for this church.",
           409
         );
       }
@@ -248,7 +247,7 @@ if (!passwordMatches) {
            currency,
            status
          )
-         VALUES ($1, $2, 'Chapa', $3, $4, $5, 'ETB', 'initiating')
+         VALUES ($1, $2, 'SantimPay', $3, $4, $5, 'ETB', 'initiating')
          RETURNING
            id AS attempt_id,
            church_id,
@@ -320,14 +319,13 @@ if (!passwordMatches) {
   let checkout;
 
   try {
-    checkout = await initializeChapaCheckout({
-      attempt: extractAttempt(attempt),
-      customer: {
-        full_name: attempt.full_name,
-        phone: attempt.phone,
-        email: attempt.email,
-      },
-    });
+    checkout = await initializeSantimPayCheckout({
+  merchantReference: attempt.merchant_reference,
+  amountMinor: Number(attempt.amount_minor),
+  successRedirectUrl: process.env.SANTIMPAY_SUCCESS_URL,
+  failureRedirectUrl: process.env.SANTIMPAY_FAILURE_URL,
+  notifyUrl: process.env.SANTIMPAY_NOTIFY_URL,
+});
   } catch (error) {
     try {
       await pool.query(
@@ -439,6 +437,7 @@ export async function verifyMyContribution(
   const result = await pool.query(
     `SELECT
        opa.id,
+       opa.provider,
        opa.church_id,
        opa.contribution_id,
        opa.merchant_reference,
@@ -473,7 +472,13 @@ export async function verifyMyContribution(
       attempt_status: "succeeded",
     };
   }
-
+if (attempt.provider === "SantimPay") {
+  return {
+    contribution_id: contributionId,
+    payment_status: attempt.payment_status,
+    attempt_status: attempt.attempt_status,
+  };
+}
   const verification = await verifyChapaPayment(
     attempt.merchant_reference
   );
