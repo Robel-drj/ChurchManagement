@@ -2,8 +2,10 @@
 import { randomBytes } from "node:crypto";
 import { pool } from "../../config/database.js";
 import { verifyChapaPayment } from "./chapa.service.js";
-import { initializeSantimPayCheckout } from "./santimpay.service.js";
-
+import {
+  initializeSantimPayCheckout,
+  checkSantimPayTransaction,
+} from "./santimpay.service.js";
 function createHttpError(message, statusCode = 400) {
   const error = new Error(message);
   error.statusCode = statusCode;
@@ -459,10 +461,26 @@ export async function verifyMyContribution(
     };
   }
 if (attempt.provider === "SantimPay") {
-  return {
+  const status = {
     contribution_id: contributionId,
     payment_status: attempt.payment_status,
     attempt_status: attempt.attempt_status,
+  };
+
+  if (attempt.attempt_status !== "pending") {
+    return status;
+  }
+
+  const transaction = await checkSantimPayTransaction(
+    attempt.merchant_reference
+  );
+
+  return {
+    ...status,
+    gateway_status: transaction?.status ?? null,
+    reference_matches: transaction?.id === attempt.merchant_reference,
+    gateway_returned_amount: transaction?.amount != null,
+    gateway_returned_currency: transaction?.currency != null,
   };
 }
   const verification = await verifyChapaPayment(

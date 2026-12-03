@@ -45,3 +45,40 @@ export async function initializeSantimPayCheckout({
   providerResponse: { url: checkoutUrl.href },
 };
 }
+export async function checkSantimPayTransaction(merchantReference) {
+  const merchantId = process.env.SANTIMPAY_MERCHANT_ID?.trim();
+  const keyPath = process.env.SANTIMPAY_PRIVATE_KEY_PATH?.trim();
+  const baseUrl = process.env.SANTIMPAY_BASE_URL?.trim();
+
+  if (!merchantId || !keyPath || !baseUrl) {
+    throw new Error("SantimPay settings are missing.");
+  }
+
+  const privateKey = await readFile(keyPath, "utf8");
+  const client = new SantimpaySdk(merchantId, privateKey);
+  const signedToken = client.generateSignedTokenForGetTransaction(
+    merchantReference
+  );
+
+  const response = await fetch(
+    `${baseUrl.replace(/\/+$/, "")}/fetch-transaction-status`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: merchantReference,
+        merchantId,
+        signedToken,
+      }),
+      signal: AbortSignal.timeout(15_000),
+    }
+  );
+
+  if (!response.ok) {
+    const error = new Error("SantimPay could not check this transaction.");
+    error.statusCode = 502;
+    throw error;
+  }
+
+  return response.json();
+}
