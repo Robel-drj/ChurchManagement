@@ -56,7 +56,17 @@ app.use(
 
 app.use("/api/churches", churchRoutes);
 app.use("/api/payments/chapa", chapaNotificationRoutes);
+app.get("/api/payments/santimpay/return/success", (_req, res) => {
+  res.type("text/plain").send(
+    "Checkout finished. Return to the church app and check Giving for your contribution status."
+  );
+});
 
+app.get("/api/payments/santimpay/return/failure", (_req, res) => {
+  res.type("text/plain").send(
+    "Checkout did not complete. Return to the church app and check Giving before trying again."
+  );
+});
 app.get("/api/health", (req, res) => {
   res.json({
     success: true,
