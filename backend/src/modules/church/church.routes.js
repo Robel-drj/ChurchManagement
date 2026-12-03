@@ -135,13 +135,7 @@ router.post(
   requireChurchPermission("finance.contribution.create_self"),
   initializeMemberPayment
 );
-router.post(
-  "/:churchId/finance/online-contributions",
-  authenticate,
-  requireChurchPermission("finance.contribution.create_self"),
-  contributionConfirmationLimiter,
-  initializeMemberPayment
-);
+
 router.patch(
   "/:churchId/members/:membershipId/password",
   authenticate,
