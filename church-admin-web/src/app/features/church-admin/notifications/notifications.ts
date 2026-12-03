@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NotificationService, ChurchNotification, NotificationType, NotificationTarget, CreateNotificationRequest } from '../../../core/service/notification.service';
 import { AuthService } from '../../../core/service/auth.service';
-
+import { ChurchMember, MemberService } from '../../../core/service/member.service';
 @Component({
   selector: 'app-notifications',
   standalone: true,
@@ -50,7 +50,18 @@ export class Notifications implements OnInit {
     target_type: 'all'
   };
 
-  selectedMembershipIdsText = '';
+  private readonly memberService = inject(MemberService);
+private recipientRequestId = 0;
+
+recipientSearch = '';
+recipientResults: ChurchMember[] = [];
+selectedRecipients: ChurchMember[] = [];
+recipientPage = 1;
+recipientTotalPages = 0;
+recipientLoading = false;
+recipientSearched = false;
+recipientError = '';
+private submittedRecipientSearch = '';
 
   constructor(
     private notificationService: NotificationService,
@@ -138,9 +149,68 @@ export class Notifications implements OnInit {
       target_type: 'all'
     };
 
-    this.selectedMembershipIdsText = '';
+   this.recipientRequestId++;
+this.recipientSearch = '';
+this.submittedRecipientSearch = '';
+this.recipientResults = [];
+this.selectedRecipients = [];
+this.recipientPage = 1;
+this.recipientTotalPages = 0;
+this.recipientLoading = false;
+this.recipientSearched = false;
+this.recipientError = '';
+  }
+searchRecipients(page = 1): void {
+  if (!this.churchId || this.recipientLoading) return;
+
+  if (page === 1) {
+    this.submittedRecipientSearch = this.recipientSearch.trim();
   }
 
+  const requestId = ++this.recipientRequestId;
+  this.recipientLoading = true;
+  this.recipientError = '';
+
+  this.memberService
+    .getMembers(this.churchId, page, 20, this.submittedRecipientSearch)
+    .subscribe({
+      next: ({ data }) => {
+        if (requestId !== this.recipientRequestId) return;
+
+        this.recipientResults = data.members.filter(
+          member => member.membership_status === 'active'
+        );
+        this.recipientPage = page;
+        this.recipientTotalPages = data.pagination.totalPages;
+        this.recipientSearched = true;
+        this.recipientLoading = false;
+        this.cdr.markForCheck();
+      },
+      error: (error) => {
+        if (requestId !== this.recipientRequestId) return;
+
+        this.recipientLoading = false;
+        this.recipientResults = [];
+        this.recipientTotalPages = 0;
+        this.recipientError = error?.error?.message ?? 'Could not load members.';
+        this.cdr.markForCheck();
+      },
+    });
+}
+
+isRecipientSelected(member: ChurchMember): boolean {
+  return this.selectedRecipients.some(
+    selected => selected.membership_id === member.membership_id
+  );
+}
+
+toggleRecipient(member: ChurchMember): void {
+  this.selectedRecipients = this.isRecipientSelected(member)
+    ? this.selectedRecipients.filter(
+        selected => selected.membership_id !== member.membership_id
+      )
+    : [...this.selectedRecipients, member];
+}
   submitNotification(): void {
     if (this.saving) return;
 
@@ -164,20 +234,17 @@ export class Notifications implements OnInit {
     };
 
     if (payload.target_type === 'selected') {
-      const membershipIds = this.selectedMembershipIdsText
-        .split(',')
-        .map(id => id.trim())
-        .filter(Boolean);
+  if (!this.selectedRecipients.length) {
+    this.errorMessage = 'Select at least one member.';
+    return;
+  }
 
-      if (!membershipIds.length) {
-        this.errorMessage = 'Enter at least one membership ID.';
-        return;
-      }
-
-      payload.membership_ids = membershipIds;
-    } else {
-      delete payload.membership_ids;
-    }
+  payload.membership_ids = this.selectedRecipients.map(
+    member => member.membership_id
+  );
+} else {
+  delete payload.membership_ids;
+}
 
     this.saving = true;
     this.errorMessage = '';

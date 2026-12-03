@@ -217,59 +217,76 @@
           </select>
         </div>
 
-        <div class="form-group"
-             *ngIf="form.target_type === 'selected'">
+        <div class="form-group" *ngIf="form.target_type === 'selected'">
+  <label for="recipient-search">Find members</label>
+  <input
+    id="recipient-search"
+    name="recipientSearch"
+    [(ngModel)]="recipientSearch"
+    maxlength="100"
+    placeholder="Search by name, phone, or member number"
+    [disabled]="recipientLoading || saving"
+    (keydown.enter)="$event.preventDefault(); searchRecipients()"
+  />
 
-          <label>Membership IDs</label>
+  <button
+    type="button"
+    [disabled]="recipientLoading || saving"
+    (click)="searchRecipients()"
+  >
+    {{ recipientLoading ? 'Searching…' : (recipientSearch.trim() ? 'Search' : 'Browse members') }}
+  </button>
 
-          <textarea
-            name="membership_ids"
-            rows="4"
-            [(ngModel)]="selectedMembershipIdsText"
-            placeholder="Paste membership UUIDs separated by commas">
-          </textarea>
+  <p *ngIf="recipientError" role="alert">{{ recipientError }}</p>
 
-          <small>
-            Enter membership IDs separated by commas.
-          </small>
-        </div>
+  <p *ngIf="recipientSearched && !recipientLoading && !recipientError && !recipientResults.length">
+    No active members on this page.
+  </p>
 
-        <div class="form-group">
-          <label>Message</label>
+  <label *ngFor="let member of recipientResults">
+    <input
+      type="checkbox"
+      [checked]="isRecipientSelected(member)"
+      [disabled]="saving"
+      (change)="toggleRecipient(member)"
+    />
+    {{ member.full_name }} · {{ member.phone }}
+  </label>
 
-          <textarea
-            name="message"
-            rows="7"
-            [(ngModel)]="form.message"
-            maxlength="5000"
-            required
-            placeholder="Write your notification message here...">
-          </textarea>
+  <div *ngIf="recipientTotalPages > 1">
+    <button
+      type="button"
+      [disabled]="recipientLoading || saving || recipientPage <= 1"
+      (click)="searchRecipients(recipientPage - 1)"
+    >
+      Previous
+    </button>
 
-          <small>{{ form.message.length }}/5000 characters</small>
-        </div>
+    <span>Page {{ recipientPage }} of {{ recipientTotalPages }}</span>
 
-        <div class="modal-actions">
-          <button
-            type="button"
-            class="secondary-btn"
-            [disabled]="saving"
-            (click)="closeCreateForm()">
-            Close
-          </button>
-
-          <button
-            type="submit"
-            class="primary-btn"
-            [disabled]="saving">
-
-            {{ saving ? 'Sending...' : 'Send Notification' }}
-          </button>
-        </div>
-
-      </form>
-    </div>
+    <button
+      type="button"
+      [disabled]="recipientLoading || saving || recipientPage >= recipientTotalPages"
+      (click)="searchRecipients(recipientPage + 1)"
+    >
+      Next
+    </button>
   </div>
+
+  <p aria-live="polite">{{ selectedRecipients.length }} selected</p>
+
+  <div *ngFor="let member of selectedRecipients">
+    {{ member.full_name }}
+    <button
+      type="button"
+      [disabled]="saving"
+      [attr.aria-label]="'Remove ' + member.full_name"
+      (click)="toggleRecipient(member)"
+    >
+      Remove
+    </button>
+  </div>
+</div>
 
   <!-- NOTIFICATION DETAILS MODAL -->
 
