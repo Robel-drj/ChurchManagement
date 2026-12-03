@@ -142,10 +142,10 @@ class _MemberPaymentsPageState extends State<MemberPaymentsPage> {
       return;
     }
 
-    if (amount == null || !amount.isFinite || amount < 1) {
-      _showMessage('Enter a valid amount of at least ETB 1.');
-      return;
-    }
+   if (amount == null || !amount.isFinite || amount < 5) {
+  _showMessage('Please contribute at least 5 birr (ETB).');
+  return;
+}
 
     if ((amount * 100).round() <= 0) {
       _showMessage('Please enter a valid payment amount.');
