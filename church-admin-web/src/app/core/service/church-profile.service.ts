@@ -33,36 +33,28 @@ export interface UpdateChurchProfileRequest {
   providedIn: 'root',
 })
 export class ChurchProfileService {
-  private readonly apiUrl = 'http://localhost:3000/api/churches';
+  private readonly apiUrl = 'https://church-management-api-41mj.onrender.com/api/churches';
 
   constructor(private http: HttpClient) {}
 
   getProfile(churchId: string): Observable<ChurchProfileResponse> {
-    return this.http.get<ChurchProfileResponse>(
-      `${this.apiUrl}/${churchId}/profile`
-    );
+    return this.http.get<ChurchProfileResponse>(`${this.apiUrl}/${churchId}/profile`);
   }
 
   updateProfile(
     churchId: string,
-    data: UpdateChurchProfileRequest
+    data: UpdateChurchProfileRequest,
   ): Observable<ChurchProfileResponse> {
-    return this.http.patch<ChurchProfileResponse>(
-      `${this.apiUrl}/${churchId}/profile`,
-      data
-    );
+    return this.http.patch<ChurchProfileResponse>(`${this.apiUrl}/${churchId}/profile`, data);
   }
 
-  uploadLogo(
-    churchId: string,
-    file: File
-  ): Observable<ChurchProfileResponse> {
+  uploadLogo(churchId: string, file: File): Observable<ChurchProfileResponse> {
     const formData = new FormData();
     formData.append('logo', file);
 
     return this.http.post<ChurchProfileResponse>(
       `${this.apiUrl}/${churchId}/profile/logo`,
-      formData
+      formData,
     );
   }
 }
