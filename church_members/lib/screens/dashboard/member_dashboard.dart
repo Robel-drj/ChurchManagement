@@ -20,6 +20,7 @@ import '../posts/post_details_screen.dart';
 import 'member_payments_page.dart';
 import 'notification_bell_button.dart';
 import '../../core/theme/theme_settings.dart';
+import 'package:iconsax/iconsax.dart';
 class MemberDashboard extends StatefulWidget {
   final UserModel user;
   final AuthService authService;
@@ -192,71 +193,148 @@ class _MemberDashboardState extends State<MemberDashboard> {
     ];
 
     return Scaffold(
-      
+      extendBody: true,
       body: SafeArea(
         bottom: false,
         child: IndexedStack(index: _selectedIndex, children: pages),
       ),
-     bottomNavigationBar: DecoratedBox(
-  decoration: BoxDecoration(
-    color: Theme.of(context).colorScheme.surface,
-          border: Border(
-            top: BorderSide(color: AppColors.border.withValues(alpha: 0.8)),
-          ),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x0A101828),
-              blurRadius: 24,
-              offset: Offset(0, -4),
+      bottomNavigationBar: _ModernBottomNav(
+        selectedIndex: _selectedIndex,
+        onTap: (index) {
+          setState(() => _selectedIndex = index);
+        },
+      ),
+    );
+  }
+}
+class _ModernBottomNav extends StatelessWidget {
+  final int selectedIndex;
+  final ValueChanged<int> onTap;
+
+  const _ModernBottomNav({required this.selectedIndex, required this.onTap});
+
+static const _items = [
+    (icon: Iconsax.home_2, active: Iconsax.home_25, label: 'Feed', gap: 7.0),
+    (
+      icon: Iconsax.document_text,
+      active: Iconsax.document_text5,
+      label: 'Posts',
+      gap: 7.0,
+    ),
+    (
+      icon: Iconsax.calendar_1,
+      active: Iconsax.calendar5,
+      label: 'Events',
+      gap: 7.0,
+    ),
+    (
+      icon: Iconsax.wallet_2,
+      active: Iconsax.wallet_3,
+      label: 'Giving',
+      gap: 3.0,
+    ),
+    (
+      icon: Iconsax.user,
+      active: Iconsax.user_octagon,
+      label: 'Profile',
+      gap: 7.0,
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+        child: Container(
+          height: 64,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+          decoration: BoxDecoration(
+            color: isDark
+                ? colors.surfaceContainerHigh.withValues(alpha: 0.95)
+                : colors.surface.withValues(alpha: 0.96),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(
+              color: isDark
+                  ? colors.outlineVariant.withValues(alpha: 0.6)
+                  : const Color(0xFFDCE4FF),
             ),
-          ],
-        ),
-        child: SafeArea(
-          top: false,
-          child: NavigationBar(
-            height: 66,
-            elevation: 0,
-           backgroundColor: Theme.of(context).colorScheme.surface,
-            indicatorColor: AppColors.primary.withValues(alpha: 0.12),
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            selectedIndex: _selectedIndex,
-            onDestinationSelected: (index) {
-              setState(() => _selectedIndex = index);
-            },
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home_rounded, color: AppColors.primary),
-                label: 'Feed',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.explore_outlined),
-                selectedIcon: Icon(Icons.explore_rounded, color: AppColors.primary),
-                label: 'Posts',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.calendar_today_outlined),
-                selectedIcon: Icon(Icons.calendar_month_rounded, color: AppColors.primary),
-                label: 'Events',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.volunteer_activism_outlined),
-                selectedIcon: Icon(Icons.volunteer_activism_rounded, color: AppColors.primary),
-                label: 'Giving',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.person_outline_rounded),
-                selectedIcon: Icon(Icons.person_rounded, color: AppColors.primary),
-                label: 'Profile',
+            boxShadow: [
+              BoxShadow(
+                color: isDark
+                    ? Colors.black.withValues(alpha: 0.35)
+                    : const Color(0x18101828),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
               ),
             ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: List.generate(_items.length, (index) {
+              final item = _items[index];
+              final selected = index == selectedIndex;
+
+              return GestureDetector(
+                onTap: () => onTap(index),
+                behavior: HitTestBehavior.opaque,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: selected ? 14 : 11,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: selected ? AppColors.primaryGradient : null,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        selected ? item.active : item.icon,
+                        size: 28,
+                        color: selected
+                            ? Colors.white
+                            : colors.onSurfaceVariant,
+                      ),
+                      AnimatedSize(
+                        duration: const Duration(milliseconds: 240),
+                        curve: Curves.easeOutCubic,
+                        child: selected
+                            ? Transform.translate(
+                                offset: Offset(index == 3 ? -4 : 0, 0),
+                                child: Padding(
+                                  padding: const EdgeInsets.only(left: 7),
+                                  child: Text(
+                                    item.label,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -0.1,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
           ),
         ),
       ),
     );
   }
 }
-
 // ============================================================================
 // HOME FEED TAB (Social App Bar + Horizontal Event Highlights + Social Feed)
 // ============================================================================
@@ -472,7 +550,7 @@ class _HomeTab extends StatelessWidget {
 
             // Social Feed Stream
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
               sliver: FutureBuilder<List>(
                 future: postService.getPublishedPosts(churchId!),
                 builder: (context, snapshot) {
@@ -1293,7 +1371,7 @@ children: [
                   ),
                 ),
               ),
-              const SizedBox(height: 30),
+              const SizedBox(height: 100),
             ],
           ),
         ),
@@ -1410,7 +1488,7 @@ class _DataListPage extends StatelessWidget {
       builder: (context, snapshot) {
         return ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
           children: [
             _PageTitle(
               eyebrow: type == 'post' ? 'COMMUNITY STREAM' : 'GATHERINGS',

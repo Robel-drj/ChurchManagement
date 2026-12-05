@@ -191,7 +191,7 @@ class _MemberPaymentsPageState extends State<MemberPaymentsPage> {
       }
 
       if (!opened) {
-        throw Exception('Could not open Chapa checkout.');
+        throw Exception('Could not open SantimPay checkout.');
       }
 
       _pendingIdempotencyKey = null;
@@ -202,7 +202,7 @@ class _MemberPaymentsPageState extends State<MemberPaymentsPage> {
       if (!mounted) return;
 
       _showMessage(
-        'Chapa checkout opened. Complete the payment, then refresh your history.',
+        'SantimPay checkout opened. Complete the payment, then refresh your history.',
       );
 
       await _loadPayments();
@@ -413,7 +413,7 @@ ColorScheme get _colors => Theme.of(context).colorScheme;
                       ),
                       SizedBox(height: 2),
                       Text(
-                        'Instant online transfer via Chapa',
+                        'Instant online transfer via SantimPay',
                         style: TextStyle(
                           color: _colors.onSurfaceVariant,
                           fontSize: 12,
@@ -442,7 +442,7 @@ ColorScheme get _colors => Theme.of(context).colorScheme;
                       ),
                       SizedBox(width: 4),
                       Text(
-                        'CHAPA',
+                        'SANTIMPAY SECURE',
                         style: TextStyle(
                           color: Color(0xFF059669),
                           fontSize: 10,
@@ -746,7 +746,7 @@ ColorScheme get _colors => Theme.of(context).colorScheme;
                               ),
                               SizedBox(width: 10),
                               Text(
-                                'Connecting to Chapa...',
+                                'Connecting to SantimPay...',
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w800,
@@ -760,7 +760,7 @@ ColorScheme get _colors => Theme.of(context).colorScheme;
                               Icon(Icons.lock_rounded, size: 18),
                               SizedBox(width: 8),
                               Text(
-                                'Pay Securely with Chapa',
+                                'Pay Securely with SantimPay',
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w800,
@@ -788,7 +788,7 @@ ColorScheme get _colors => Theme.of(context).colorScheme;
                     SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        '256-bit encrypted checkout • Telebirr, CBE Birr & Cards supported',
+                        ' • • • Telebirr, CBE Birr,Abbysinnia & Other Banks are supported • • • All payments are encrypted and secure',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 11,

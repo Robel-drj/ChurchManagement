@@ -4,7 +4,7 @@ import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/notification_model.dart';
 import '../../services/notification_service.dart';
-
+import 'package:iconsax/iconsax.dart';
 class MemberNotificationsPage extends StatefulWidget {
   final String churchId;
   final NotificationService notificationService;
@@ -226,11 +226,11 @@ class _MemberNotificationsPageState extends State<MemberNotificationsPage> {
     return DateFormat('MMM d, yyyy • h:mm a').format(local);
   }
 
-  _NotificationVisual _visualForType(String type) {
+ _NotificationVisual _visualForType(String type) {
     switch (type.toLowerCase()) {
       case 'event':
         return const _NotificationVisual(
-          icon: Icons.event_available_rounded,
+          icon: Iconsax.calendar5,
           color: Color(0xFF0D9488),
           bgColor: Color(0xFFCCFBF1),
           label: 'EVENT',
@@ -238,14 +238,14 @@ class _MemberNotificationsPageState extends State<MemberNotificationsPage> {
       case 'payment':
       case 'finance':
         return const _NotificationVisual(
-          icon: Icons.volunteer_activism_rounded,
+          icon: Iconsax.wallet_25,
           color: Color(0xFF059669),
           bgColor: Color(0xFFD1FAE5),
           label: 'GIVING',
         );
       case 'announcement':
         return const _NotificationVisual(
-          icon: Icons.campaign_rounded,
+          icon: Iconsax.volume_high5,
           color: Color(0xFFD97706),
           bgColor: Color(0xFFFEF3C7),
           label: 'ANNOUNCEMENT',
@@ -253,14 +253,14 @@ class _MemberNotificationsPageState extends State<MemberNotificationsPage> {
       case 'content':
       case 'post':
         return const _NotificationVisual(
-          icon: Icons.article_rounded,
+          icon: Iconsax.document_text5,
           color: AppColors.primary,
           bgColor: Color(0xFFE0E7FF),
           label: 'POST',
         );
       default:
         return const _NotificationVisual(
-          icon: Icons.notifications_rounded,
+          icon: Iconsax.message5,
           color: AppColors.primary,
           bgColor: Color(0xFFE0E7FF),
           label: 'UPDATE',
@@ -455,7 +455,7 @@ class _MemberNotificationsPageState extends State<MemberNotificationsPage> {
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
-                      Icons.notifications_none_rounded,
+                      Iconsax.message,
                       size: 32,
                       color: AppColors.primary,
                     ),

@@ -172,8 +172,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: AppColors.background,
       body: Stack(
         children: [
           // Soft Ambient Background Glows
@@ -212,7 +212,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             Container(
                               padding: const EdgeInsets.all(22),
                               decoration: BoxDecoration(
-                                color: AppColors.surface,
+                                color: colors.surface,
                                 borderRadius: BorderRadius.circular(26),
                                 border: Border.all(
                                   color: AppColors.border.withValues(alpha: 0.9),

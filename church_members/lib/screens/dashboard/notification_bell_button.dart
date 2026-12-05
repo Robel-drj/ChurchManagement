@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/notification_service.dart';
 import 'member_notifications_page.dart';
+import 'package:iconsax/iconsax.dart';
 
 class NotificationBellButton extends StatefulWidget {
   final String churchId;
@@ -67,99 +68,79 @@ class _NotificationBellButtonState extends State<NotificationBellButton> {
     }
   }
 
-  @override
+@override
   Widget build(BuildContext context) {
     final hasUnread = _unreadCount > 0;
     final badgeText = _unreadCount > 99 ? '99+' : _unreadCount.toString();
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Tooltip(
-      message: 'Notifications',
+      message: 'Messages',
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: _openInbox,
-          borderRadius: BorderRadius.circular(50),
+          borderRadius: BorderRadius.circular(24),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOut,
-            width: 42,
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
             height: 42,
+            padding: EdgeInsets.symmetric(horizontal: hasUnread ? 12 : 10),
             decoration: BoxDecoration(
               color: hasUnread
                   ? AppColors.primary.withValues(alpha: 0.12)
-                  : Theme.of(context).colorScheme.surfaceContainerHighest,
-              shape: BoxShape.circle,
+                  : colors.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(24),
               border: Border.all(
                 color: hasUnread
-                    ? AppColors.primary.withValues(alpha: 0.25)
-                    : AppColors.border.withValues(alpha: 0.7),
+                    ? AppColors.primary.withValues(alpha: 0.35)
+                    : (isDark
+                          ? colors.outlineVariant
+                          : const Color(0xFFDCE4FF)),
               ),
             ),
-            child: Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.center,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  hasUnread
-                      ? Icons.notifications_rounded
-                      : Icons.notifications_none_rounded,
-                  size: 22,
-                  color: hasUnread ? AppColors.primary :Theme.of(context).colorScheme.onSurface,
+                  hasUnread ? Iconsax.message5 : Iconsax.message,
+                  size: 21,
+                  color: hasUnread ? AppColors.primary : colors.onSurface,
                 ),
-                if (hasUnread)
-                  Positioned(
-                    top: -3,
-                    right: -4,
-                    child: Container(
-                      constraints: const BoxConstraints(
-                        minWidth: 19,
-                        minHeight: 19,
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEF4444),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                         color: Theme.of(context).colorScheme.surface,
-                          width: 1.8,
-                        ),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x33EF4444),
-                            blurRadius: 6,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        badgeText,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          height: 1.0,
-                          fontFeatures: [FontFeature.tabularFigures()],
-                        ),
-                      ),
+                if (hasUnread) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2.5,
                     ),
-                  )
-                else if (_loading)
-                  Positioned(
-                    top: 9,
-                    right: 10,
-                    child: Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.5),
-                        shape: BoxShape.circle,
+                    decoration: BoxDecoration(
+                      gradient: AppColors.primaryGradient,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      badgeText,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        height: 1.0,
+                        fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
                   ),
+                ] else if (_loading) ...[
+                  const SizedBox(width: 4),
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.5),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
