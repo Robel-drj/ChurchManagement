@@ -24,16 +24,14 @@ export async function initializeSantimPayCheckout({
   const client = new SantimpaySdk(merchantId, privateKey);
   client.baseUrl = baseUrl.replace(/\/+$/, "");
 
- const url = await client.generatePaymentUrl(
-   merchantReference,
-   amountMinor / 100,
-   "Church contribution",
-   successRedirectUrl,
-   failureRedirectUrl,
-   notifyUrl,
-   "",
-   process.env.SANTIMPAY_CANCEL_URL,
- );
+  const url = await client.generatePaymentUrl(
+    merchantReference,
+    amountMinor / 100,
+    "Church contribution",
+    successRedirectUrl,
+    failureRedirectUrl,
+    notifyUrl
+  );
 
   const checkoutUrl = new URL(url);
   if (checkoutUrl.protocol !== "https:") {
