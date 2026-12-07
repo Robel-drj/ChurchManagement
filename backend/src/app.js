@@ -67,6 +67,11 @@ app.get("/api/payments/santimpay/return/failure", (_req, res) => {
     "Checkout did not complete. Return to the church app and check Giving before trying again."
   );
 });
+app.get("/api/payments/santimpay/return/cancel", (_req, res) => {
+  res.type("text/plain").send(
+    "You cancelled checkout. Return to Giving to check your contribution status."
+  );
+});
 app.post("/api/payments/santimpay/webhook", (_req, res) => {
   return res.status(503).json({
     message: "SantimPay webhook verification is not configured yet.",
