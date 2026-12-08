@@ -244,16 +244,17 @@ AND method_name = 'SantimPay Online'
 
       const attemptResult = await client.query(
         `INSERT INTO online_payment_attempts (
-           church_id,
-           contribution_id,
-           provider,
-           merchant_reference,
-           idempotency_key,
-           amount_minor,
-           currency,
-           status
-         )
-        VALUES ($1, $2, 'SantimPay', $3, $4, $5, $6, 'ETB', 'initiating')
+  church_id,
+  contribution_id,
+  provider,
+  merchant_reference,
+  idempotency_key,
+  amount_minor,
+  santimpay_account_id,
+  currency,
+  status
+)
+VALUES ($1, $2, 'SantimPay', $3, $4, $5, $6, 'ETB', 'initiating')
          RETURNING
            id AS attempt_id,
            church_id,
