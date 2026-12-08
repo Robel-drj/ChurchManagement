@@ -53,21 +53,13 @@ export interface AcceptInvitationResponse {
 })
 export class InvitationService {
   private readonly http = inject(HttpClient);
-   private readonly apiUrl =
-  'https://church-management-api-41mj.onrender.com/api/churches';
+  private readonly apiUrl = 'https://church-management-api-41mj.onrender.com/api/invitations';
 
   getInvitation(token: string): Observable<InvitationDetailsResponse> {
-    return this.http.get<InvitationDetailsResponse>(
-      `${this.apiUrl}/${encodeURIComponent(token)}`
-    );
+    return this.http.get<InvitationDetailsResponse>(`${this.apiUrl}/${encodeURIComponent(token)}`);
   }
 
-  acceptInvitation(
-    data: AcceptInvitationRequest
-  ): Observable<AcceptInvitationResponse> {
-    return this.http.post<AcceptInvitationResponse>(
-      `${this.apiUrl}/accept`,
-      data
-    );
+  acceptInvitation(data: AcceptInvitationRequest): Observable<AcceptInvitationResponse> {
+    return this.http.post<AcceptInvitationResponse>(`${this.apiUrl}/accept`, data);
   }
 }
