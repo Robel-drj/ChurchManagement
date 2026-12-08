@@ -1,28 +1,56 @@
 import { readFile } from "node:fs/promises";
 import SantimpaySdk from "santimpay-wallet-sdk";
+import { decryptPrivateKey } from "./santimpay-account.crypto.js";
+const gatewayUrls = {
+  sandbox: "https://testnet.santimpay.com/api/v1/gateway",
+  production: "https://services.santimpay.com/api/v1/gateway",
+};
 
+async function createSantimPayClient(account) {
+  const merchantId = account
+    ? account.merchant_id
+    : process.env.SANTIMPAY_MERCHANT_ID?.trim();
+
+  const baseUrl = account
+    ? gatewayUrls[account.environment]
+    : process.env.SANTIMPAY_BASE_URL?.trim();
+
+  const keyDirectory =
+    process.env.SANTIMPAY_KEY_DIRECTORY?.trim() || "/etc/secrets";
+
+  const keyPath = account
+    ? account.private_key_ref && `${keyDirectory}/${account.private_key_ref}`
+    : process.env.SANTIMPAY_PRIVATE_KEY_PATH?.trim();
+
+  if (
+    !merchantId ||
+    !baseUrl ||
+    (!account?.encrypted_private_key && !keyPath)
+  ) {
+    throw new Error("SantimPay merchant settings are missing.");
+  }
+
+  const privateKey = account?.encrypted_private_key
+    ? decryptPrivateKey(account)
+    : await readFile(keyPath, "utf8");
+
+  const client = new SantimpaySdk(merchantId, privateKey);
+  client.baseUrl = baseUrl.replace(/\/+$/, "");
+  return client;
+}
 export async function initializeSantimPayCheckout({
+  account,
   merchantReference,
   amountMinor,
   successRedirectUrl,
   failureRedirectUrl,
   notifyUrl,
 }) {
-  const merchantId = process.env.SANTIMPAY_MERCHANT_ID;
-  const keyPath = process.env.SANTIMPAY_PRIVATE_KEY_PATH;
-  const baseUrl = process.env.SANTIMPAY_BASE_URL;
-
-  if (!merchantId || !keyPath || !baseUrl) {
-    throw new Error("SantimPay sandbox settings are missing.");
+  if (!account) {
+    throw new Error("SantimPay merchant account is required for checkout.");
   }
 
-  if (!Number.isSafeInteger(amountMinor) || amountMinor < 100) {
-    throw new Error("Enter a contribution of at least 1 ETB.");
-  }
-
-  const privateKey = await readFile(keyPath, "utf8");
-  const client = new SantimpaySdk(merchantId, privateKey);
-  client.baseUrl = baseUrl.replace(/\/+$/, "");
+  const client = await createSantimPayClient(account);
 
   const url = await client.generatePaymentUrl(
     merchantReference,
@@ -30,7 +58,7 @@ export async function initializeSantimPayCheckout({
     "Church contribution",
     successRedirectUrl,
     failureRedirectUrl,
-    notifyUrl
+    notifyUrl,
   );
 
   const checkoutUrl = new URL(url);
@@ -38,41 +66,28 @@ export async function initializeSantimPayCheckout({
     throw new Error("SantimPay returned an invalid checkout URL.");
   }
 
- return {
-  checkoutUrl: checkoutUrl.href,
-  providerReference: null,
-  expiresAt: null,
-  providerResponse: { url: checkoutUrl.href },
-};
+  return {
+    checkoutUrl: checkoutUrl.href,
+    providerReference: null,
+    expiresAt: null,
+    providerResponse: { url: checkoutUrl.href },
+  };
 }
-export async function checkSantimPayTransaction(merchantReference) {
-  const merchantId = process.env.SANTIMPAY_MERCHANT_ID?.trim();
-  const keyPath = process.env.SANTIMPAY_PRIVATE_KEY_PATH?.trim();
-  const baseUrl = process.env.SANTIMPAY_BASE_URL?.trim();
+export async function checkSantimPayTransaction(merchantReference, account) {
+  const client = await createSantimPayClient(account);
+  const signedToken =
+    client.generateSignedTokenForGetTransaction(merchantReference);
 
-  if (!merchantId || !keyPath || !baseUrl) {
-    throw new Error("SantimPay settings are missing.");
-  }
-
-  const privateKey = await readFile(keyPath, "utf8");
-  const client = new SantimpaySdk(merchantId, privateKey);
-  const signedToken = client.generateSignedTokenForGetTransaction(
-    merchantReference
-  );
-
-  const response = await fetch(
-    `${baseUrl.replace(/\/+$/, "")}/fetch-transaction-status`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        id: merchantReference,
-        merchantId,
-        signedToken,
-      }),
-      signal: AbortSignal.timeout(15_000),
-    }
-  );
+  const response = await fetch(`${client.baseUrl}/fetch-transaction-status`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      id: merchantReference,
+      merchantId: client.merchantId,
+      signedToken,
+    }),
+    signal: AbortSignal.timeout(15_000),
+  });
 
   if (!response.ok) {
     const error = new Error("SantimPay could not check this transaction.");

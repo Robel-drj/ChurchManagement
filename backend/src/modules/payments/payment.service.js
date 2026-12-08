@@ -1,4 +1,3 @@
-
 import { randomBytes } from "node:crypto";
 import { pool } from "../../config/database.js";
 import { verifyChapaPayment } from "./chapa.service.js";
@@ -16,6 +15,17 @@ function createMerchantReference() {
   return `CH${randomBytes(9).toString("hex")}`;
 }
 
+async function getSantimPayAccount({ churchId, accountId }) {
+  const result = await pool.query(
+    `SELECT church_id, merchant_id, environment,
+            private_key_ref, encrypted_private_key
+     FROM church_santimpay_accounts
+     WHERE id = $1 AND church_id = $2`,
+    [accountId, churchId],
+  );
+
+  return result.rows[0];
+}
 function extractAttempt(row) {
   return {
     id: row.attempt_id,
@@ -32,15 +42,12 @@ function extractAttempt(row) {
   };
 }
 
-async function getAttemptByIdempotencyKey(
-  churchId,
-  userId,
-  idempotencyKey
-) {
+async function getAttemptByIdempotencyKey(churchId, userId, idempotencyKey) {
   const result = await pool.query(
     `SELECT
        opa.id AS attempt_id,
        opa.church_id,
+       opa.santimpay_account_id,
        opa.contribution_id,
        opa.merchant_reference,
        opa.provider_reference,
@@ -68,23 +75,19 @@ async function getAttemptByIdempotencyKey(
        AND u.id = $2
        AND opa.provider = 'SantimPay'
        AND opa.idempotency_key = $3`,
-    [churchId, userId, idempotencyKey]
+    [churchId, userId, idempotencyKey],
   );
 
   return result.rows[0] || null;
 }
 
-export async function initializeOnlineContribution(
-  churchId,
-  userId,
-  input
-) {
- // Reuse an existing attempt when the client retries
+export async function initializeOnlineContribution(churchId, userId, input) {
+  // Reuse an existing attempt when the client retries
   // the same operation.
   let row = await getAttemptByIdempotencyKey(
     churchId,
     userId,
-    input.idempotency_key
+    input.idempotency_key,
   );
 
   if (row?.checkout_url) {
@@ -110,14 +113,11 @@ export async function initializeOnlineContribution(
          WHERE id = $1
            AND status = 'active'
          FOR SHARE`,
-        [churchId]
+        [churchId],
       );
 
       if (!churchResult.rowCount) {
-        throw createHttpError(
-          "Church not found or not active.",
-          403
-        );
+        throw createHttpError("Church not found or not active.", 403);
       }
 
       const memberResult = await client.query(
@@ -136,7 +136,7 @@ export async function initializeOnlineContribution(
            AND cm.membership_status = 'active'
            AND u.account_status = 'active'
          FOR SHARE OF cm`,
-        [userId, churchId]
+        [userId, churchId],
       );
 
       const member = memberResult.rows[0];
@@ -144,7 +144,7 @@ export async function initializeOnlineContribution(
       if (!member) {
         throw createHttpError(
           "Your active membership was not found in this church.",
-          403
+          403,
         );
       }
 
@@ -154,13 +154,13 @@ export async function initializeOnlineContribution(
          WHERE id = $1
            AND church_id = $2
            AND is_active = TRUE`,
-        [input.category_id, churchId]
+        [input.category_id, churchId],
       );
 
       if (!categoryResult.rowCount) {
         throw createHttpError(
           "The selected contribution category is unavailable.",
-          404
+          404,
         );
       }
 
@@ -172,7 +172,7 @@ export async function initializeOnlineContribution(
 AND method_name = 'SantimPay Online'
            AND is_active = TRUE
          LIMIT 1`,
-        [churchId]
+        [churchId],
       );
 
       const method = methodResult.rows[0];
@@ -180,23 +180,41 @@ AND method_name = 'SantimPay Online'
       if (!method) {
         throw createHttpError(
           "SantimPay Online is not enabled for this church.",
-          409
+          409,
         );
       }
 
       const amountMinor = Math.round(input.amount * 100);
 
-      if (
-        !Number.isSafeInteger(amountMinor) ||
-        amountMinor < 100
-      ) {
-        throw createHttpError(
-          "The contribution amount is invalid."
-        );
+      if (!Number.isSafeInteger(amountMinor) || amountMinor < 100) {
+        throw createHttpError("The contribution amount is invalid.");
       }
 
       const merchantReference = createMerchantReference();
+      const environment = process.env.SANTIMPAY_ENVIRONMENT?.trim();
 
+      if (!["sandbox", "production"].includes(environment)) {
+        throw createHttpError("SantimPay environment is not configured.", 503);
+      }
+
+      const accountResult = await client.query(
+        `SELECT id
+   FROM church_santimpay_accounts
+   WHERE church_id = $1
+     AND environment = $2
+     AND is_active
+   FOR SHARE`,
+        [churchId, environment],
+      );
+
+      const account = accountResult.rows[0];
+
+      if (!account) {
+        throw createHttpError(
+          "SantimPay is not configured for this church.",
+          409,
+        );
+      }
       const contributionResult = await client.query(
         `INSERT INTO contributions (
            church_id,
@@ -219,7 +237,7 @@ AND method_name = 'SantimPay Online'
           input.amount.toFixed(2),
           merchantReference,
           input.notes ?? null,
-        ]
+        ],
       );
 
       const contribution = contributionResult.rows[0];
@@ -235,16 +253,18 @@ AND method_name = 'SantimPay Online'
            currency,
            status
          )
-         VALUES ($1, $2, 'SantimPay', $3, $4, $5, 'ETB', 'initiating')
+        VALUES ($1, $2, 'SantimPay', $3, $4, $5, $6, 'ETB', 'initiating')
          RETURNING
            id AS attempt_id,
            church_id,
+           santimpay_account_id,
            contribution_id,
            merchant_reference,
            provider_reference,
            idempotency_key,
            checkout_url,
            amount_minor,
+           santimpay_account_id,
            currency,
            status AS attempt_status,
            expires_at`,
@@ -254,7 +274,8 @@ AND method_name = 'SantimPay Online'
           merchantReference,
           input.idempotency_key,
           amountMinor,
-        ]
+          account.id,
+        ],
       );
 
       attempt = {
@@ -272,7 +293,7 @@ AND method_name = 'SantimPay Online'
       if (error.code === "23505") {
         throw createHttpError(
           "This payment request already exists. Retry using the same idempotency key.",
-          409
+          409,
         );
       }
 
@@ -304,16 +325,27 @@ AND method_name = 'SantimPay Online'
     };
   }
 
-  let checkout;
+  if (!attempt.santimpay_account_id) {
+    throw createHttpError(
+      "This older attempt cannot be restarted. Check Giving before starting a new payment.",
+      409,
+    );
+  }
+
+  const account = await getSantimPayAccount({
+    churchId,
+    accountId: attempt.santimpay_account_id,
+  });
 
   try {
     checkout = await initializeSantimPayCheckout({
-  merchantReference: attempt.merchant_reference,
-  amountMinor: Number(attempt.amount_minor),
-  successRedirectUrl: process.env.SANTIMPAY_SUCCESS_URL,
-  failureRedirectUrl: process.env.SANTIMPAY_FAILURE_URL,
-  notifyUrl: process.env.SANTIMPAY_NOTIFY_URL,
-});
+      account,
+      merchantReference: attempt.merchant_reference,
+      amountMinor: Number(attempt.amount_minor),
+      successRedirectUrl: process.env.SANTIMPAY_SUCCESS_URL,
+      failureRedirectUrl: process.env.SANTIMPAY_FAILURE_URL,
+      notifyUrl: process.env.SANTIMPAY_NOTIFY_URL,
+    });
   } catch (error) {
     try {
       await pool.query(
@@ -330,10 +362,13 @@ AND method_name = 'SantimPay Online'
           JSON.stringify(error.providerResult ?? null),
           attempt.attempt_id,
           churchId,
-        ]
+        ],
       );
     } catch (recordError) {
-      console.error("Could not record Chapa initialization failure:", recordError);
+      console.error(
+        "Could not record Chapa initialization failure:",
+        recordError,
+      );
     }
 
     throw error;
@@ -357,7 +392,7 @@ AND method_name = 'SantimPay Online'
       JSON.stringify(checkout.providerResponse),
       attempt.attempt_id,
       churchId,
-    ]
+    ],
   );
 
   return {
@@ -378,7 +413,7 @@ async function confirmAttempt(attempt, verification) {
   if (!valid) {
     throw createHttpError(
       "Chapa verification did not match this contribution.",
-      409
+      409,
     );
   }
 
@@ -395,7 +430,7 @@ async function confirmAttempt(attempt, verification) {
            updated_at = CURRENT_TIMESTAMP
        WHERE id = $2
          AND status <> 'succeeded'`,
-      [verification.chapa_reference || null, attempt.id]
+      [verification.chapa_reference || null, attempt.id],
     );
 
     await client.query(
@@ -405,7 +440,7 @@ async function confirmAttempt(attempt, verification) {
        WHERE id = $1
          AND church_id = $2
          AND payment_status = 'pending'`,
-      [attempt.contribution_id, attempt.church_id]
+      [attempt.contribution_id, attempt.church_id],
     );
 
     await client.query("COMMIT");
@@ -417,16 +452,13 @@ async function confirmAttempt(attempt, verification) {
   }
 }
 
-export async function verifyMyContribution(
-  churchId,
-  userId,
-  contributionId
-) {
+export async function verifyMyContribution(churchId, userId, contributionId) {
   const result = await pool.query(
     `SELECT
        opa.id,
        opa.provider,
        opa.church_id,
+       opa.santimpay_account_id,
        opa.contribution_id,
        opa.merchant_reference,
        opa.provider_reference,
@@ -444,7 +476,7 @@ export async function verifyMyContribution(
      WHERE opa.church_id = $1
        AND opa.contribution_id = $2
        AND cm.user_id = $3`,
-    [churchId, contributionId, userId]
+    [churchId, contributionId, userId],
   );
 
   const attempt = result.rows[0];
@@ -460,32 +492,38 @@ export async function verifyMyContribution(
       attempt_status: "succeeded",
     };
   }
-if (attempt.provider === "SantimPay") {
-  const status = {
-    contribution_id: contributionId,
-    payment_status: attempt.payment_status,
-    attempt_status: attempt.attempt_status,
-  };
+  if (attempt.provider === "SantimPay") {
+    const status = {
+      contribution_id: contributionId,
+      payment_status: attempt.payment_status,
+      attempt_status: attempt.attempt_status,
+    };
 
-  if (attempt.attempt_status !== "pending") {
-    return status;
+    if (attempt.attempt_status !== "pending") {
+      return status;
+    }
+
+ const account = attempt.santimpay_account_id
+   ? await getSantimPayAccount({
+       churchId,
+       accountId: attempt.santimpay_account_id,
+     })
+   : null;
+
+ const transaction = await checkSantimPayTransaction(
+   attempt.merchant_reference,
+   account,
+ );
+
+    return {
+      ...status,
+      gateway_status: transaction?.status ?? null,
+      reference_matches: transaction?.id === attempt.merchant_reference,
+      gateway_returned_amount: transaction?.amount != null,
+      gateway_returned_currency: transaction?.currency != null,
+    };
   }
-
-  const transaction = await checkSantimPayTransaction(
-    attempt.merchant_reference
-  );
-
-  return {
-    ...status,
-    gateway_status: transaction?.status ?? null,
-    reference_matches: transaction?.id === attempt.merchant_reference,
-    gateway_returned_amount: transaction?.amount != null,
-    gateway_returned_currency: transaction?.currency != null,
-  };
-}
-  const verification = await verifyChapaPayment(
-    attempt.merchant_reference
-  );
+  const verification = await verifyChapaPayment(attempt.merchant_reference);
 
   if (verification?.status === "SUCCESS") {
     await confirmAttempt(attempt, verification);
@@ -498,13 +536,11 @@ if (attempt.provider === "SantimPay") {
   }
 
   const providerStatus = String(
-    verification?.status || "PENDING"
+    verification?.status || "PENDING",
   ).toUpperCase();
 
   if (
-    ["FAILED", "CANCELLED", "INCOMPLETE", "BLOCKED"].includes(
-      providerStatus
-    )
+    ["FAILED", "CANCELLED", "INCOMPLETE", "BLOCKED"].includes(providerStatus)
   ) {
     const client = await pool.connect();
 
@@ -518,10 +554,7 @@ if (attempt.provider === "SantimPay") {
              updated_at = CURRENT_TIMESTAMP
          WHERE id = $2
            AND status <> 'succeeded'`,
-        [
-          JSON.stringify({ status: providerStatus }),
-          attempt.id,
-        ]
+        [JSON.stringify({ status: providerStatus }), attempt.id],
       );
 
       await client.query(
@@ -531,7 +564,7 @@ if (attempt.provider === "SantimPay") {
          WHERE id = $1
            AND church_id = $2
            AND payment_status = 'pending'`,
-        [contributionId, churchId]
+        [contributionId, churchId],
       );
 
       await client.query("COMMIT");
@@ -585,7 +618,7 @@ export async function listMyContributions(churchId, userId) {
      WHERE co.church_id = $1
        AND cm.user_id = $2
      ORDER BY co.created_at DESC`,
-    [churchId, userId]
+    [churchId, userId],
   );
 
   return result.rows;

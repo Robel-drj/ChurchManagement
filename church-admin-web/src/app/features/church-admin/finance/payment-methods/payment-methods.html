@@ -27,7 +27,55 @@
     Keep account details accurate. Members and authorized finance staff may
     use this information when making or recording contributions.
   </div>
+<section *ngIf="canManageSantimPay"
+         class="methods-card santimpay-settings"
+         aria-labelledby="santimpay-title">
+  <header class="santimpay-header">
+  <h2 id="santimpay-title">SantimPay Setup</h2>
+  <p>Connect your church’s merchant account to accept online contributions.</p>
+</header>
 
+  <p *ngIf="santimPayNotice" role="status">{{ santimPayNotice }}</p>
+  <p *ngIf="santimPayError" role="alert">{{ santimPayError }}</p>
+  <p *ngIf="!santimPayAccount && !santimPayError" role="status">
+    Loading SantimPay settings…
+  </p>
+
+  <form *ngIf="santimPayAccount as account"
+        #santimPayForm="ngForm"
+        (ngSubmit)="saveSantimPayAccount()">
+    <p>Environment: {{ account.environment }}</p>
+
+    <div class="form-group">
+      <label for="santimpay-merchant">Merchant ID</label>
+      <input id="santimpay-merchant"
+             name="santimPayMerchantId"
+             [(ngModel)]="santimPayMerchantId"
+             required
+             maxlength="255"
+             [disabled]="santimPaySaving" />
+    </div>
+
+    <div class="form-group">
+      <label for="santimpay-key">Private key (PEM)</label>
+      <textarea id="santimpay-key"
+                name="santimPayPrivateKey"
+                [(ngModel)]="santimPayPrivateKey"
+                required
+                maxlength="4096"
+                autocomplete="off"
+                spellcheck="false"
+                rows="4"
+                [disabled]="santimPaySaving"></textarea>
+    </div>
+
+    <button class="primary-btn"
+            type="submit"
+            [disabled]="santimPaySaving || santimPayForm.invalid">
+      {{ santimPaySaving ? 'Saving…' : 'Save SantimPay credentials' }}
+    </button>
+  </form>
+</section>
   <section class="methods-card">
 
     <div class="toolbar">

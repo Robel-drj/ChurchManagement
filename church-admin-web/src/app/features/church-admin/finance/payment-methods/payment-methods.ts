@@ -8,6 +8,7 @@ import {
   FinancePaymentMethod,
   CreatePaymentMethodRequest,
   UpdatePaymentMethodRequest,
+  SantimPayAccountSettings,
 } from '../../../../core/service/finance.service';
 
 @Component({
@@ -21,6 +22,13 @@ export class PaymentMethods implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
 
   churchId = '';
+  canManageSantimPay = false;
+  santimPayAccount: SantimPayAccountSettings | null = null;
+  santimPayMerchantId = '';
+  santimPayPrivateKey = '';
+  santimPaySaving = false;
+  santimPayError = '';
+  santimPayNotice = '';
   paymentMethods: FinancePaymentMethod[] = [];
 
   loading = false;
@@ -43,7 +51,7 @@ export class PaymentMethods implements OnInit {
 
   constructor(
     private authService: AuthService,
-    private financeService: FinanceService
+    private financeService: FinanceService,
   ) {}
 
   ngOnInit(): void {
@@ -54,7 +62,57 @@ export class PaymentMethods implements OnInit {
       return;
     }
     this.churchId = membership.churchId;
+    this.canManageSantimPay = membership.roles.includes('church_admin');
+    if (this.canManageSantimPay) {
+      this.loadSantimPayAccount();
+    }
     this.loadPaymentMethods();
+  }
+
+  loadSantimPayAccount(): void {
+    this.santimPayError = '';
+
+    this.financeService.getSantimPayAccount(this.churchId).subscribe({
+      next: ({ data }) => {
+        this.santimPayAccount = data;
+        this.santimPayMerchantId = data.merchantId ?? '';
+        this.cdr.markForCheck();
+      },
+      error: (error) => {
+        this.santimPayError = this.getErrorMessage(error, 'Unable to load SantimPay settings.');
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  saveSantimPayAccount(): void {
+    if (!this.canManageSantimPay || !this.santimPayAccount || this.santimPaySaving) {
+      return;
+    }
+
+    const merchantId = this.santimPayMerchantId.trim();
+    const privateKey = this.santimPayPrivateKey.trim();
+    if (!merchantId || !privateKey) return;
+
+    this.santimPaySaving = true;
+    this.santimPayPrivateKey = '';
+    this.santimPayError = '';
+    this.santimPayNotice = '';
+
+    this.financeService.saveSantimPayAccount(this.churchId, { merchantId, privateKey }).subscribe({
+      next: ({ data }) => {
+        this.santimPayAccount = data;
+        this.santimPayMerchantId = data.merchantId ?? '';
+        this.santimPaySaving = false;
+        this.santimPayNotice = 'SantimPay credentials saved.';
+        this.cdr.markForCheck();
+      },
+      error: (error) => {
+        this.santimPaySaving = false;
+        this.santimPayError = this.getErrorMessage(error, 'Unable to save SantimPay credentials.');
+        this.cdr.markForCheck();
+      },
+    });
   }
 
   loadPaymentMethods(): void {
@@ -70,10 +128,7 @@ export class PaymentMethods implements OnInit {
       },
       error: (error) => {
         this.loading = false;
-        this.errorMessage = this.getErrorMessage(
-          error,
-          'Unable to load payment methods.'
-        );
+        this.errorMessage = this.getErrorMessage(error, 'Unable to load payment methods.');
         this.cdr.markForCheck();
       },
     });
@@ -93,7 +148,7 @@ export class PaymentMethods implements OnInit {
       ]
         .join(' ')
         .toLowerCase()
-        .includes(search)
+        .includes(search),
     );
   }
 
@@ -139,8 +194,7 @@ export class PaymentMethods implements OnInit {
     const name = this.form.method_name.trim();
 
     if (name.length < 2 || name.length > 100) {
-      this.errorMessage =
-        'Payment method name must contain between 2 and 100 characters.';
+      this.errorMessage = 'Payment method name must contain between 2 and 100 characters.';
       return;
     }
 
@@ -184,24 +238,20 @@ export class PaymentMethods implements OnInit {
         .updatePaymentMethod(
           this.churchId,
           this.editingMethod.id,
-          
-          payload
+
+          payload,
         )
         .subscribe({
           next: (response) => {
             this.saving = false;
             this.showForm = false;
-            this.successMessage =
-              response.message || 'Payment method updated successfully.';
+            this.successMessage = response.message || 'Payment method updated successfully.';
             this.cdr.markForCheck();
             this.loadPaymentMethods();
           },
           error: (error) => {
             this.saving = false;
-            this.errorMessage = this.getErrorMessage(
-              error,
-              'Unable to update payment method.'
-            );
+            this.errorMessage = this.getErrorMessage(error, 'Unable to update payment method.');
             this.cdr.markForCheck();
           },
         });
@@ -214,34 +264,24 @@ export class PaymentMethods implements OnInit {
       ...optionalFields,
     };
 
-    this.financeService
-      .createPaymentMethod(this.churchId, payload)
-      .subscribe({
-        next: (response) => {
-          this.saving = false;
-          this.showForm = false;
-          this.successMessage =
-            response.message || 'Payment method created successfully.';
-          this.cdr.markForCheck();
-          this.loadPaymentMethods();
-        },
-        error: (error) => {
-          this.saving = false;
-          this.errorMessage = this.getErrorMessage(
-            error,
-            'Unable to create payment method.'
-          );
-          this.cdr.markForCheck();
-        },
-      });
+    this.financeService.createPaymentMethod(this.churchId, payload).subscribe({
+      next: (response) => {
+        this.saving = false;
+        this.showForm = false;
+        this.successMessage = response.message || 'Payment method created successfully.';
+        this.cdr.markForCheck();
+        this.loadPaymentMethods();
+      },
+      error: (error) => {
+        this.saving = false;
+        this.errorMessage = this.getErrorMessage(error, 'Unable to create payment method.');
+        this.cdr.markForCheck();
+      },
+    });
   }
 
   deactivateMethod(method: FinancePaymentMethod): void {
-    if (
-      !window.confirm(
-        `Are you sure you want to deactivate "${method.method_name}"?`
-      )
-    ) {
+    if (!window.confirm(`Are you sure you want to deactivate "${method.method_name}"?`)) {
       return;
     }
 
@@ -254,27 +294,18 @@ export class PaymentMethods implements OnInit {
       })
       .subscribe({
         next: (response) => {
-          this.successMessage =
-            response.message || 'Payment method deactivated successfully.';
+          this.successMessage = response.message || 'Payment method deactivated successfully.';
           this.cdr.markForCheck();
           this.loadPaymentMethods();
         },
         error: (error) => {
-          this.errorMessage = this.getErrorMessage(
-            error,
-            'Unable to deactivate payment method.'
-          );
+          this.errorMessage = this.getErrorMessage(error, 'Unable to deactivate payment method.');
           this.cdr.markForCheck();
         },
       });
   }
 
   private getErrorMessage(error: any, fallback: string): string {
-    return (
-      error?.error?.message ||
-      error?.error?.error?.message ||
-      error?.message ||
-      fallback
-    );
+    return error?.error?.message || error?.error?.error?.message || error?.message || fallback;
   }
 }

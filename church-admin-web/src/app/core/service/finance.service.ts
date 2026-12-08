@@ -221,7 +221,10 @@ export interface UpdateContributionRequest {
   transaction_reference?: string | null;
   notes?: string | null;
 }
-
+export interface SantimPayAccountSettings {
+  merchantId: string | null;
+  environment: 'sandbox' | 'production';
+}
 export interface FinanceResponse<T> {
   success: boolean;
   message: string;
@@ -252,134 +255,128 @@ export class FinanceService {
   private readonly apiUrl = 'https://church-management-api-41mj.onrender.com/api/churches';
   getCategories(churchId: string): Observable<FinanceListResponse<FinanceCategory>> {
     return this.http.get<FinanceListResponse<FinanceCategory>>(
-      `${this.apiUrl}/${churchId}/finance/categories`
+      `${this.apiUrl}/${churchId}/finance/categories`,
     );
   }
 
   getContributionMembers(
-    churchId: string
+    churchId: string,
   ): Observable<FinanceListResponse<ContributionMemberOption>> {
     return this.http.get<FinanceListResponse<ContributionMemberOption>>(
-      `${this.apiUrl}/${churchId}/finance/contribution-members`
+      `${this.apiUrl}/${churchId}/finance/contribution-members`,
     );
   }
 
-getFinanceReport(
-  churchId: string,
-  dateFrom = '',
-  dateTo = ''
-): Observable<FinanceReportResponse> {
-  let params = new HttpParams();
+  getFinanceReport(
+    churchId: string,
+    dateFrom = '',
+    dateTo = '',
+  ): Observable<FinanceReportResponse> {
+    let params = new HttpParams();
 
-  if (dateFrom) {
-    params = params.set('date_from', dateFrom);
+    if (dateFrom) {
+      params = params.set('date_from', dateFrom);
+    }
+
+    if (dateTo) {
+      params = params.set('date_to', dateTo);
+    }
+
+    return this.http.get<FinanceReportResponse>(`${this.apiUrl}/${churchId}/finance/reports`, {
+      params,
+    });
   }
 
-  if (dateTo) {
-    params = params.set('date_to', dateTo);
+  createPaymentMethod(
+    churchId: string,
+    data: CreatePaymentMethodRequest,
+  ): Observable<FinanceResponse<FinancePaymentMethod>> {
+    return this.http.post<FinanceResponse<FinancePaymentMethod>>(
+      `${this.apiUrl}/${churchId}/finance/payment-methods`,
+      data,
+    );
   }
 
-  return this.http.get<FinanceReportResponse>(
-    `${this.apiUrl}/${churchId}/finance/reports`,
-    { params }
-  );
-}
+  getAdjustments(
+    churchId: string,
+    page = 1,
+    limit = 20,
+    status = '',
+    adjustmentType = '',
+  ): Observable<AdjustmentListResponse> {
+    let params = new HttpParams().set('page', page).set('limit', limit);
 
-createPaymentMethod(
-  churchId: string,
-  data: CreatePaymentMethodRequest
-): Observable<FinanceResponse<FinancePaymentMethod>> {
-  return this.http.post<FinanceResponse<FinancePaymentMethod>>(
-    `${this.apiUrl}/${churchId}/finance/payment-methods`,
-    data
-  );
-}
+    if (status) {
+      params = params.set('status', status);
+    }
 
-getAdjustments(
-  churchId: string,
-  page = 1,
-  limit = 20,
-  status = '',
-  adjustmentType = ''
-): Observable<AdjustmentListResponse> {
-  let params = new HttpParams()
-    .set('page', page)
-    .set('limit', limit);
+    if (adjustmentType) {
+      params = params.set('adjustment_type', adjustmentType);
+    }
 
-  if (status) {
-    params = params.set('status', status);
+    return this.http.get<AdjustmentListResponse>(`${this.apiUrl}/${churchId}/finance/adjustments`, {
+      params,
+    });
   }
 
-  if (adjustmentType) {
-    params = params.set('adjustment_type', adjustmentType);
+  createAdjustment(
+    churchId: string,
+    data: CreateAdjustmentRequest,
+  ): Observable<FinanceResponse<ContributionAdjustment>> {
+    return this.http.post<FinanceResponse<ContributionAdjustment>>(
+      `${this.apiUrl}/${churchId}/finance/adjustments`,
+      data,
+    );
   }
 
-  return this.http.get<AdjustmentListResponse>(
-    `${this.apiUrl}/${churchId}/finance/adjustments`,
-    { params }
-  );
-}
+  decideAdjustment(
+    churchId: string,
+    adjustmentId: string,
+    data: DecideAdjustmentRequest,
+  ): Observable<FinanceResponse<ContributionAdjustment>> {
+    return this.http.patch<FinanceResponse<ContributionAdjustment>>(
+      `${this.apiUrl}/${churchId}/finance/adjustments/${adjustmentId}/decision`,
+      data,
+    );
+  }
 
-createAdjustment(
-  churchId: string,
-  data: CreateAdjustmentRequest
-): Observable<FinanceResponse<ContributionAdjustment>> {
-  return this.http.post<FinanceResponse<ContributionAdjustment>>(
-    `${this.apiUrl}/${churchId}/finance/adjustments`,
-    data
-  );
-}
+  updatePaymentMethod(
+    churchId: string,
+    paymentMethodId: string,
+    data: UpdatePaymentMethodRequest,
+  ): Observable<FinanceResponse<FinancePaymentMethod>> {
+    return this.http.patch<FinanceResponse<FinancePaymentMethod>>(
+      `${this.apiUrl}/${churchId}/finance/payment-methods/${paymentMethodId}`,
+      data,
+    );
+  }
 
-decideAdjustment(
-  churchId: string,
-  adjustmentId: string,
-  data: DecideAdjustmentRequest
-): Observable<FinanceResponse<ContributionAdjustment>> {
-  return this.http.patch<FinanceResponse<ContributionAdjustment>>(
-    `${this.apiUrl}/${churchId}/finance/adjustments/${adjustmentId}/decision`,
-    data
-  );
-}
-
-updatePaymentMethod(
-  churchId: string,
-  paymentMethodId: string,
-  data: UpdatePaymentMethodRequest
-): Observable<FinanceResponse<FinancePaymentMethod>> {
-  return this.http.patch<FinanceResponse<FinancePaymentMethod>>(
-    `${this.apiUrl}/${churchId}/finance/payment-methods/${paymentMethodId}`,
-    data
-  );
-}
-
-  getPaymentMethods(
-    churchId: string
-  ): Observable<FinanceListResponse<FinancePaymentMethod>> {
+  getPaymentMethods(churchId: string): Observable<FinanceListResponse<FinancePaymentMethod>> {
     return this.http.get<FinanceListResponse<FinancePaymentMethod>>(
-      `${this.apiUrl}/${churchId}/finance/payment-methods`
+      `${this.apiUrl}/${churchId}/finance/payment-methods`,
     );
   }
 
-createCategory(
-  churchId: string,
-  data: CreateCategoryRequest
-): Observable<FinanceResponse<FinanceCategory>> {
-  return this.http.post<FinanceResponse<FinanceCategory>>(
-    `${this.apiUrl}/${churchId}/finance/categories`,
-    data
-  );
-}
+  createCategory(
+    churchId: string,
+    data: CreateCategoryRequest,
+  ): Observable<FinanceResponse<FinanceCategory>> {
+    return this.http.post<FinanceResponse<FinanceCategory>>(
+      `${this.apiUrl}/${churchId}/finance/categories`,
+      data,
+    );
+  }
 
-updateCategory(
-  churchId: string,
-  categoryId: string,
-  data: UpdateCategoryRequest
-): Observable<FinanceResponse<FinanceCategory>> {
-  return this.http.patch<FinanceResponse<FinanceCategory>>(
-    `${this.apiUrl}/${churchId}/finance/categories/${categoryId}`,
-    data
-  );
-}
+  updateCategory(
+    churchId: string,
+    categoryId: string,
+    data: UpdateCategoryRequest,
+  ): Observable<FinanceResponse<FinanceCategory>> {
+    return this.http.patch<FinanceResponse<FinanceCategory>>(
+      `${this.apiUrl}/${churchId}/finance/categories/${categoryId}`,
+      data,
+    );
+  }
 
   getContributions(
     churchId: string,
@@ -392,7 +389,7 @@ updateCategory(
       payment_status?: string;
       date_from?: string;
       date_to?: string;
-    }
+    },
   ): Observable<ContributionListResponse> {
     let params = new HttpParams();
 
@@ -404,39 +401,50 @@ updateCategory(
 
     return this.http.get<ContributionListResponse>(
       `${this.apiUrl}/${churchId}/finance/contributions`,
-      { params }
+      { params },
     );
   }
 
   getContribution(
     churchId: string,
-    contributionId: string
+    contributionId: string,
   ): Observable<ContributionDetailsResponse> {
     return this.http.get<ContributionDetailsResponse>(
-      `${this.apiUrl}/${churchId}/finance/contributions/${contributionId}`
+      `${this.apiUrl}/${churchId}/finance/contributions/${contributionId}`,
     );
   }
 
   createContribution(
     churchId: string,
-    data: CreateContributionRequest
+    data: CreateContributionRequest,
   ): Observable<FinanceResponse<Contribution>> {
     return this.http.post<FinanceResponse<Contribution>>(
       `${this.apiUrl}/${churchId}/finance/contributions`,
-      data
+      data,
     );
   }
 
   updateContribution(
     churchId: string,
     contributionId: string,
-    data: UpdateContributionRequest
+    data: UpdateContributionRequest,
   ): Observable<FinanceResponse<Contribution>> {
     return this.http.patch<FinanceResponse<Contribution>>(
       `${this.apiUrl}/${churchId}/finance/contributions/${contributionId}`,
-      data
+      data,
+    );
+  }
+  getSantimPayAccount(churchId: string) {
+    return this.http.get<FinanceResponse<SantimPayAccountSettings>>(
+      `${this.apiUrl}/${churchId}/finance/santimpay-account`,
     );
   }
 
+  saveSantimPayAccount(churchId: string, credentials: { merchantId: string; privateKey: string }) {
+    return this.http.put<FinanceResponse<SantimPayAccountSettings>>(
+      `${this.apiUrl}/${churchId}/finance/santimpay-account`,
+      credentials,
+    );
+  }
   constructor(private http: HttpClient) {}
 }

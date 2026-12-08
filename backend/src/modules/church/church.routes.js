@@ -15,6 +15,11 @@ import {
   registerPublicMember,
 } from "./public-church.controller.js";
 import {
+  getSantimPayAccountSettings,
+  requireSantimPayChurchAdmin,
+  saveSantimPayAccountSettings,
+} from "../payments/santimpay-account.controller.js";
+import {
   getContributionCategories,
   addContributionCategory,
   editContributionCategory,
@@ -135,7 +140,21 @@ router.post(
   requireChurchPermission("finance.contribution.create_self"),
   initializeMemberPayment
 );
+router.get(
+  "/:churchId/finance/santimpay-account",
+  authenticate,
+  requireChurchPermission("finance.payment_methods.manage"),
+  requireSantimPayChurchAdmin,
+  getSantimPayAccountSettings,
+);
 
+router.put(
+  "/:churchId/finance/santimpay-account",
+  authenticate,
+  requireChurchPermission("finance.payment_methods.manage"),
+  requireSantimPayChurchAdmin,
+  saveSantimPayAccountSettings,
+);
 router.patch(
   "/:churchId/members/:membershipId/password",
   authenticate,
