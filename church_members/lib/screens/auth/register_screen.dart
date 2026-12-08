@@ -407,12 +407,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                         const SizedBox(height: 8),
                         Row(
-                          children: ['Male', 'Female', 'Other'].map((option) {
+                          children: ['Male', 'Female'].map((option) {
                             final isSelected = _gender == option;
                             return Expanded(
                               child: Padding(
                                 padding: EdgeInsets.only(
-                                  right: option == 'Other' ? 0 : 8,
+                                  right: option == 'Female' ? 0 : 8,
                                 ),
                                 child: ChoiceChip(
                                   label: SizedBox(
