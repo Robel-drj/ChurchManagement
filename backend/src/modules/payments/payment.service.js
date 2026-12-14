@@ -337,7 +337,7 @@ VALUES ($1, $2, 'SantimPay', $3, $4, $5, $6, 'ETB', 'initiating')
     churchId,
     accountId: attempt.santimpay_account_id,
   });
-
+let checkout;
   try {
     checkout = await initializeSantimPayCheckout({
       account,
