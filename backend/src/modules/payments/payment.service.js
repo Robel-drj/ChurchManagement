@@ -265,7 +265,7 @@ VALUES ($1, $2, 'SantimPay', $3, $4, $5, $6, 'ETB', 'initiating')
            idempotency_key,
            checkout_url,
            amount_minor,
-           santimpay_account_id,
+           
            currency,
            status AS attempt_status,
            expires_at`,
@@ -346,6 +346,7 @@ let checkout;
       successRedirectUrl: process.env.SANTIMPAY_SUCCESS_URL,
       failureRedirectUrl: process.env.SANTIMPAY_FAILURE_URL,
       notifyUrl: process.env.SANTIMPAY_NOTIFY_URL,
+      cancelRedirectUrl: process.env.SANTIMPAY_CANCEL_URL,
     });
   } catch (error) {
     try {

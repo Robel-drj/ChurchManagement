@@ -45,6 +45,7 @@ export async function initializeSantimPayCheckout({
   successRedirectUrl,
   failureRedirectUrl,
   notifyUrl,
+  cancelRedirectUrl,
 }) {
   if (!account) {
     throw new Error("SantimPay merchant account is required for checkout.");
@@ -59,6 +60,8 @@ export async function initializeSantimPayCheckout({
     successRedirectUrl,
     failureRedirectUrl,
     notifyUrl,
+    "",
+    cancelRedirectUrl,
   );
 
   const checkoutUrl = new URL(url);
