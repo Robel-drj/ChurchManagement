@@ -73,38 +73,53 @@ app.get("/api/payments/santimpay/return/cancel", (_req, res) => {
   );
 });
 
+
 app.post("/api/payments/santimpay/webhook", (req, res) => {
+  // Get payment information sent by SantimPay
   const {
     thirdPartyId,
     clientReference,
     refId,
     txnId,
     Status,
-    status,
     amount,
+    adjustedAmount,
+    totalAmount,
+    commission,
+    commissionFromCustomer,
+    providerCommissionAmountInPercent,
     currency,
     merId,
-    message,
+    StatusReason,
+    updateType,
   } = req.body || {};
 
+  // Display the payment information in Render logs
   console.log("SantimPay notification details:", {
     thirdPartyId,
     clientReference,
     refId,
     txnId,
     Status,
-    status,
     amount,
+    adjustedAmount,
+    totalAmount,
+    commission,
+    commissionFromCustomer,
+    providerCommissionAmountInPercent,
     currency,
     merId,
-    message,
+    StatusReason,
+    updateType,
   });
 
+  // Temporary diagnostic mode
   return res.status(503).json({
     success: false,
     message: "SantimPay diagnostic mode.",
   });
 });
+
 
 app.get("/api/health", (req, res) => {
   res.json({
