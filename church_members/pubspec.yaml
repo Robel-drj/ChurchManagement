@@ -46,6 +46,7 @@ dependencies:
   web: ^1.1.1
   iconsax: ^0.0.8
   lucide_icons_flutter: ^4.0.5
+  app_links: ^7.0.0
 
 dev_dependencies:
   flutter_test:

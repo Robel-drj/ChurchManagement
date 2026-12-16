@@ -56,20 +56,58 @@ app.use(
 
 app.use("/api/churches", churchRoutes);
 app.use("/api/payments/chapa", chapaNotificationRoutes);
+function sendSantimPayAppRedirect(res, outcome, title, subtitle) {
+  const appLink = `churchmember://payment-result?outcome=${encodeURIComponent(outcome)}`;
+
+  res.status(200).type("html").send(`<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="0;url=${appLink}">
+  <title>${title}</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 24px; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+    main { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 28px; max-width: 420px; width: 100%; text-align: center; box-sizing: border-box; }
+    h2 { margin: 0 0 10px; font-size: 20px; }
+    p { margin: 0 0 20px; color: #475569; line-height: 1.5; font-size: 14px; }
+    a { display: inline-block; background: #4f46e5; color: #fff; text-decoration: none; font-weight: 700; padding: 12px 20px; border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h2>${title}</h2>
+    <p>${subtitle}</p>
+    <a href="${appLink}">Return to Church App</a>
+  </main>
+</body>
+</html>`);
+}
+
 app.get("/api/payments/santimpay/return/success", (_req, res) => {
-  res.type("text/plain").send(
-    "Checkout finished. Return to the church app and check Giving for your contribution status."
+  sendSantimPayAppRedirect(
+    res,
+    "success",
+    "Payment Completed",
+    "Returning you to the Church app to confirm your receipt...",
   );
 });
 
 app.get("/api/payments/santimpay/return/failure", (_req, res) => {
-  res.type("text/plain").send(
-    "Checkout did not complete. Return to the church app and check Giving before trying again."
+  sendSantimPayAppRedirect(
+    res,
+    "failure",
+    "Payment Not Completed",
+    "Returning you to the Church app...",
   );
 });
+
 app.get("/api/payments/santimpay/return/cancel", (_req, res) => {
-  res.type("text/plain").send(
-    "You cancelled checkout. Return to Giving to check your contribution status."
+  sendSantimPayAppRedirect(
+    res,
+    "cancel",
+    "Payment Cancelled",
+    "Returning you to the Church app...",
   );
 });
 

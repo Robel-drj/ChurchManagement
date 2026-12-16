@@ -4,7 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
-
+import 'dart:async';
+import 'package:app_links/app_links.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/payment_service.dart';
 
@@ -22,7 +23,8 @@ class MemberPaymentsPage extends StatefulWidget {
   State<MemberPaymentsPage> createState() => _MemberPaymentsPageState();
 }
 
-class _MemberPaymentsPageState extends State<MemberPaymentsPage> {
+class _MemberPaymentsPageState extends State<MemberPaymentsPage>
+    with WidgetsBindingObserver {
   final _amountController = TextEditingController();
   final _notesController = TextEditingController();
 
@@ -34,20 +36,47 @@ class _MemberPaymentsPageState extends State<MemberPaymentsPage> {
   bool _loading = true;
   bool _submitting = false;
   String? _error;
-
+  final AppLinks _appLinks = AppLinks();
+  StreamSubscription<Uri>? _linkSub;
+  String? _activeContributionId;
+  String? _activeMerchantRef;
+  double? _activeAmount;
+  String? _activeCategoryName;
+  bool _awaitingCheckoutReturn = false;
+  bool _handlingReturn = false;
   static const List<int> _quickAmounts = [50, 100, 500, 1000];
 
-  @override
+    @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _listenForPaymentReturn();
     _loadPayments();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _linkSub?.cancel();
     _amountController.dispose();
     _notesController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _awaitingCheckoutReturn) {
+      _handlePaymentReturn();
+    }
+  }
+
+  void _listenForPaymentReturn() {
+    _linkSub = _appLinks.uriLinkStream.listen((uri) {
+      if (uri.scheme == 'churchmember' && uri.host == 'payment-result') {
+        final outcome = uri.queryParameters['outcome'];
+        _handlePaymentReturn(redirectOutcome: outcome);
+      }
+    });
   }
   Future<void> _loadPayments() async {
     setState(() {
@@ -205,7 +234,20 @@ class _MemberPaymentsPageState extends State<MemberPaymentsPage> {
       if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
         throw Exception('The checkout URL is invalid.');
       }
+      final selectedCategory = _categories
+          .cast<Map<String, dynamic>?>()
+          .firstWhere(
+            (c) => c?['id']?.toString() == _selectedCategoryId,
+            orElse: () => null,
+          );
 
+      _activeContributionId = _findString(response, ['contribution_id', 'id']);
+      _activeMerchantRef = _findString(response, ['merchant_reference']);
+      _activeAmount = amount;
+      _activeCategoryName =
+          (selectedCategory?['name'] ?? selectedCategory?['category_name'])
+              ?.toString();
+      _awaitingCheckoutReturn = true;
       var opened = await launchUrl(
         uri,
         mode: kIsWeb
@@ -244,7 +286,208 @@ class _MemberPaymentsPageState extends State<MemberPaymentsPage> {
       }
     }
   }
+  Future<void> _handlePaymentReturn({String? redirectOutcome}) async {
+    if (_handlingReturn) return;
+    final contributionId = _activeContributionId;
+    if (contributionId == null || contributionId.isEmpty) return;
 
+    _handlingReturn = true;
+    _awaitingCheckoutReturn = false;
+
+    try {
+      Map<String, dynamic> statusResult = {};
+      try {
+        statusResult = await widget.paymentService.getMyContributionStatus(
+          churchId: widget.churchId,
+          contributionId: contributionId,
+        );
+      } catch (_) {}
+
+      await _loadPayments();
+      if (!mounted) return;
+
+      final matched = _contributions.cast<Map<String, dynamic>?>().firstWhere(
+        (item) =>
+            (item?['contribution_id'] ?? item?['id'])?.toString() ==
+            contributionId,
+        orElse: () => null,
+      );
+
+      final paymentStatus =
+          (statusResult['payment_status'] ??
+                  matched?['payment_status'] ??
+                  'pending')
+              .toString()
+              .toLowerCase();
+
+      await _showPaymentResultDialog(
+        paymentStatus: paymentStatus,
+        redirectOutcome: redirectOutcome,
+        amount: matched?['amount'] ?? _activeAmount,
+        category:
+            matched?['category_name'] ?? _activeCategoryName ?? 'Contribution',
+        reference:
+            matched?['merchant_reference'] ??
+            matched?['transaction_reference'] ??
+            _activeMerchantRef,
+        date: matched?['contribution_date'] ?? matched?['created_at'],
+      );
+    } finally {
+      _handlingReturn = false;
+    }
+  }
+
+  Future<void> _showPaymentResultDialog({
+    required String paymentStatus,
+    String? redirectOutcome,
+    dynamic amount,
+    required String category,
+    String? reference,
+    dynamic date,
+  }) async {
+    final isConfirmed =
+        paymentStatus == 'confirmed' || paymentStatus == 'succeeded';
+    final isFailed =
+        paymentStatus == 'rejected' ||
+        paymentStatus == 'failed' ||
+        redirectOutcome == 'failure';
+    final isCancelled = !isConfirmed && redirectOutcome == 'cancel';
+
+    final Color accent = isConfirmed
+        ? AppColors.success
+        : (isFailed || isCancelled)
+        ? AppColors.error
+        : AppColors.warning;
+
+    final IconData icon = isConfirmed
+        ? Icons.check_circle_rounded
+        : (isFailed || isCancelled)
+        ? Icons.cancel_rounded
+        : Icons.schedule_rounded;
+
+    final String title = isConfirmed
+        ? 'Payment Successful'
+        : isCancelled
+        ? 'Payment Cancelled'
+        : isFailed
+        ? 'Payment Failed'
+        : 'Payment Pending';
+
+    final String subtitle = isConfirmed
+        ? 'Your contribution has been confirmed and recorded.'
+        : isCancelled
+        ? 'You cancelled the checkout before completing payment.'
+        : isFailed
+        ? 'The payment could not be completed. No funds were confirmed.'
+        : 'Your payment is still processing. Tap Sync all in a moment to recheck.';
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Column(
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: accent, size: 32),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: _colors.onSurfaceVariant, fontSize: 13),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: _colors.surfaceContainerHighest.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
+                children: [
+                  _resultRow('Amount', _formatAmount(amount ?? 0)),
+                  const SizedBox(height: 8),
+                  _resultRow('Purpose', category),
+                  const SizedBox(height: 8),
+                  _resultRow('Status', paymentStatus.toUpperCase()),
+                  if (reference != null && reference.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    _resultRow('Reference', reference),
+                  ],
+                  if (date != null) ...[
+                    const SizedBox(height: 8),
+                    _resultRow(
+                      'Date',
+                      _formatContributionDate(date.toString()),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          if (!isConfirmed && !isFailed && !isCancelled)
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                _handlePaymentReturn(redirectOutcome: redirectOutcome);
+              },
+              child: const Text('Check Again'),
+            ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Done'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _resultRow(String label, String value) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            color: _colors.onSurfaceVariant,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: _colors.onSurface,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
   Future<void> _refreshContribution(Map<String, dynamic> contribution) async {
     final contributionId =
         (contribution['contribution_id'] ?? contribution['id'])?.toString();
