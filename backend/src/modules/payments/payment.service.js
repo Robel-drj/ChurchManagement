@@ -588,17 +588,7 @@ if (attempt.provider === "SantimPay") {
     attempt.merchant_reference,
     account,
   );
-console.log("SantimPay full verification details:", {
-  status: transaction?.status,
-  message: transaction?.message,
-  id: transaction?.id,
-  santimPayTxnId: transaction?.santimPayTxnId,
-  totalAmount: transaction?.totalAmount,
-  commissionAmount: transaction?.commissionAmount,
-  amount: transaction?.amount,
-  paymentMethod: transaction?.paymentMethod,
-  refId: transaction?.refId,
-});
+console.log("SantimPay full verification details:", transaction);
   const gatewayStatus = String(transaction?.status || "").toUpperCase();
 
   // Only process successful gateway transactions.
