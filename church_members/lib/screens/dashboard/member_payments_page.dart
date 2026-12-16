@@ -49,7 +49,6 @@ class _MemberPaymentsPageState extends State<MemberPaymentsPage> {
     _notesController.dispose();
     super.dispose();
   }
-
   Future<void> _loadPayments() async {
     setState(() {
       _loading = true;
@@ -62,13 +61,42 @@ class _MemberPaymentsPageState extends State<MemberPaymentsPage> {
         widget.paymentService.getMyContributions(widget.churchId),
       ]);
 
+      var contributions = results[1];
+
+      final pendingIds = contributions
+          .where(
+            (item) =>
+                (item['payment_status'] ?? '').toString().toLowerCase() ==
+                'pending',
+          )
+          .map((item) => (item['contribution_id'] ?? item['id'])?.toString())
+          .whereType<String>()
+          .where((id) => id.isNotEmpty)
+          .toList();
+
+      if (pendingIds.isNotEmpty) {
+        await Future.wait(
+          pendingIds.map(
+            (id) => widget.paymentService
+                .getMyContributionStatus(
+                  churchId: widget.churchId,
+                  contributionId: id,
+                )
+                .catchError((_) => <String, dynamic>{}),
+          ),
+        );
+        contributions = await widget.paymentService.getMyContributions(
+          widget.churchId,
+        );
+      }
+
       if (!mounted) return;
 
       final categories = results[0];
 
       setState(() {
         _categories = categories;
-        _contributions = results[1];
+        _contributions = contributions;
 
         if (_selectedCategoryId == null ||
             !_categories.any(

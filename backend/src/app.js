@@ -9,7 +9,7 @@ import platformRoutes from "./modules/platform/platform.routes.js";
 import churchRoutes from "./modules/church/church.routes.js";
 import chapaNotificationRoutes from "./modules/payments/chapa-notification.routes.js";
 import { errorHandler } from "./middleware/errorHandler.js";
-
+import { handleSantimPayWebhook } from "./modules/payments/payment.service.js";
 const app = express();
 
 const configuredCorsOrigins = (process.env.CORS_ORIGIN || "")
@@ -74,50 +74,26 @@ app.get("/api/payments/santimpay/return/cancel", (_req, res) => {
 });
 
 
-app.post("/api/payments/santimpay/webhook", (req, res) => {
-  // Get payment information sent by SantimPay
-  const {
-    thirdPartyId,
-    clientReference,
-    refId,
-    txnId,
-    Status,
-    amount,
-    adjustedAmount,
-    totalAmount,
-    commission,
-    commissionFromCustomer,
-    providerCommissionAmountInPercent,
-    currency,
-    merId,
-    StatusReason,
-    updateType,
-  } = req.body || {};
+app.post("/api/payments/santimpay/webhook", async (req, res, next) => {
+  try {
+    console.log("SantimPay webhook received:", req.body);
+    const result = await handleSantimPayWebhook(req.body || {});
 
-  // Display the payment information in Render logs
-  console.log("SantimPay notification details:", {
-    thirdPartyId,
-    clientReference,
-    refId,
-    txnId,
-    Status,
-    amount,
-    adjustedAmount,
-    totalAmount,
-    commission,
-    commissionFromCustomer,
-    providerCommissionAmountInPercent,
-    currency,
-    merId,
-    StatusReason,
-    updateType,
-  });
+    if (!result.found) {
+      return res.status(404).json({
+        success: false,
+        message: "Payment attempt not found.",
+      });
+    }
 
-  // Temporary diagnostic mode
-  return res.status(503).json({
-    success: false,
-    message: "SantimPay diagnostic mode.",
-  });
+    return res.status(200).json({
+      success: true,
+      message: "SantimPay webhook processed.",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
 });
 
 
