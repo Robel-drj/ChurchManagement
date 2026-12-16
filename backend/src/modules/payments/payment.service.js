@@ -454,6 +454,72 @@ async function confirmAttempt(attempt, verification) {
   }
 }
 
+async function confirmSantimPayAttempt(attempt, transaction) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // Lock the payment attempt to prevent duplicate processing.
+    const locked = await client.query(
+      `SELECT status
+       FROM online_payment_attempts
+       WHERE id = $1
+       AND church_id = $2
+       FOR UPDATE`,
+      [attempt.id, attempt.church_id],
+    );
+
+    if (!locked.rowCount) {
+      throw createHttpError("Payment attempt not found.", 404);
+    }
+
+    // Never downgrade an already successful payment.
+    if (locked.rows[0].status === "succeeded") {
+      await client.query("COMMIT");
+      return;
+    }
+
+    // Update the payment attempt.
+    await client.query(
+      `UPDATE online_payment_attempts
+       SET status = 'succeeded',
+           provider_reference = $1,
+           provider_response = $2::jsonb,
+           verified_at = CURRENT_TIMESTAMP,
+           failure_reason = NULL,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $3
+       AND church_id = $4`,
+      [
+        transaction.refId || null,
+        JSON.stringify(transaction),
+        attempt.id,
+        attempt.church_id,
+      ],
+    );
+
+    // Confirm the actual contribution.
+    await client.query(
+      `UPDATE contributions
+       SET payment_status = 'confirmed',
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $1
+       AND church_id = $2
+       AND payment_status = 'pending'`,
+      [attempt.contribution_id, attempt.church_id],
+    );
+
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+
 export async function verifyMyContribution(churchId, userId, contributionId) {
   const result = await pool.query(
     `SELECT
@@ -494,37 +560,82 @@ export async function verifyMyContribution(churchId, userId, contributionId) {
       attempt_status: "succeeded",
     };
   }
-  if (attempt.provider === "SantimPay") {
-    const status = {
-      contribution_id: contributionId,
-      payment_status: attempt.payment_status,
-      attempt_status: attempt.attempt_status,
-    };
+ 
+if (attempt.provider === "SantimPay") {
+  const status = {
+    contribution_id: contributionId,
+    payment_status: attempt.payment_status,
+    attempt_status: attempt.attempt_status,
+  };
 
-    if (attempt.attempt_status !== "pending") {
-      return status;
+  if (attempt.attempt_status !== "pending") {
+    return status;
+  }
+
+  const account = attempt.santimpay_account_id
+    ? await getSantimPayAccount({
+        churchId,
+        accountId: attempt.santimpay_account_id,
+      })
+    : null;
+
+  if (!account) {
+    throw createHttpError("SantimPay merchant account was not found.", 503);
+  }
+
+  // Ask SantimPay directly for the real transaction status.
+  const transaction = await checkSantimPayTransaction(
+    attempt.merchant_reference,
+    account,
+  );
+
+  const gatewayStatus = String(transaction?.status || "").toUpperCase();
+
+  // Only process successful gateway transactions.
+  if (gatewayStatus === "COMPLETED" || gatewayStatus === "SUCCESS") {
+    const returnedReference = transaction.thirdPartyId ?? transaction.id;
+
+    const returnedAmount = Math.round(Number(transaction.amount) * 100);
+
+    const referenceMatches =
+      String(returnedReference) === attempt.merchant_reference;
+
+    const amountMatches =
+      Number.isFinite(returnedAmount) &&
+      returnedAmount === Number(attempt.amount_minor);
+
+    const currencyMatches = transaction.currency === attempt.currency;
+
+    const merchantMatches = transaction.merId === account.merchant_id;
+
+    if (
+      !referenceMatches ||
+      !amountMatches ||
+      !currencyMatches ||
+      !merchantMatches
+    ) {
+      throw createHttpError(
+        "SantimPay transaction verification failed. Payment details do not match.",
+        409,
+      );
     }
 
- const account = attempt.santimpay_account_id
-   ? await getSantimPayAccount({
-       churchId,
-       accountId: attempt.santimpay_account_id,
-     })
-   : null;
-
- const transaction = await checkSantimPayTransaction(
-   attempt.merchant_reference,
-   account,
- );
+    await confirmSantimPayAttempt(attempt, transaction);
 
     return {
-      ...status,
-      gateway_status: transaction?.status ?? null,
-      reference_matches: transaction?.id === attempt.merchant_reference,
-      gateway_returned_amount: transaction?.amount != null,
-      gateway_returned_currency: transaction?.currency != null,
+      contribution_id: contributionId,
+      payment_status: "confirmed",
+      attempt_status: "succeeded",
+      gateway_status: gatewayStatus,
     };
   }
+
+  return {
+    ...status,
+    gateway_status: gatewayStatus || "PENDING",
+  };
+}
+
   const verification = await verifyChapaPayment(attempt.merchant_reference);
 
   if (verification?.status === "SUCCESS") {

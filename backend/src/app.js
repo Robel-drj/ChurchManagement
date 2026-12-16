@@ -72,11 +72,22 @@ app.get("/api/payments/santimpay/return/cancel", (_req, res) => {
     "You cancelled checkout. Return to Giving to check your contribution status."
   );
 });
-app.post("/api/payments/santimpay/webhook", (_req, res) => {
+
+app.post("/api/payments/santimpay/webhook", (req, res) => {
+  console.log("SantimPay notification received:", {
+    bodyKeys: Object.keys(req.body || {}),
+    queryKeys: Object.keys(req.query || {}),
+    hasData: Boolean(req.body?.data),
+    contentType: req.headers["content-type"],
+  });
+
+  // Temporary: do not acknowledge an unprocessed payment.
   return res.status(503).json({
-    message: "SantimPay webhook verification is not configured yet.",
+    success: false,
+    message: "SantimPay notification diagnostic mode.",
   });
 });
+
 app.get("/api/health", (req, res) => {
   res.json({
     success: true,
