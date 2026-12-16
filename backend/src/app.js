@@ -74,17 +74,35 @@ app.get("/api/payments/santimpay/return/cancel", (_req, res) => {
 });
 
 app.post("/api/payments/santimpay/webhook", (req, res) => {
-  console.log("SantimPay notification received:", {
-    bodyKeys: Object.keys(req.body || {}),
-    queryKeys: Object.keys(req.query || {}),
-    hasData: Boolean(req.body?.data),
-    contentType: req.headers["content-type"],
+  const {
+    thirdPartyId,
+    clientReference,
+    refId,
+    txnId,
+    Status,
+    status,
+    amount,
+    currency,
+    merId,
+    message,
+  } = req.body || {};
+
+  console.log("SantimPay notification details:", {
+    thirdPartyId,
+    clientReference,
+    refId,
+    txnId,
+    Status,
+    status,
+    amount,
+    currency,
+    merId,
+    message,
   });
 
-  // Temporary: do not acknowledge an unprocessed payment.
   return res.status(503).json({
     success: false,
-    message: "SantimPay notification diagnostic mode.",
+    message: "SantimPay diagnostic mode.",
   });
 });
 
