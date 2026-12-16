@@ -588,7 +588,20 @@ if (attempt.provider === "SantimPay") {
     attempt.merchant_reference,
     account,
   );
-
+console.log("SantimPay verification response:", {
+  responseKeys: Object.keys(transaction || {}),
+  id: transaction?.id,
+  thirdPartyId: transaction?.thirdPartyId,
+  refId: transaction?.refId,
+  txnId: transaction?.txnId,
+  Status: transaction?.Status,
+  status: transaction?.status,
+  amount: transaction?.amount,
+  adjustedAmount: transaction?.adjustedAmount,
+  totalAmount: transaction?.totalAmount,
+  currency: transaction?.currency,
+  merId: transaction?.merId,
+});
   const gatewayStatus = String(transaction?.status || "").toUpperCase();
 
   // Only process successful gateway transactions.
