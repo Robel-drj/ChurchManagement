@@ -492,7 +492,10 @@ async function confirmSantimPayAttempt(attempt, transaction) {
        WHERE id = $3
        AND church_id = $4`,
       [
-        transaction.refId || null,
+        transaction.refId ||
+          transaction.santimPayTxnId ||
+          transaction.txnId ||
+          null,
         JSON.stringify(transaction),
         attempt.id,
         attempt.church_id,
@@ -548,10 +551,12 @@ async function verifyAndSyncSantimPayAttempt(attempt, account) {
     const referenceMatches =
       !returnedReference ||
       String(returnedReference) === attempt.merchant_reference;
-    const amountMatches =
-      rawAmount == null ||
-      (Number.isFinite(returnedAmount) &&
-        returnedAmount === Number(attempt.amount_minor));
+      const parsedAmount = Number(rawAmount);
+      const amountMatches =
+        rawAmount == null ||
+        parsedAmount === 0 ||
+        (Number.isFinite(returnedAmount) &&
+          returnedAmount === Number(attempt.amount_minor));
     const currencyMatches =
       !returnedCurrency || returnedCurrency === attempt.currency;
     const merchantMatches =
