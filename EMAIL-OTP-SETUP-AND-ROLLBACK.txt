@@ -5,8 +5,11 @@ WHAT WAS BUILT
 - Email OTP is OFF by default.
 - EMAIL_OTP_ENABLED must be exactly true to turn it on.
 - When OFF, the current invitation workflow stays as before and OTP UI is hidden.
-- When ON, a new church-admin account must enter a 6-digit code sent to the invited email.
-- An existing account still uses invited-contact matching plus its current password; no OTP is required.
+- When ON, OTP comes first for both new and existing invited accounts.
+- Before OTP verification, the page shows only the masked invited email, Send/Resend code, code box, and Verify button. Church name, full invited email, invited phone, account existence, and acceptance form stay hidden.
+- After the correct 6-digit code, the backend gives a short-lived verification proof bound to that invitation and invited email. Only then does the acceptance form open.
+- An existing account still enters its current password after OTP. A new account creates its password after OTP.
+- The verification proof expires in 15 minutes by default, cannot be reused after acceptance, and is invalidated by resend, revoke, regenerate, expiry, or acceptance. Only its hash is stored.
 - Provider is Brevo. No new backend package is needed.
 - Brevo free plan is enough to start: no paid domain and no card are needed for the free account, with a 300-email-per-day free limit.
 - OTP codes are stored only as HMAC hashes, expire in 10 minutes by default, allow 5 wrong attempts by default, and resend cooldown is 60 seconds by default.
@@ -14,16 +17,20 @@ WHAT WAS BUILT
 BEFORE PUSHING
 1. In the ChurchManagement folder, run git status.
 2. Save the current working code first with your normal commit/branch method. This is the rollback point.
-3. Extract email-otp-invitation-fix.zip inside the ChurchManagement folder.
-4. If Windows creates a nested email-otp-invitation-fix folder, tell Jolly "I extracted it" and Jolly will move the files into the correct folders.
+3. Extract email-otp-first-invitation-fix.zip inside the ChurchManagement folder.
+4. If Windows creates a nested email-otp-first-invitation-fix folder, tell Jolly "I extracted it" and Jolly will move the files into the correct folders.
 5. Review git status again. Only invitation OTP files should change.
 6. Do not commit .env files or secret values.
 
 DATABASE FIRST
-Run this SQL file in the live PostgreSQL database before enabling OTP:
+Migration 005 must already exist:
 backend/migrations/005_church_admin_invitation_email_otps.sql
 
-It only creates a new OTP table and indexes if they do not exist. It does not delete or change existing users, churches, invitations, memberships, or roles. There is no migration runner in this backend, so this SQL must be run manually in your database tool.
+For OTP-first, also run this SQL file in the live PostgreSQL database before enabling OTP:
+backend/migrations/006_church_admin_invitation_otp_verification.sql
+
+Migration 006 only adds verification columns and an index to the OTP table. It does not delete or change existing users, churches, invitations, memberships, or roles. There is no migration runner in this backend, so this SQL must be run manually in your database tool.
+If EMAIL_OTP_ENABLED=true before migration 006 is run, OTP sending/verification/acceptance fails closed with a clear migration message. With EMAIL_OTP_ENABLED=false, the old flow does not need migration 006.
 
 FREE BREVO ACCOUNT - ONLY ROBEL CAN DO THIS
 1. Create a free Brevo account. No paid domain and no card are needed to start.
@@ -49,27 +56,33 @@ OTP_TTL_MINUTES=10
 OTP_MAX_ATTEMPTS=5
 OTP_RESEND_COOLDOWN_SECONDS=60
 OTP_MAX_SENDS_PER_HOUR=5
+OTP_VERIFICATION_TTL_MINUTES=15
 
 For local testing, add the same names to backend/.env yourself. Never commit that file.
 
-DEPLOY ORDER
-1. Run the SQL migration in the live database.
-2. Push and deploy backend + Angular with EMAIL_OTP_ENABLED=false.
-3. Confirm the old invitation flow still works.
-4. Confirm Brevo sender Gmail is verified, Brevo account sending is approved, and all Render env values are present.
-5. Change EMAIL_OTP_ENABLED to true in Render.
-6. Redeploy/restart the backend so it reads the new value.
+DEPLOY ORDER - SAFEST FOR OTP-FIRST
+1. In Render, set EMAIL_OTP_ENABLED=false and redeploy/restart the backend.
+2. Run migration 006 in the live Supabase Church database.
+3. Push and deploy backend + Angular with EMAIL_OTP_ENABLED=false.
+4. Confirm the old invitation flow still works and no OTP gate is shown.
+5. Confirm Brevo sender Gmail is verified, Brevo account sending is approved, and all Render env values are present.
+6. Change EMAIL_OTP_ENABLED to true in Render.
+7. Redeploy/restart the backend so it reads the new value.
+8. Test OTP-first with a new invitation.
 
 TEST AFTER ENABLING
 1. Create a new church-admin invitation with an email address you control.
-2. Open the invitation link.
+2. Open the invitation link in Incognito. Only Email verification should show; no church name, full email, phone, or acceptance form.
 3. Click Send code.
 4. Confirm the code arrives at the invited email. Check spam/promotions too, especially before any future custom-domain setup.
-5. Try a wrong code once; it should be rejected and show attempts remaining.
-6. Enter the correct code, name, phone, and password; acceptance should succeed.
-7. Try the same link/code again; it should not work again.
-8. Test an existing-account invitation; it should ask for the current password, not OTP.
-9. Test a phone-only old pending invitation; while OTP is enabled it should clearly say a new invitation with email is needed.
+5. Try a wrong code once; it should be rejected, show attempts remaining, and keep the form hidden.
+6. Enter the correct code and click Verify email; only then should the acceptance form open.
+7. Refresh the page; the form should reopen while the 15-minute verification proof is valid.
+8. Complete name, phone, and password; acceptance should succeed.
+9. Try the same link/code/proof again; it should not work again.
+10. Test an existing-account invitation; OTP should come first, then current password.
+11. Test a phone-only old pending invitation; while OTP is enabled it should clearly say a new invitation with email is needed.
+12. Test resend: the old code and old verification proof should stop working.
 
 ROLLBACK IF YOU DO NOT LIKE IT
 Fast rollback:

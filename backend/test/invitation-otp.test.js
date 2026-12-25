@@ -3,11 +3,14 @@ import test from "node:test";
 
 import {
   generateOtpCode,
+  generateOtpVerificationToken,
   getEmailOtpConfig,
   getEmailOtpSettings,
   hashOtpCode,
   hashOtpDestination,
+  hashOtpVerificationToken,
   isEmailOtpEnabled,
+  isValidOtpVerificationToken,
   isValidOtpCode,
   maskEmail,
   sendInvitationOtpEmail,
@@ -30,6 +33,7 @@ test("OTP settings use safe defaults and bounds", () => {
     maxAttempts: 5,
     resendCooldownSeconds: 60,
     maxSendsPerHour: 5,
+    verificationTtlMinutes: 15,
   });
   assert.deepEqual(
     getEmailOtpSettings({
@@ -37,12 +41,14 @@ test("OTP settings use safe defaults and bounds", () => {
       OTP_MAX_ATTEMPTS: "0",
       OTP_RESEND_COOLDOWN_SECONDS: "-5",
       OTP_MAX_SENDS_PER_HOUR: "abc",
+      OTP_VERIFICATION_TTL_MINUTES: "999",
     }),
     {
       ttlMinutes: 60,
       maxAttempts: 1,
       resendCooldownSeconds: 0,
       maxSendsPerHour: 5,
+      verificationTtlMinutes: 30,
     }
   );
 });
@@ -180,5 +186,50 @@ test("Brevo sender rejects a provider timeout", async () => {
         }),
     }),
     /Email provider timed out/
+  );
+});
+
+
+test("OTP verification proof is random and bound to invitation and email", () => {
+  const proof = generateOtpVerificationToken();
+  assert.match(proof, /^[0-9a-f]{64}$/);
+  assert.equal(isValidOtpVerificationToken(proof), true);
+  assert.equal(isValidOtpVerificationToken("not-a-proof"), false);
+
+  const proofHash = hashOtpVerificationToken(
+    secret,
+    invitationId,
+    "Sara@Example.com",
+    proof
+  );
+  assert.equal(
+    timingSafeHexEqual(
+      proofHash,
+      hashOtpVerificationToken(
+        secret,
+        invitationId,
+        "sara@example.com",
+        proof
+      )
+    ),
+    true
+  );
+  assert.notEqual(
+    proofHash,
+    hashOtpVerificationToken(
+      secret,
+      "223e4567-e89b-12d3-a456-426614174000",
+      "sara@example.com",
+      proof
+    )
+  );
+  assert.notEqual(
+    proofHash,
+    hashOtpVerificationToken(
+      secret,
+      invitationId,
+      "other@example.com",
+      proof
+    )
   );
 });

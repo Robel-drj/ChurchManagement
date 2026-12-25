@@ -30,6 +30,8 @@
             Complete your access to
             <strong>{{ details.church.name }}</strong>.
           </p>
+        } @else if (invitationGate) {
+          <p>Verify the invited email before opening the invitation form.</p>
         } @else {
           <p>Open your invitation link or paste its token below.</p>
         }
@@ -46,6 +48,91 @@
           <span class="spinner"></span>
           Checking invitation...
         </div>
+      } @else if (invitationGate; as gate) {
+        <section class="otp-panel" aria-labelledby="otpHeading">
+          <h3 id="otpHeading">Email verification</h3>
+          <p>
+            Send a 6-digit code to
+            <strong>
+              {{ gate.otpDestinationMasked || 'the invited email address' }}
+            </strong>.
+          </p>
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="sendOtp()"
+            [disabled]="sendingOtp || verifyingOtp || otpResendSeconds > 0"
+          >
+            {{
+              sendingOtp
+                ? 'Sending code...'
+                : otpResendSeconds > 0
+                  ? 'Resend code in ' + otpResendSeconds + 's'
+                  : otpSent
+                    ? 'Resend code'
+                    : 'Send code'
+            }}
+          </button>
+
+          @if (otpMessage) {
+            <div class="message success-message" role="status" aria-live="polite">
+              {{ otpMessage }}
+              @if (otpExpiresSeconds > 0) {
+                Code expires in {{ otpExpiresSeconds }} seconds.
+              }
+            </div>
+          }
+
+          @if (otpErrorMessage) {
+            <div class="message error-message" role="alert">
+              {{ otpErrorMessage }}
+            </div>
+          }
+
+          <form [formGroup]="otpForm" (ngSubmit)="verifyOtp()">
+            <div class="field">
+              <label for="otpCode">6-digit verification code</label>
+              <input
+                id="otpCode"
+                type="text"
+                formControlName="otpCode"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                maxlength="6"
+                pattern="[0-9]{6}"
+                aria-describedby="otpCodeHelp"
+                placeholder="Enter the code from your email"
+              />
+              <small id="otpCodeHelp" class="field-help">
+                Enter the code sent to the invited email address.
+              </small>
+              @if (
+                otpForm.controls.otpCode.invalid &&
+                otpForm.controls.otpCode.touched
+              ) {
+                <small>Enter the complete 6-digit verification code.</small>
+              }
+            </div>
+
+            <button
+              type="submit"
+              class="primary-button otp-verify-button"
+              [disabled]="verifyingOtp || otpForm.invalid"
+            >
+              {{ verifyingOtp ? 'Verifying...' : 'Verify email' }}
+            </button>
+          </form>
+
+          <button
+            type="button"
+            class="text-button"
+            (click)="useDifferentToken()"
+            [disabled]="sendingOtp || verifyingOtp"
+          >
+            Use a different token
+          </button>
+        </section>
       } @else if (!invitation) {
         <form [formGroup]="tokenForm" (ngSubmit)="continueWithToken()">
           <div class="field">
@@ -167,74 +254,6 @@
             </div>
           }
 
-          @if (invitation.otpRequired && !invitation.accountExists) {
-            <section class="otp-panel" aria-labelledby="otpHeading">
-              <h3 id="otpHeading">Email verification</h3>
-              <p>
-                Send a 6-digit code to
-                <strong>
-                  {{ invitation.otpDestinationMasked || 'the invited email address' }}
-                </strong>.
-              </p>
-
-              <button
-                type="button"
-                class="secondary-button"
-                (click)="sendOtp()"
-                [disabled]="sendingOtp || otpResendSeconds > 0"
-              >
-                {{
-                  sendingOtp
-                    ? 'Sending code...'
-                    : otpResendSeconds > 0
-                      ? 'Resend code in ' + otpResendSeconds + 's'
-                      : otpSent
-                        ? 'Resend code'
-                        : 'Send code'
-                }}
-              </button>
-
-              @if (otpMessage) {
-                <div class="message success-message" role="status" aria-live="polite">
-                  {{ otpMessage }}
-                  @if (otpExpiresSeconds > 0) {
-                    Code expires in {{ otpExpiresSeconds }} seconds.
-                  }
-                </div>
-              }
-
-              @if (otpErrorMessage) {
-                <div class="message error-message" role="alert">
-                  {{ otpErrorMessage }}
-                </div>
-              }
-
-              <div class="field">
-                <label for="otpCode">6-digit verification code</label>
-                <input
-                  id="otpCode"
-                  type="text"
-                  formControlName="otpCode"
-                  inputmode="numeric"
-                  autocomplete="one-time-code"
-                  maxlength="6"
-                  pattern="[0-9]{6}"
-                  aria-describedby="otpCodeHelp"
-                  placeholder="Enter the code from your email"
-                />
-                <small id="otpCodeHelp" class="field-help">
-                  Enter the code sent to the invited email address.
-                </small>
-                @if (
-                  acceptanceForm.controls.otpCode.invalid &&
-                  acceptanceForm.controls.otpCode.touched
-                ) {
-                  <small>Enter the complete 6-digit verification code.</small>
-                }
-              </div>
-            </section>
-          }
-
           <div class="field-row">
             <div class="field">
               <label for="password">
@@ -286,11 +305,7 @@
           <button
             type="submit"
             class="primary-button"
-            [disabled]="
-              submitting ||
-              (!!invitation.otpRequired &&
-                acceptanceForm.controls.otpCode.invalid)
-            "
+            [disabled]="submitting"
           >
             {{ submitting ? 'Accepting invitation...' : 'Accept Invitation' }}
           </button>

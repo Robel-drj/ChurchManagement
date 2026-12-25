@@ -14,12 +14,15 @@ import {
 } from "../../utils/platformAccess.js";
 import {
   generateOtpCode,
+  generateOtpVerificationToken,
   getEmailOtpConfig,
   getEmailOtpSettings,
   hashOtpCode,
   hashOtpDestination,
+  hashOtpVerificationToken,
   isEmailOtpEnabled,
   isValidOtpCode,
+  isValidOtpVerificationToken,
   maskEmail,
   normalizeOtpEmail,
   sendInvitationOtpEmail,
@@ -36,17 +39,36 @@ function hashToken(token) {
   return createHash("sha256").update(token).digest("hex");
 }
 
+function throwIfOtpVerificationSchemaMissing(error) {
+  if (error?.code === "42703" || error?.code === "42P01") {
+    throw createHttpError(
+      "Email verification is not ready. Run migration 006, then try again.",
+      503
+    );
+  }
+  throw error;
+}
+
 async function invalidateInvitationOtps(queryable, invitationId) {
   if (!isEmailOtpEnabled()) return;
 
-  await queryable.query(
-    `UPDATE church_admin_invitation_otps
-     SET invalidated_at = CURRENT_TIMESTAMP
-     WHERE invitation_id = $1
-       AND consumed_at IS NULL
-       AND invalidated_at IS NULL`,
-    [invitationId]
-  );
+  try {
+    await queryable.query(
+      `UPDATE church_admin_invitation_otps
+       SET invalidated_at = COALESCE(invalidated_at, CURRENT_TIMESTAMP),
+           verification_token_hash = NULL,
+           verification_expires_at = NULL
+       WHERE invitation_id = $1
+         AND verification_consumed_at IS NULL
+         AND (
+           invalidated_at IS NULL
+           OR verification_token_hash IS NOT NULL
+         )`,
+      [invitationId]
+    );
+  } catch (error) {
+    throwIfOtpVerificationSchemaMissing(error);
+  }
 }
 
 function assertEmailOtpConfigured() {
@@ -58,6 +80,210 @@ function assertEmailOtpConfigured() {
     );
   }
   return config;
+}
+
+async function loadInvitationByToken(queryable, tokenHash, forUpdate = false) {
+  const result = await queryable.query(
+    `SELECT
+       i.id,
+       i.church_id,
+       i.role_id,
+       i.invited_email,
+       i.invited_phone,
+       i.status,
+       i.expires_at,
+       i.invited_by,
+       c.church_name,
+       c.status AS church_status,
+       cr.role_name
+     FROM church_admin_invitations i
+     JOIN churches c ON c.id = i.church_id
+     JOIN church_roles cr
+       ON cr.id = i.role_id
+      AND cr.church_id = i.church_id
+     WHERE i.token_hash = $1
+     LIMIT 1${forUpdate ? "\n     FOR UPDATE OF i" : ""}`,
+    [tokenHash]
+  );
+  return result.rows[0] || null;
+}
+
+function assertInvitationBasics(invitation) {
+  if (!invitation) {
+    throw createHttpError("Invalid invitation token.", 404);
+  }
+  if (invitation.status !== "pending") {
+    throw createHttpError(
+      `This invitation is ${invitation.status}.`,
+      409
+    );
+  }
+  if (invitation.church_status === "suspended") {
+    throw createHttpError(
+      "This church is currently suspended.",
+      409
+    );
+  }
+  if (invitation.role_name !== "church_admin") {
+    throw createHttpError(
+      "This invitation is not for a Church Admin role.",
+      403
+    );
+  }
+}
+
+function invitationOtpGate(invitation, verificationExpired = false) {
+  const settings = getEmailOtpSettings();
+  return {
+    otpRequired: true,
+    otpVerified: false,
+    otpChannel: "email",
+    otpDestinationMasked: maskEmail(invitation.invited_email),
+    otpExpiresInSeconds: settings.ttlMinutes * 60,
+    otpResendAfterSeconds: settings.resendCooldownSeconds,
+    ...(verificationExpired ? { otpVerificationExpired: true } : {}),
+  };
+}
+
+async function findExistingUsers(queryable, invitation, forUpdate = false) {
+  const invitedPhoneLookupKey = getPhoneLookupKey(
+    invitation.invited_phone
+  );
+  const result = await queryable.query(
+    `SELECT id, full_name, email, phone, password_hash, account_status
+     FROM users
+     WHERE (
+       $1::varchar IS NOT NULL
+       AND LOWER(email) = $1
+     )
+     OR (
+       $2::varchar IS NOT NULL
+       AND (
+         phone = $2
+         OR (
+           $3::text IS NOT NULL
+           AND RIGHT(REGEXP_REPLACE(phone, '[^0-9]', '', 'g'), 9) = $3
+         )
+       )
+     )${forUpdate ? "\n     FOR UPDATE" : ""}`,
+    [
+      invitation.invited_email,
+      invitation.invited_phone,
+      invitedPhoneLookupKey,
+    ]
+  );
+  return result.rows;
+}
+
+async function validateExistingUser(queryable, invitation, existingUser) {
+  if (!existingUser) return;
+
+  if (await userHasPlatformAdminRole(queryable, existingUser.id)) {
+    throw createHttpError(
+      PLATFORM_ADMIN_ROLE_CONFLICT_MESSAGE,
+      409
+    );
+  }
+  if (
+    invitation.invited_email &&
+    existingUser.email?.toLowerCase() !==
+      invitation.invited_email.toLowerCase()
+  ) {
+    throw createHttpError(
+      "The account email does not match the invitation.",
+      409
+    );
+  }
+  if (
+    invitation.invited_phone &&
+    !phonesMatch(existingUser.phone, invitation.invited_phone)
+  ) {
+    throw createHttpError(
+      "The account phone does not match the invitation.",
+      409
+    );
+  }
+  if (existingUser.account_status !== "active") {
+    throw createHttpError(
+      "This account is disabled. Contact the platform administrator.",
+      403
+    );
+  }
+}
+
+async function findValidOtpVerification(
+  queryable,
+  invitation,
+  verificationToken,
+  forUpdate = false
+) {
+  if (!isValidOtpVerificationToken(verificationToken)) return null;
+
+  const config = assertEmailOtpConfigured();
+  const invitedEmail = normalizeOtpEmail(invitation.invited_email);
+  const verificationTokenHash = hashOtpVerificationToken(
+    config.hashSecret,
+    invitation.id,
+    invitedEmail,
+    verificationToken
+  );
+
+  let result;
+  try {
+    result = await queryable.query(
+      `SELECT
+         id,
+         destination_hash,
+         verification_token_hash,
+         verification_expires_at
+       FROM church_admin_invitation_otps
+       WHERE invitation_id = $1
+         AND channel = 'email'
+         AND verified_at IS NOT NULL
+         AND verification_token_hash = $2
+         AND verification_expires_at > CURRENT_TIMESTAMP
+         AND verification_consumed_at IS NULL
+         AND invalidated_at IS NULL
+       ORDER BY verified_at DESC
+       LIMIT 1${forUpdate ? "\n       FOR UPDATE" : ""}`,
+      [invitation.id, verificationTokenHash]
+    );
+  } catch (error) {
+    throwIfOtpVerificationSchemaMissing(error);
+  }
+
+  const verification = result.rows[0];
+  if (!verification) return null;
+
+  const destinationMatches = timingSafeHexEqual(
+    verification.destination_hash,
+    hashOtpDestination(config.hashSecret, invitation.id, invitedEmail)
+  );
+  const tokenMatches = timingSafeHexEqual(
+    verification.verification_token_hash,
+    verificationTokenHash
+  );
+  return destinationMatches && tokenMatches ? verification : null;
+}
+
+async function requireValidOtpVerification(
+  queryable,
+  invitation,
+  verificationToken
+) {
+  const verification = await findValidOtpVerification(
+    queryable,
+    invitation,
+    verificationToken,
+    true
+  );
+  if (!verification) {
+    throw createHttpError(
+      "Verify the invited email first, then complete the invitation form.",
+      401
+    );
+  }
+  return verification;
 }
 
 async function invitedContactBelongsToPlatformAdmin(
@@ -266,31 +492,12 @@ export async function createChurchAdminInvitation({
   }
 }
 
-export async function getChurchAdminInvitationDetails(invitationToken) {
+export async function getChurchAdminInvitationDetails(
+  invitationToken,
+  otpVerificationToken = ""
+) {
   const tokenHash = hashToken(invitationToken);
-
-  const invitationResult = await pool.query(
-    `SELECT
-       i.id,
-       i.invited_email,
-       i.invited_phone,
-       i.status,
-       i.expires_at,
-       c.id AS church_id,
-       c.church_name,
-       c.status AS church_status,
-       cr.role_name
-     FROM church_admin_invitations i
-     JOIN churches c ON c.id = i.church_id
-     JOIN church_roles cr
-       ON cr.id = i.role_id
-      AND cr.church_id = i.church_id
-     WHERE i.token_hash = $1
-     LIMIT 1`,
-    [tokenHash]
-  );
-
-  const invitation = invitationResult.rows[0];
+  const invitation = await loadInvitationByToken(pool, tokenHash);
 
   if (!invitation) {
     throw createHttpError("Invalid invitation token.", 404);
@@ -311,99 +518,80 @@ export async function getChurchAdminInvitationDetails(invitationToken) {
          AND status = 'pending'`,
       [invitation.id]
     );
-
+    await invalidateInvitationOtps(pool, invitation.id);
     throw createHttpError("This invitation has expired.", 410);
   }
 
-  if (invitation.church_status === "suspended") {
-    throw createHttpError(
-      "This church is currently suspended.",
-      409
+  assertInvitationBasics(invitation);
+
+  if (isEmailOtpEnabled()) {
+    const invitedEmail = normalizeOtpEmail(invitation.invited_email);
+    if (!invitedEmail) {
+      throw createHttpError(
+        "This invitation has no invited email address. Ask the platform administrator to create a new invitation with an email address.",
+        409
+      );
+    }
+
+    const verification = await findValidOtpVerification(
+      pool,
+      invitation,
+      otpVerificationToken
     );
+    if (!verification) {
+      return invitationOtpGate(
+        invitation,
+        Boolean(otpVerificationToken)
+      );
+    }
+
+    const existingUsers = await findExistingUsers(pool, invitation);
+    if (existingUsers.length > 1) {
+      throw createHttpError(
+        "The invited email and phone belong to different accounts. Contact the platform administrator.",
+        409
+      );
+    }
+    const existingUser = existingUsers[0] || null;
+    await validateExistingUser(pool, invitation, existingUser);
+
+    const verificationExpiresInSeconds = Math.max(
+      0,
+      Math.ceil(
+        (new Date(verification.verification_expires_at).getTime() -
+          Date.now()) /
+          1000
+      )
+    );
+
+    return {
+      church: {
+        id: invitation.church_id,
+        name: invitation.church_name,
+      },
+      invitedEmail: invitation.invited_email,
+      invitedPhone: invitation.invited_phone,
+      expiresAt: invitation.expires_at,
+      accountExists: Boolean(existingUser),
+      otpRequired: true,
+      otpVerified: true,
+      otpChannel: "email",
+      otpDestinationMasked: maskEmail(invitation.invited_email),
+      otpExpiresInSeconds: null,
+      otpResendAfterSeconds: null,
+      otpVerificationExpiresInSeconds: verificationExpiresInSeconds,
+    };
   }
 
-  if (invitation.role_name !== "church_admin") {
-    throw createHttpError(
-      "This invitation is not for a Church Admin role.",
-      403
-    );
-  }
-
-  const invitedPhoneLookupKey = getPhoneLookupKey(
-    invitation.invited_phone
-  );
-  const existingUserResult = await pool.query(
-    `SELECT id, email, phone, account_status
-     FROM users
-     WHERE (
-       $1::varchar IS NOT NULL
-       AND LOWER(email) = $1
-     )
-     OR (
-       $2::varchar IS NOT NULL
-       AND (
-         phone = $2
-         OR (
-           $3::text IS NOT NULL
-           AND RIGHT(REGEXP_REPLACE(phone, '[^0-9]', '', 'g'), 9) = $3
-         )
-       )
-     )`,
-    [
-      invitation.invited_email,
-      invitation.invited_phone,
-      invitedPhoneLookupKey,
-    ]
-  );
-
-  if (existingUserResult.rows.length > 1) {
+  const existingUsers = await findExistingUsers(pool, invitation);
+  if (existingUsers.length > 1) {
     throw createHttpError(
       "The invited email and phone belong to different accounts. Contact the platform administrator.",
       409
     );
   }
-
-  const existingUser = existingUserResult.rows[0];
-
-  if (existingUser) {
-    if (await userHasPlatformAdminRole(pool, existingUser.id)) {
-      throw createHttpError(
-        PLATFORM_ADMIN_ROLE_CONFLICT_MESSAGE,
-        409
-      );
-    }
-
-    if (
-      invitation.invited_email &&
-      existingUser.email?.toLowerCase() !==
-        invitation.invited_email.toLowerCase()
-    ) {
-      throw createHttpError(
-        "The account email does not match the invitation.",
-        409
-      );
-    }
-
-    if (
-      invitation.invited_phone &&
-      !phonesMatch(existingUser.phone, invitation.invited_phone)
-    ) {
-      throw createHttpError(
-        "The account phone does not match the invitation.",
-        409
-      );
-    }
-
-    if (existingUser.account_status !== "active") {
-      throw createHttpError(
-        "This account is disabled. Contact the platform administrator.",
-        403
-      );
-    }
-  }
-
-  const otpSettings = getEmailOtpSettings();
-  const otpRequired = isEmailOtpEnabled() && !existingUser;
+  const existingUser = existingUsers[0] || null;
+  await validateExistingUser(pool, invitation, existingUser);
 
   return {
     church: {
@@ -414,17 +602,12 @@ export async function getChurchAdminInvitationDetails(invitationToken) {
     invitedPhone: invitation.invited_phone,
     expiresAt: invitation.expires_at,
     accountExists: Boolean(existingUser),
-    otpRequired,
-    otpChannel: otpRequired ? "email" : null,
-    otpDestinationMasked: otpRequired
-      ? maskEmail(invitation.invited_email)
-      : null,
-    otpExpiresInSeconds: otpRequired
-      ? otpSettings.ttlMinutes * 60
-      : null,
-    otpResendAfterSeconds: otpRequired
-      ? otpSettings.resendCooldownSeconds
-      : null,
+    otpRequired: false,
+    otpVerified: false,
+    otpChannel: null,
+    otpDestinationMasked: null,
+    otpExpiresInSeconds: null,
+    otpResendAfterSeconds: null,
   };
 }
 
@@ -507,75 +690,9 @@ export async function sendChurchAdminInvitationEmailOtp(invitationToken) {
     }
     churchName = invitation.church_name;
 
-    const invitedPhoneLookupKey = getPhoneLookupKey(
-      invitation.invited_phone
-    );
-    const existingUserResult = await client.query(
-      `SELECT id, email, phone, account_status
-       FROM users
-       WHERE (
-         $1::varchar IS NOT NULL AND LOWER(email) = $1
-       )
-       OR (
-         $2::varchar IS NOT NULL
-         AND (
-           phone = $2
-           OR (
-             $3::text IS NOT NULL
-             AND RIGHT(REGEXP_REPLACE(phone, '[^0-9]', '', 'g'), 9) = $3
-           )
-         )
-       )`,
-      [
-        invitation.invited_email,
-        invitation.invited_phone,
-        invitedPhoneLookupKey,
-      ]
-    );
-
-    if (existingUserResult.rows.length > 1) {
-      throw createHttpError(
-        "The invited email and phone belong to different accounts. Contact the platform administrator.",
-        409
-      );
-    }
-
-    const existingUser = existingUserResult.rows[0];
-    if (existingUser) {
-      if (await userHasPlatformAdminRole(client, existingUser.id)) {
-        throw createHttpError(
-          PLATFORM_ADMIN_ROLE_CONFLICT_MESSAGE,
-          409
-        );
-      }
-      if (existingUser.account_status !== "active") {
-        throw createHttpError(
-          "This account is disabled. Contact the platform administrator.",
-          403
-        );
-      }
-      if (
-        existingUser.email?.toLowerCase() !== invitedEmail
-      ) {
-        throw createHttpError(
-          "The account email does not match the invitation.",
-          409
-        );
-      }
-      if (
-        invitation.invited_phone &&
-        !phonesMatch(existingUser.phone, invitation.invited_phone)
-      ) {
-        throw createHttpError(
-          "The account phone does not match the invitation.",
-          409
-        );
-      }
-      throw createHttpError(
-        "An account already exists. Enter your current password; email OTP is not required.",
-        409
-      );
-    }
+    // OTP-first applies to both new and existing invited accounts.
+    // Account existence and contact mismatch are checked only after
+    // the invited email has been verified.
 
     const recentResult = await client.query(
       `SELECT
@@ -685,11 +802,233 @@ export async function sendChurchAdminInvitationEmailOtp(invitationToken) {
   }
 
   return {
+    otpRequired: true,
+    otpVerified: false,
     otpChannel: "email",
     otpDestinationMasked: maskEmail(invitedEmail),
     otpExpiresInSeconds: settings.ttlMinutes * 60,
     otpResendAfterSeconds: settings.resendCooldownSeconds,
   };
+}
+
+export async function verifyChurchAdminInvitationEmailOtp(
+  invitationToken,
+  otpCode
+) {
+  if (!isEmailOtpEnabled()) {
+    throw createHttpError("Email OTP is not enabled.", 404);
+  }
+  if (!isValidOtpCode(otpCode)) {
+    throw createHttpError(
+      "Enter the 6-digit email verification code.",
+      400
+    );
+  }
+
+  const config = assertEmailOtpConfigured();
+  const settings = getEmailOtpSettings();
+  const tokenHash = hashToken(invitationToken);
+  const client = await pool.connect();
+  let transactionFinished = false;
+
+  try {
+    await client.query("BEGIN");
+
+    const invitation = await loadInvitationByToken(
+      client,
+      tokenHash,
+      true
+    );
+    if (!invitation) {
+      throw createHttpError("Invalid invitation token.", 404);
+    }
+    if (invitation.status !== "pending") {
+      throw createHttpError(
+        `This invitation is ${invitation.status}.`,
+        409
+      );
+    }
+    if (new Date(invitation.expires_at) <= new Date()) {
+      await client.query(
+        `UPDATE church_admin_invitations
+         SET status = 'expired'
+         WHERE id = $1 AND status = 'pending'`,
+        [invitation.id]
+      );
+      await invalidateInvitationOtps(client, invitation.id);
+      await client.query("COMMIT");
+      transactionFinished = true;
+      throw createHttpError("This invitation has expired.", 410);
+    }
+    assertInvitationBasics(invitation);
+
+    const invitedEmail = normalizeOtpEmail(invitation.invited_email);
+    if (!invitedEmail) {
+      throw createHttpError(
+        "This invitation has no invited email address. Ask the platform administrator to create a new invitation with an email address.",
+        409
+      );
+    }
+
+    let otpResult;
+    try {
+      otpResult = await client.query(
+        `SELECT
+           id,
+           destination_hash,
+           code_hash,
+           expires_at,
+           attempts,
+           max_attempts,
+           consumed_at,
+           invalidated_at
+         FROM church_admin_invitation_otps
+         WHERE invitation_id = $1
+           AND channel = 'email'
+           AND consumed_at IS NULL
+           AND invalidated_at IS NULL
+         ORDER BY created_at DESC
+         LIMIT 1
+         FOR UPDATE`,
+        [invitation.id]
+      );
+    } catch (error) {
+      throwIfOtpVerificationSchemaMissing(error);
+    }
+    const otp = otpResult.rows[0];
+
+    if (!otp) {
+      throw createHttpError(
+        "Request a new email verification code.",
+        400
+      );
+    }
+    if (new Date(otp.expires_at) <= new Date()) {
+      await client.query(
+        `UPDATE church_admin_invitation_otps
+         SET invalidated_at = CURRENT_TIMESTAMP
+         WHERE id = $1`,
+        [otp.id]
+      );
+      await client.query("COMMIT");
+      transactionFinished = true;
+      throw createHttpError(
+        "The email verification code has expired. Request a new code.",
+        410
+      );
+    }
+    if (Number(otp.attempts) >= Number(otp.max_attempts)) {
+      await client.query(
+        `UPDATE church_admin_invitation_otps
+         SET invalidated_at = CURRENT_TIMESTAMP
+         WHERE id = $1`,
+        [otp.id]
+      );
+      await client.query("COMMIT");
+      transactionFinished = true;
+      throw createHttpError(
+        "Too many incorrect verification codes. Request a new code.",
+        429
+      );
+    }
+
+    const destinationMatches = timingSafeHexEqual(
+      otp.destination_hash,
+      hashOtpDestination(config.hashSecret, invitation.id, invitedEmail)
+    );
+    const codeMatches = timingSafeHexEqual(
+      otp.code_hash,
+      hashOtpCode(
+        config.hashSecret,
+        invitation.id,
+        invitedEmail,
+        otpCode
+      )
+    );
+
+    if (!destinationMatches || !codeMatches) {
+      const attemptResult = await client.query(
+        `UPDATE church_admin_invitation_otps
+         SET attempts = attempts + 1,
+             invalidated_at = CASE
+               WHEN attempts + 1 >= max_attempts
+                 THEN CURRENT_TIMESTAMP
+               ELSE invalidated_at
+             END
+         WHERE id = $1
+           AND consumed_at IS NULL
+           AND invalidated_at IS NULL
+         RETURNING attempts, max_attempts`,
+        [otp.id]
+      );
+      const updatedOtp = attemptResult.rows[0];
+      const attemptsRemaining = updatedOtp
+        ? Math.max(
+            0,
+            Number(updatedOtp.max_attempts) -
+              Number(updatedOtp.attempts)
+          )
+        : 0;
+
+      // Commit the wrong attempt before returning the error.
+      await client.query("COMMIT");
+      transactionFinished = true;
+      throw createHttpError(
+        attemptsRemaining > 0
+          ? `Incorrect email verification code. ${attemptsRemaining} attempt${attemptsRemaining === 1 ? "" : "s"} remaining.`
+          : "Too many incorrect verification codes. Request a new code.",
+        attemptsRemaining > 0 ? 401 : 429
+      );
+    }
+
+    const verificationToken = generateOtpVerificationToken();
+    try {
+      await client.query(
+        `UPDATE church_admin_invitation_otps
+         SET consumed_at = CURRENT_TIMESTAMP,
+             verified_at = CURRENT_TIMESTAMP,
+             verification_token_hash = $2,
+             verification_expires_at =
+               CURRENT_TIMESTAMP + ($3::integer * INTERVAL '1 minute'),
+             verification_consumed_at = NULL
+         WHERE id = $1
+           AND consumed_at IS NULL
+           AND invalidated_at IS NULL`,
+        [
+          otp.id,
+          hashOtpVerificationToken(
+            config.hashSecret,
+            invitation.id,
+            invitedEmail,
+            verificationToken
+          ),
+          settings.verificationTtlMinutes,
+        ]
+      );
+    } catch (error) {
+      throwIfOtpVerificationSchemaMissing(error);
+    }
+
+    await client.query("COMMIT");
+    transactionFinished = true;
+
+    return {
+      otpRequired: true,
+      otpVerified: true,
+      otpChannel: "email",
+      otpDestinationMasked: maskEmail(invitedEmail),
+      otpVerificationToken: verificationToken,
+      otpVerificationExpiresInSeconds:
+        settings.verificationTtlMinutes * 60,
+    };
+  } catch (error) {
+    if (!transactionFinished) {
+      await client.query("ROLLBACK");
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function listChurchAdminInvitations(churchId) {
@@ -775,6 +1114,7 @@ export async function regenerateChurchAdminInvitation({
          WHERE id = $1`,
         [invitation.id]
       );
+      await invalidateInvitationOtps(client, invitation.id);
 
       await client.query("COMMIT");
       transactionFinished = true;
@@ -911,7 +1251,7 @@ export async function acceptChurchAdminInvitation({
   email,
   phone,
   password,
-  otpCode,
+  otpVerificationToken,
 }) {
   const tokenHash = hashToken(invitationToken);
 
@@ -990,6 +1330,23 @@ export async function acceptChurchAdminInvitation({
         "This invitation is not for a Church Admin role.",
         403
       );
+    }
+
+    let verifiedOtpId = null;
+    if (isEmailOtpEnabled()) {
+      const invitedEmail = normalizeOtpEmail(invitation.invited_email);
+      if (!invitedEmail) {
+        throw createHttpError(
+          "This invitation has no invited email address. Ask the platform administrator to create a new invitation with an email address.",
+          409
+        );
+      }
+      const verification = await requireValidOtpVerification(
+        client,
+        invitation,
+        otpVerificationToken
+      );
+      verifiedOtpId = verification.id;
     }
 
     // 3. Find an existing account using the invited contact details.
@@ -1133,148 +1490,6 @@ export async function acceptChurchAdminInvitation({
         );
       }
 
-      if (isEmailOtpEnabled()) {
-        const invitedEmail = normalizeOtpEmail(invitation.invited_email);
-        if (!invitedEmail) {
-          throw createHttpError(
-            "This invitation has no invited email address. Ask the platform administrator to create a new invitation with an email address.",
-            409
-          );
-        }
-        if (!isValidOtpCode(otpCode)) {
-          throw createHttpError(
-            "Enter the 6-digit email verification code.",
-            400
-          );
-        }
-
-        const config = assertEmailOtpConfigured();
-        const otpResult = await client.query(
-          `SELECT
-             id,
-             destination_hash,
-             code_hash,
-             expires_at,
-             attempts,
-             max_attempts,
-             consumed_at,
-             invalidated_at
-           FROM church_admin_invitation_otps
-           WHERE invitation_id = $1
-             AND channel = 'email'
-             AND consumed_at IS NULL
-             AND invalidated_at IS NULL
-           ORDER BY created_at DESC
-           LIMIT 1`,
-          [invitation.id]
-        );
-        const otp = otpResult.rows[0];
-
-        if (!otp) {
-          throw createHttpError(
-            "Request a new email verification code.",
-            400
-          );
-        }
-        if (new Date(otp.expires_at) <= new Date()) {
-          throw createHttpError(
-            "The email verification code has expired. Request a new code.",
-            410
-          );
-        }
-        if (Number(otp.attempts) >= Number(otp.max_attempts)) {
-          throw createHttpError(
-            "Too many incorrect verification codes. Request a new code.",
-            429
-          );
-        }
-
-        const expectedDestinationHash = hashOtpDestination(
-          config.hashSecret,
-          invitation.id,
-          invitedEmail
-        );
-        const expectedCodeHash = hashOtpCode(
-          config.hashSecret,
-          invitation.id,
-          invitedEmail,
-          otpCode
-        );
-        const destinationMatches = timingSafeHexEqual(
-          otp.destination_hash,
-          expectedDestinationHash
-        );
-        const codeMatches = timingSafeHexEqual(
-          otp.code_hash,
-          expectedCodeHash
-        );
-
-        if (!destinationMatches || !codeMatches) {
-          // This separate pool update commits even though the acceptance
-          // transaction rolls back. The invitation row lock above serializes
-          // acceptance attempts, and the OTP row is not locked yet.
-          const attemptResult = await pool.query(
-            `UPDATE church_admin_invitation_otps
-             SET attempts = attempts + 1,
-                 invalidated_at = CASE
-                   WHEN attempts + 1 >= max_attempts
-                     THEN CURRENT_TIMESTAMP
-                   ELSE invalidated_at
-                 END
-             WHERE id = $1
-               AND consumed_at IS NULL
-               AND invalidated_at IS NULL
-             RETURNING attempts, max_attempts`,
-            [otp.id]
-          );
-          const updatedOtp = attemptResult.rows[0];
-          const attemptsRemaining = updatedOtp
-            ? Math.max(
-                0,
-                Number(updatedOtp.max_attempts) -
-                  Number(updatedOtp.attempts)
-              )
-            : 0;
-          throw createHttpError(
-            attemptsRemaining > 0
-              ? `Incorrect email verification code. ${attemptsRemaining} attempt${attemptsRemaining === 1 ? "" : "s"} remaining.`
-              : "Too many incorrect verification codes. Request a new code.",
-            attemptsRemaining > 0 ? 401 : 429
-          );
-        }
-
-        const lockedOtpResult = await client.query(
-          `SELECT id, expires_at, attempts, max_attempts,
-                  consumed_at, invalidated_at
-           FROM church_admin_invitation_otps
-           WHERE id = $1
-           FOR UPDATE`,
-          [otp.id]
-        );
-        const lockedOtp = lockedOtpResult.rows[0];
-        if (
-          !lockedOtp ||
-          lockedOtp.consumed_at ||
-          lockedOtp.invalidated_at ||
-          new Date(lockedOtp.expires_at) <= new Date() ||
-          Number(lockedOtp.attempts) >= Number(lockedOtp.max_attempts)
-        ) {
-          throw createHttpError(
-            "Request a new email verification code.",
-            400
-          );
-        }
-
-        await client.query(
-          `UPDATE church_admin_invitation_otps
-           SET consumed_at = CURRENT_TIMESTAMP
-           WHERE id = $1
-             AND consumed_at IS NULL
-             AND invalidated_at IS NULL`,
-          [otp.id]
-        );
-      }
-
       const rounds = Number(process.env.BCRYPT_ROUNDS) || 12;
       const passwordHash = await bcrypt.hash(password, rounds);
 
@@ -1377,6 +1592,21 @@ export async function acceptChurchAdminInvitation({
       );
     }
 
+    if (verifiedOtpId) {
+      try {
+        await client.query(
+          `UPDATE church_admin_invitation_otps
+           SET verification_consumed_at = CURRENT_TIMESTAMP,
+               verification_token_hash = NULL,
+               verification_expires_at = NULL
+           WHERE id = $1
+             AND verification_consumed_at IS NULL`,
+          [verifiedOtpId]
+        );
+      } catch (error) {
+        throwIfOtpVerificationSchemaMissing(error);
+      }
+    }
     await invalidateInvitationOtps(client, invitation.id);
 
     await client.query("COMMIT");

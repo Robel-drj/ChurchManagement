@@ -5,6 +5,7 @@ import {
   acceptInvitation,
   getInvitationDetails,
   sendInvitationOtp,
+  verifyInvitationOtp,
 } from "./invitation.controller.js";
 
 const router = Router();
@@ -43,6 +44,7 @@ const invitationOtpLimiter = rateLimit({
 });
 
 router.post("/otp/send", invitationOtpLimiter, sendInvitationOtp);
+router.post("/otp/verify", invitationOtpLimiter, verifyInvitationOtp);
 router.post("/accept", invitationLimiter, acceptInvitation);
 router.get(
   "/:invitationToken",

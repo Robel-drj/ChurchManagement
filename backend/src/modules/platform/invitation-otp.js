@@ -1,5 +1,6 @@
 import {
   createHmac,
+  randomBytes,
   randomInt,
   timingSafeEqual,
 } from "node:crypto";
@@ -29,6 +30,12 @@ export function getEmailOtpSettings(env = process.env) {
       5,
       1,
       20
+    ),
+    verificationTtlMinutes: boundedInteger(
+      env.OTP_VERIFICATION_TTL_MINUTES,
+      15,
+      5,
+      30
     ),
   };
 }
@@ -74,6 +81,27 @@ export function generateOtpCode() {
 
 export function isValidOtpCode(code) {
   return typeof code === "string" && /^[0-9]{6}$/.test(code);
+}
+
+export function generateOtpVerificationToken() {
+  return randomBytes(32).toString("hex");
+}
+
+export function isValidOtpVerificationToken(token) {
+  return typeof token === "string" && /^[0-9a-f]{64}$/i.test(token);
+}
+
+export function hashOtpVerificationToken(
+  hashSecret,
+  invitationId,
+  email,
+  token
+) {
+  return createHmac("sha256", hashSecret)
+    .update(
+      `invitation-email-otp-verification:${invitationId}:${normalizeOtpEmail(email)}:${token.toLowerCase()}`
+    )
+    .digest("hex");
 }
 
 export function hashOtpDestination(hashSecret, invitationId, email) {

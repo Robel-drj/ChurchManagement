@@ -7,6 +7,7 @@ import {
   revokeChurchAdminInvitation,
   acceptChurchAdminInvitation,
   sendChurchAdminInvitationEmailOtp,
+  verifyChurchAdminInvitationEmailOtp,
 } from "./invitation.service.js";
 import { isEmailOtpEnabled } from "./invitation-otp.js";
 
@@ -177,7 +178,14 @@ export async function getInvitationDetails(req, res, next) {
       });
     }
 
-    const result = await getChurchAdminInvitationDetails(invitationToken);
+    const verificationToken =
+      typeof req.get("x-invitation-otp-verification") === "string"
+        ? req.get("x-invitation-otp-verification").trim()
+        : "";
+    const result = await getChurchAdminInvitationDetails(
+      invitationToken,
+      verificationToken
+    );
 
     return res.status(200).json({
       success: true,
@@ -215,6 +223,44 @@ export async function sendInvitationOtp(req, res, next) {
   }
 }
 
+export async function verifyInvitationOtp(req, res, next) {
+  try {
+    const invitationToken =
+      typeof req.body?.invitationToken === "string"
+        ? req.body.invitationToken.trim()
+        : "";
+    const otpCode =
+      typeof req.body?.otpCode === "string" ? req.body.otpCode.trim() : "";
+
+    if (!INVITATION_TOKEN_REGEX.test(invitationToken)) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid invitation token is required.",
+      });
+    }
+
+    if (!/^[0-9]{6}$/.test(otpCode)) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter the 6-digit email verification code.",
+      });
+    }
+
+    const result = await verifyChurchAdminInvitationEmailOtp(
+      invitationToken,
+      otpCode
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Email verified successfully.",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function acceptInvitation(req, res, next) {
   try {
     const {
@@ -223,7 +269,7 @@ export async function acceptInvitation(req, res, next) {
       email,
       phone,
       password,
-      otpCode,
+      otpVerificationToken,
     } = req.body;
 
     const normalizedInvitationToken =
@@ -310,14 +356,24 @@ export async function acceptInvitation(req, res, next) {
       });
     }
 
+    const headerVerificationToken = req.get(
+      "x-invitation-otp-verification"
+    );
+    const normalizedVerificationToken =
+      typeof headerVerificationToken === "string" &&
+      headerVerificationToken.trim()
+        ? headerVerificationToken.trim()
+        : typeof otpVerificationToken === "string"
+          ? otpVerificationToken.trim()
+          : "";
+
     if (
-      otpCode !== undefined &&
-      otpCode !== null &&
-      (typeof otpCode !== "string" || !/^[0-9]{6}$/.test(otpCode.trim()))
+      normalizedVerificationToken &&
+      !INVITATION_TOKEN_REGEX.test(normalizedVerificationToken)
     ) {
       return res.status(400).json({
         success: false,
-        message: "Enter the 6-digit email verification code.",
+        message: "Email verification is invalid. Verify your email again.",
       });
     }
 
@@ -327,7 +383,7 @@ export async function acceptInvitation(req, res, next) {
       email,
       phone,
       password,
-      otpCode: typeof otpCode === "string" ? otpCode.trim() : otpCode,
+      otpVerificationToken: normalizedVerificationToken,
     });
 
     return res.status(200).json({

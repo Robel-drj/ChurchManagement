@@ -19,6 +19,7 @@ import {
   AcceptedInvitation,
   AcceptInvitationRequest,
   InvitationDetails,
+  InvitationOtpGate,
   InvitationService,
 } from '../../../core/service/invitation.service';
 
@@ -60,17 +61,26 @@ export class AcceptInvitation implements OnInit, OnDestroy {
       phone: [''],
       password: ['', [Validators.required]],
       confirmPassword: ['', [Validators.required]],
-      otpCode: [''],
     },
     { validators: passwordsMatch }
   );
 
+  readonly otpForm = this.fb.nonNullable.group({
+    otpCode: [
+      '',
+      [Validators.required, Validators.pattern(/^[0-9]{6}$/)],
+    ],
+  });
+
   invitation: InvitationDetails | null = null;
+  invitationGate: InvitationOtpGate | null = null;
   acceptedInvitation: AcceptedInvitation | null = null;
   invitationToken = '';
   loadingInvitation = false;
   submitting = false;
   sendingOtp = false;
+  verifyingOtp = false;
+  private otpVerificationToken = '';
   otpSent = false;
   otpMessage = '';
   otpErrorMessage = '';
@@ -113,7 +123,7 @@ export class AcceptInvitation implements OnInit, OnDestroy {
 
   sendOtp(): void {
     if (
-      !this.invitation?.otpRequired ||
+      !this.invitationGate?.otpRequired ||
       !this.invitationToken ||
       this.sendingOtp ||
       this.otpResendSeconds > 0
@@ -132,9 +142,9 @@ export class AcceptInvitation implements OnInit, OnDestroy {
         this.otpMessage =
           response.message ||
           'Verification code sent to the invited email address.';
-        if (response.data.otpDestinationMasked && this.invitation) {
-          this.invitation = {
-            ...this.invitation,
+        if (response.data.otpDestinationMasked && this.invitationGate) {
+          this.invitationGate = {
+            ...this.invitationGate,
             otpDestinationMasked: response.data.otpDestinationMasked,
           };
         }
@@ -152,6 +162,49 @@ export class AcceptInvitation implements OnInit, OnDestroy {
         this.changeDetectorRef.markForCheck();
       },
     });
+  }
+
+
+  verifyOtp(): void {
+    if (
+      !this.invitationGate ||
+      !this.invitationToken ||
+      this.verifyingOtp ||
+      this.otpForm.invalid
+    ) {
+      this.otpForm.markAllAsTouched();
+      return;
+    }
+
+    this.verifyingOtp = true;
+    this.otpMessage = '';
+    this.otpErrorMessage = '';
+
+    this.invitationService
+      .verifyInvitationOtp(
+        this.invitationToken,
+        this.otpForm.controls.otpCode.value.trim()
+      )
+      .subscribe({
+        next: (response) => {
+          this.verifyingOtp = false;
+          this.otpVerificationToken =
+            response.data.otpVerificationToken;
+          this.storeOtpVerificationToken(
+            this.invitationToken,
+            this.otpVerificationToken
+          );
+          this.clearOtpTimer();
+          this.loadInvitation(this.invitationToken);
+        },
+        error: (error) => {
+          this.verifyingOtp = false;
+          this.otpErrorMessage =
+            error.error?.message ||
+            'Unable to verify the code. Please try again.';
+          this.changeDetectorRef.markForCheck();
+        },
+      });
   }
 
   submit(): void {
@@ -176,22 +229,31 @@ export class AcceptInvitation implements OnInit, OnDestroy {
 
       const email = value.email.trim();
       if (email) request.email = email;
-      if (this.invitation.otpRequired) {
-        request.otpCode = value.otpCode.trim();
-      }
     }
 
     this.submitting = true;
     this.errorMessage = '';
 
-    this.invitationService.acceptInvitation(request).subscribe({
+    this.invitationService
+      .acceptInvitation(request, this.otpVerificationToken)
+      .subscribe({
       next: (response) => {
         this.submitting = false;
         this.acceptedInvitation = response.data;
+        this.clearOtpVerificationToken(this.invitationToken);
+        this.otpVerificationToken = '';
         this.changeDetectorRef.markForCheck();
       },
       error: (error) => {
         this.submitting = false;
+        if (error.status === 401 && this.invitation?.otpRequired) {
+          this.clearOtpVerificationToken(this.invitationToken);
+          this.otpVerificationToken = '';
+          this.loadInvitation(this.invitationToken);
+          this.otpErrorMessage =
+            'Email verification expired. Request and verify a new code.';
+          return;
+        }
         this.errorMessage =
           error.error?.message ||
           'Unable to accept this invitation. Please try again.';
@@ -201,7 +263,12 @@ export class AcceptInvitation implements OnInit, OnDestroy {
   }
 
   useDifferentToken(): void {
+    if (this.invitationToken) {
+      this.clearOtpVerificationToken(this.invitationToken);
+    }
     this.invitation = null;
+    this.invitationGate = null;
+    this.otpVerificationToken = '';
     this.invitationToken = '';
     this.errorMessage = '';
     this.resetOtpState();
@@ -218,6 +285,7 @@ export class AcceptInvitation implements OnInit, OnDestroy {
 
   private loadInvitation(token: string): void {
     this.invitation = null;
+    this.invitationGate = null;
     this.acceptedInvitation = null;
     this.errorMessage = '';
     this.resetOtpState();
@@ -229,16 +297,37 @@ export class AcceptInvitation implements OnInit, OnDestroy {
       return;
     }
 
+    if (this.invitationToken && this.invitationToken !== token) {
+      this.otpVerificationToken = '';
+    }
     this.invitationToken = token;
     this.loadingInvitation = true;
 
-    this.invitationService.getInvitation(token).subscribe({
-      next: (response) => {
-        this.loadingInvitation = false;
-        this.invitation = response.data;
-        this.configureAcceptanceForm(response.data);
-        this.changeDetectorRef.markForCheck();
-      },
+    this.otpVerificationToken =
+      this.otpVerificationToken ||
+      this.readOtpVerificationToken(token);
+
+    this.invitationService
+      .getInvitation(token, this.otpVerificationToken)
+      .subscribe({
+        next: (response) => {
+          this.loadingInvitation = false;
+          if ('church' in response.data) {
+            this.invitation = response.data;
+            this.invitationGate = null;
+            this.configureAcceptanceForm(response.data);
+          } else {
+            this.invitation = null;
+            this.invitationGate = response.data;
+            if (this.otpVerificationToken) {
+              this.clearOtpVerificationToken(token);
+              this.otpVerificationToken = '';
+              this.otpErrorMessage =
+                'Email verification expired. Request and verify a new code.';
+            }
+          }
+          this.changeDetectorRef.markForCheck();
+        },
       error: (error) => {
         this.loadingInvitation = false;
         this.errorMessage =
@@ -258,7 +347,6 @@ export class AcceptInvitation implements OnInit, OnDestroy {
       phone: details.invitedPhone || '',
       password: '',
       confirmPassword: '',
-      otpCode: '',
     });
 
     if (details.accountExists) {
@@ -293,11 +381,6 @@ export class AcceptInvitation implements OnInit, OnDestroy {
     }
 
     controls.confirmPassword.setValidators([Validators.required]);
-    controls.otpCode.setValidators(
-      details.otpRequired && !details.accountExists
-        ? [Validators.required, Validators.pattern(/^[0-9]{6}$/)]
-        : []
-    );
 
     Object.values(controls).forEach((control) =>
       control.updateValueAndValidity({ emitEvent: false })
@@ -337,11 +420,48 @@ export class AcceptInvitation implements OnInit, OnDestroy {
   private resetOtpState(): void {
     this.clearOtpTimer();
     this.sendingOtp = false;
+    this.verifyingOtp = false;
+    this.otpForm.reset();
     this.otpSent = false;
     this.otpMessage = '';
     this.otpErrorMessage = '';
     this.otpResendSeconds = 0;
     this.otpExpiresSeconds = 0;
+  }
+
+
+  private otpVerificationStorageKey(token: string): string {
+    return `church-invitation-otp-verification:${token}`;
+  }
+
+  private readOtpVerificationToken(token: string): string {
+    try {
+      return (
+        sessionStorage.getItem(this.otpVerificationStorageKey(token)) ||
+        ''
+      );
+    } catch {
+      return '';
+    }
+  }
+
+  private storeOtpVerificationToken(token: string, proof: string): void {
+    try {
+      sessionStorage.setItem(
+        this.otpVerificationStorageKey(token),
+        proof
+      );
+    } catch {
+      // The in-memory proof still works until the page is refreshed.
+    }
+  }
+
+  private clearOtpVerificationToken(token: string): void {
+    try {
+      sessionStorage.removeItem(this.otpVerificationStorageKey(token));
+    } catch {
+      // Nothing else is needed if session storage is unavailable.
+    }
   }
 
   private clearOtpTimer(): void {
