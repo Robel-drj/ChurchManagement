@@ -36,18 +36,24 @@
     </button>
   </div>
 
-  <section class="stats-grid" aria-label="Church statistics">
-    <a class="stat-card" routerLink="/platform-admin/churches">
+  <section class="overview-stats" aria-label="Church statistics">
+    <a class="stat-card overview-stat" routerLink="/platform-admin/churches">
       <div class="stat-top">
         <span class="stat-label">Total churches</span>
         <span class="stat-icon blue">⌂</span>
       </div>
       <strong class="stat-value">{{ loadingSummary ? '...' : summary.totalChurches }}</strong>
       <span class="stat-description">Registered on the platform</span>
+      @if (summary.registrationSeries.length > 0) {
+        <svg class="sparkline" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
+          <path class="sparkline-area blue" [attr.d]="sparklineArea(cumulativeRegistrations)" />
+          <polyline class="sparkline-line blue" [attr.points]="sparklinePoints(cumulativeRegistrations)" />
+        </svg>
+      }
     </a>
 
     <a
-      class="stat-card"
+      class="stat-card overview-stat"
       routerLink="/platform-admin/churches"
       [queryParams]="{ status: 'active' }"
     >
@@ -56,80 +62,40 @@
         <span class="stat-icon green">✓</span>
       </div>
       <strong class="stat-value">{{ loadingSummary ? '...' : summary.activeChurches }}</strong>
-      <span class="stat-description">Currently active</span>
+      <span class="stat-description">
+        {{ sharePercent(summary.activeChurches, summary.totalChurches) }}% of all churches
+      </span>
+      <span class="proportion-bar" aria-hidden="true">
+        <span
+          class="proportion-fill green"
+          [style.width.%]="sharePercent(summary.activeChurches, summary.totalChurches)"
+        ></span>
+      </span>
     </a>
 
     <a
-      class="stat-card"
-      routerLink="/platform-admin/churches"
-      [queryParams]="{ status: 'pending' }"
-    >
-      <div class="stat-top">
-        <span class="stat-label">Pending churches</span>
-        <span class="stat-icon orange">◷</span>
-      </div>
-      <strong class="stat-value">{{ loadingSummary ? '...' : summary.pendingChurches }}</strong>
-      <span class="stat-description">Awaiting activation</span>
-    </a>
-
-    <a
-      class="stat-card"
-      routerLink="/platform-admin/churches"
-      [queryParams]="{ status: 'suspended' }"
-    >
-      <div class="stat-top">
-        <span class="stat-label">Suspended churches</span>
-        <span class="stat-icon red">!</span>
-      </div>
-      <strong class="stat-value">{{ loadingSummary ? '...' : summary.suspendedChurches }}</strong>
-      <span class="stat-description">Currently suspended</span>
-    </a>
-
-    <a
-      class="stat-card"
-      routerLink="/platform-admin/churches"
-      [queryParams]="{ status: 'archived' }"
-    >
-      <div class="stat-top">
-        <span class="stat-label">Archived churches</span>
-        <span class="stat-icon grey">▤</span>
-      </div>
-      <strong class="stat-value">{{ loadingSummary ? '...' : summary.archivedChurches }}</strong>
-      <span class="stat-description">Archived registrations</span>
-    </a>
-
-    <a
-      class="stat-card"
+      class="stat-card overview-stat"
       routerLink="/platform-admin/invitations"
       [queryParams]="{ status: 'pending' }"
     >
       <div class="stat-top">
         <span class="stat-label">Pending invitations</span>
-        <span class="stat-icon blue">✉</span>
+        <span class="stat-icon orange">✉</span>
       </div>
       <strong class="stat-value">{{ loadingSummary ? '...' : summary.pendingInvitations }}</strong>
       <span class="stat-description">
         {{ summary.expiringSoonInvitations }} expiring soon ·
         {{ summary.expiredInvitations }} expired
       </span>
+      <span class="proportion-bar" aria-hidden="true">
+        <span
+          class="proportion-fill orange"
+          [style.width.%]="sharePercent(summary.expiringSoonInvitations, summary.pendingInvitations)"
+        ></span>
+      </span>
     </a>
 
-    <a
-      class="stat-card"
-      routerLink="/platform-admin/churches"
-      [queryParams]="{ attention: 'no-accepted-admin' }"
-    >
-      <div class="stat-top">
-        <span class="stat-label">No accepted admin</span>
-        <span class="stat-icon orange">!</span>
-      </div>
-      <strong class="stat-value">
-        {{ loadingSummary ? '...' : summary.churchesWithoutAcceptedAdmin }}
-      </strong>
-      <span class="stat-description">Churches still waiting for an admin</span>
-    </a>
-
-    <article class="stat-card">
+    <article class="stat-card overview-stat">
       <div class="stat-top">
         <span class="stat-label">New this month</span>
         <span class="stat-icon green">+</span>
@@ -137,147 +103,169 @@
       <strong class="stat-value">
         {{ loadingSummary ? '...' : summary.newChurchesThisMonth }}
       </strong>
-      <span class="stat-description">Churches registered this month</span>
+      <span class="stat-description">{{ registrationChangeLabel }}</span>
+      @if (summary.registrationSeries.length > 0) {
+        <svg class="sparkline" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
+          <path class="sparkline-area green" [attr.d]="sparklineArea(registrationCounts)" />
+          <polyline class="sparkline-line green" [attr.points]="sparklinePoints(registrationCounts)" />
+        </svg>
+      }
     </article>
   </section>
 
-  <section class="card" aria-label="Needs attention">
-    <div class="section-heading">
-      <div>
-        <h2>Needs attention</h2>
-        <p>Open a card to see the filtered list.</p>
-      </div>
-    </div>
-
-    <div class="stats-grid">
-      <a
-        class="stat-card"
-        routerLink="/platform-admin/churches"
-        [queryParams]="{ attention: 'pending' }"
-      >
-        <span class="stat-label">Pending churches</span>
-        <strong class="stat-value">{{ attentionCount('pendingChurches') }}</strong>
-        <span class="stat-description">Waiting for activation</span>
-      </a>
-      <a
-        class="stat-card"
-        routerLink="/platform-admin/churches"
-        [queryParams]="{ attention: 'no-accepted-admin' }"
-      >
-        <span class="stat-label">No accepted admin</span>
-        <strong class="stat-value">{{ attentionCount('noAcceptedAdmin') }}</strong>
-        <span class="stat-description">Invitation not accepted yet</span>
-      </a>
-      <a
-        class="stat-card"
-        routerLink="/platform-admin/invitations"
-        [queryParams]="{ status: 'expiring-soon' }"
-      >
-        <span class="stat-label">Invitations expiring soon</span>
-        <strong class="stat-value">{{ attentionCount('expiringInvitations') }}</strong>
-        <span class="stat-description">Send a new link before they expire</span>
-      </a>
-      <a
-        class="stat-card"
-        routerLink="/platform-admin/invitations"
-        [queryParams]="{ status: 'expired' }"
-      >
-        <span class="stat-label">Expired invitations</span>
-        <strong class="stat-value">{{ attentionCount('expiredInvitations') }}</strong>
-        <span class="stat-description">Regenerate or create a new invitation</span>
-      </a>
-      <a
-        class="stat-card"
-        routerLink="/platform-admin/churches"
-        [queryParams]="{ attention: 'suspended' }"
-      >
-        <span class="stat-label">Suspended churches</span>
-        <strong class="stat-value">{{ attentionCount('suspendedChurches') }}</strong>
-        <span class="stat-description">Platform access suspended</span>
-      </a>
-      <a
-        class="stat-card"
-        routerLink="/platform-admin/churches"
-        [queryParams]="{ attention: 'archived' }"
-      >
-        <span class="stat-label">Archived churches</span>
-        <strong class="stat-value">{{ attentionCount('archivedChurches') }}</strong>
-        <span class="stat-description">Can be restored from church details</span>
-      </a>
-      <a
-        class="stat-card"
-        routerLink="/platform-admin/subscriptions"
-        [queryParams]="{ attention: 'subscription-expiring' }"
-      >
-        <span class="stat-label">Subscriptions expiring</span>
-        <strong class="stat-value">{{ attentionCount('subscriptionExpiring') }}</strong>
-        <span class="stat-description">Ending or renewing soon</span>
-      </a>
-      <a
-        class="stat-card"
-        routerLink="/platform-admin/subscriptions"
-        [queryParams]="{ attention: 'subscription-overdue' }"
-      >
-        <span class="stat-label">Subscriptions overdue</span>
-        <strong class="stat-value">{{ attentionCount('subscriptionOverdue') }}</strong>
-        <span class="stat-description">Past due or unpaid</span>
-      </a>
-    </div>
-  </section>
-
-  <section class="card" aria-label="Church registrations by month">
-    <div class="section-heading">
-      <div>
-        <h2>Registrations by month</h2>
-        <p>New churches registered on the platform.</p>
-      </div>
-    </div>
-
-    @if (loadingSummary) {
-      <div class="empty-state">Loading registrations...</div>
-    } @else if (summary.registrationSeries.length === 0) {
-      <div class="empty-state">No registration history yet.</div>
-    } @else {
-      <div
-        class="chart"
-        role="img"
-        aria-label="Bar chart of church registrations per month. The same data is in the table below."
-      >
-        @for (point of summary.registrationSeries; track point.month) {
-          <div class="chart-column">
-            <span class="chart-value">{{ point.count }}</span>
-            <div class="chart-bar-wrap">
-              <div
-                class="chart-bar"
-                [style.height.%]="barHeight(point.count)"
-                [title]="monthLabel(point.month) + ': ' + point.count"
-              ></div>
-            </div>
-            <span class="chart-label">{{ monthLabel(point.month) }}</span>
-          </div>
-        }
-      </div>
-
-      <details>
-        <summary>Registration data as a table</summary>
-        <div class="table-wrapper">
-          <table>
-            <thead>
-              <tr><th>Month</th><th>New churches</th></tr>
-            </thead>
-            <tbody>
-              @for (point of summary.registrationSeries; track point.month) {
-                <tr>
-                  <td>{{ monthLabel(point.month) }} ({{ point.month }})</td>
-                  <td>{{ point.count }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
+  <div class="overview-main-grid">
+    <section class="card overview-chart-card" aria-label="Church registrations by month">
+      <div class="section-heading">
+        <div>
+          <h2>Registrations by month</h2>
+          <p>New churches registered on the platform.</p>
         </div>
-      </details>
-    }
-  </section>
+      </div>
+
+      @if (loadingSummary) {
+        <div class="empty-state">Loading registrations...</div>
+      } @else if (summary.registrationSeries.length === 0) {
+        <div class="empty-state">No registration history yet.</div>
+      } @else {
+        <svg
+          class="line-chart"
+          viewBox="0 0 640 280"
+          role="img"
+          aria-label="Line chart of church registrations per month. The same data is in the table below."
+        >
+          @for (gridline of lineChartGridlines; track gridline.value) {
+            <line class="gridline" x1="44" x2="624" [attr.y1]="gridline.y" [attr.y2]="gridline.y" />
+            <text class="axis-label" x="36" [attr.y]="gridline.y + 4" text-anchor="end">
+              {{ gridline.value }}
+            </text>
+          }
+          <path class="line-chart-area" [attr.d]="lineChartArea" />
+          <polyline class="line-chart-line" [attr.points]="lineChartPoints" />
+          @for (dot of lineChartDots; track dot.label) {
+            <circle class="line-chart-dot" [attr.cx]="dot.x" [attr.cy]="dot.y" r="4">
+              <title>{{ dot.label }}: {{ dot.count }}</title>
+            </circle>
+            <text class="chart-value-label" [attr.x]="dot.x" [attr.y]="dot.y - 10" text-anchor="middle">
+              {{ dot.count }}
+            </text>
+            <text class="axis-label" [attr.x]="dot.x" y="258" text-anchor="middle">
+              {{ dot.label }}
+            </text>
+          }
+        </svg>
+
+        <details>
+          <summary>Registration data as a table</summary>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr><th>Month</th><th>New churches</th></tr>
+              </thead>
+              <tbody>
+                @for (point of summary.registrationSeries; track point.month) {
+                  <tr>
+                    <td>{{ monthLabel(point.month) }} ({{ point.month }})</td>
+                    <td>{{ point.count }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </details>
+      }
+    </section>
+
+    <div class="overview-side">
+      <section class="card" aria-label="Church status distribution">
+        <div class="section-heading">
+          <div>
+            <h2>Church status</h2>
+            <p>Share of registered churches.</p>
+          </div>
+        </div>
+
+        @if (loadingSummary) {
+          <div class="empty-state">Loading status...</div>
+        } @else {
+          <div class="donut-wrap">
+            <svg
+              class="donut"
+              viewBox="0 0 180 180"
+              role="img"
+              aria-label="Donut chart of church status distribution. The same data is in the legend beside it."
+            >
+              <circle class="donut-track" cx="90" cy="90" r="70" />
+              @for (segment of statusDistribution; track segment.status) {
+                @if (segment.count > 0) {
+                  <circle
+                    class="donut-segment"
+                    cx="90"
+                    cy="90"
+                    r="70"
+                    [attr.stroke]="segment.color"
+                    [attr.stroke-dasharray]="segment.dashArray"
+                    [attr.stroke-dashoffset]="segment.dashOffset"
+                  >
+                    <title>{{ segment.label }}: {{ segment.count }} ({{ segment.percent }}%)</title>
+                  </circle>
+                }
+              }
+              <text class="donut-total" x="90" y="88" text-anchor="middle">
+                {{ summary.totalChurches }}
+              </text>
+              <text class="donut-total-label" x="90" y="108" text-anchor="middle">churches</text>
+            </svg>
+
+            <ul class="donut-legend">
+              @for (segment of statusDistribution; track segment.status) {
+                <li>
+                  <a
+                    routerLink="/platform-admin/churches"
+                    [queryParams]="{ status: segment.status }"
+                  >
+                    <span class="legend-dot" [style.background]="segment.color"></span>
+                    <span class="legend-label">{{ segment.label }}</span>
+                    <strong>{{ segment.count }}</strong>
+                    <span class="muted">{{ segment.percent }}%</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </div>
+          @if (statusTotal === 0) {
+            <div class="empty-state">No churches registered yet.</div>
+          }
+        }
+      </section>
+
+      <section class="card" aria-label="Needs attention">
+        <div class="section-heading">
+          <div>
+            <h2>Needs attention</h2>
+            <p>Open a row to see the filtered list.</p>
+          </div>
+        </div>
+
+        <div class="attention-progress">
+          @for (row of attentionProgress; track row.label) {
+            <a class="progress-row" [routerLink]="row.link" [queryParams]="row.queryParams">
+              <span class="progress-top">
+                <span class="progress-label">{{ row.label }}</span>
+                <strong>{{ row.count }}</strong>
+              </span>
+              <span class="proportion-bar" aria-hidden="true">
+                <span
+                  class="proportion-fill"
+                  [ngClass]="row.colorClass"
+                  [style.width.%]="row.width"
+                ></span>
+              </span>
+            </a>
+          }
+        </div>
+      </section>
+    </div>
+  </div>
 
   <section class="card" aria-label="Recent platform activity">
     <div class="section-heading">

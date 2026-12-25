@@ -5,6 +5,16 @@ BEGIN;
 -- Additive and idempotent. No church-private data is touched.
 
 -- ---------------------------------------------------------------------------
+-- Auth session metadata (platform Security page: own sessions only)
+-- Login/session code records the client IP and user agent on auth_sessions.
+-- These columns were assumed to exist but were missing on the live database,
+-- which broke login; add them idempotently.
+-- ---------------------------------------------------------------------------
+ALTER TABLE auth_sessions
+  ADD COLUMN IF NOT EXISTS ip_address inet,
+  ADD COLUMN IF NOT EXISTS user_agent text;
+
+-- ---------------------------------------------------------------------------
 -- Church archiving
 -- ---------------------------------------------------------------------------
 ALTER TABLE churches

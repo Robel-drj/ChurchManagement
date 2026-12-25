@@ -1,1 +1,214 @@
-// Page-specific styles; shared platform styles live in ../shared/platform-page.scss
+// Overview page design: dashboard layout (stat cards with sparklines,
+// large line chart, donut chart, progress bars) in the SAME colors as the
+// rest of platform admin. Shared styles live in ../shared/platform-page.scss;
+// every color below is reused from that file / the layout palette.
+
+.overview-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.overview-stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.sparkline {
+  display: block;
+  width: 100%;
+  height: 32px;
+  margin-top: 14px;
+}
+
+.sparkline-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.sparkline-line.blue { stroke: #3867e8; }
+.sparkline-line.green { stroke: #166534; }
+.sparkline-area.blue { fill: #dbeafe; }
+.sparkline-area.green { fill: #dcfce7; }
+
+.proportion-bar {
+  display: block;
+  height: 8px;
+  margin-top: 14px;
+  border-radius: 999px;
+  background: #eef1f6;
+  overflow: hidden;
+}
+
+.proportion-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #3867e8;
+}
+
+.proportion-fill.green { background: #166534; }
+.proportion-fill.orange { background: #9a3412; }
+.proportion-fill.blue { background: #3867e8; }
+.proportion-fill.red { background: #991b1b; }
+
+.overview-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.overview-side {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+
+.line-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.line-chart .gridline {
+  stroke: #e8ebf1;
+  stroke-width: 1;
+}
+
+.line-chart-area { fill: #dbeafe; }
+
+.line-chart-line {
+  fill: none;
+  stroke: #3867e8;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.line-chart-dot {
+  fill: #fff;
+  stroke: #3867e8;
+  stroke-width: 2.5;
+}
+
+.line-chart .axis-label {
+  fill: #68758a;
+  font-size: 11px;
+  font-family: Arial, sans-serif;
+}
+
+.line-chart .chart-value-label {
+  fill: #172033;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: Arial, sans-serif;
+}
+
+.donut-wrap {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.donut {
+  width: 160px;
+  height: 160px;
+  flex: 0 0 auto;
+}
+
+.donut-track {
+  fill: none;
+  stroke: #eef1f6;
+  stroke-width: 22;
+}
+
+.donut-segment {
+  fill: none;
+  stroke-width: 22;
+  transform: rotate(-90deg);
+  transform-origin: 90px 90px;
+}
+
+.donut-total {
+  fill: #172033;
+  font-size: 30px;
+  font-weight: 700;
+  font-family: Arial, sans-serif;
+}
+
+.donut-total-label {
+  fill: #7b879a;
+  font-size: 12px;
+  font-family: Arial, sans-serif;
+}
+
+.donut-legend {
+  flex: 1 1 150px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.donut-legend a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 8px;
+  border-radius: 7px;
+  color: #172033;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.donut-legend a:hover { background: #f1f5f9; }
+
+.legend-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  flex: 0 0 auto;
+}
+
+.legend-label { flex: 1; }
+
+.attention-progress {
+  display: grid;
+  gap: 6px;
+}
+
+.progress-row {
+  display: block;
+  padding: 8px;
+  border-radius: 7px;
+  color: #172033;
+  text-decoration: none;
+}
+
+.progress-row:hover { background: #f1f5f9; }
+
+.progress-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.progress-row .proportion-bar { margin-top: 7px; }
+
+@media (max-width: 1100px) {
+  .overview-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .overview-main-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 700px) {
+  .overview-stats { grid-template-columns: minmax(0, 1fr); }
+  .donut-wrap { justify-content: center; }
+}
