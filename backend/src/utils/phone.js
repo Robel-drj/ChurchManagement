@@ -18,7 +18,17 @@ export function getPhoneLookupKey(value) {
 
   return digits.length > 9 ? digits.slice(-9) : digits;
 }
+  export function normalizeEthiopianPhone(value) {
+    if (typeof value !== "string") {
+      return null;
+    }
 
+    const compact = value.replace(/[\s()-]/g, "");
+    const match = compact.match(/^(?:\+251|251|0)?([79]\d{8})$/);
+
+    return match ? `+251${match[1]}` : null;
+  }
+  
 export function phonesMatch(left, right) {
   const leftKey = getPhoneLookupKey(left);
   const rightKey = getPhoneLookupKey(right);

@@ -30,7 +30,7 @@ class ApiException implements Exception {
           'Connection timed out while contacting ${ApiConfig.baseUrl}. Make sure the backend is running.';
     } else if (error.type == DioExceptionType.connectionError) {
       message =
-          'Cannot connect to ${ApiConfig.baseUrl}. Make sure the backend is running and reachable from this device.';
+          'Cannot connect to Church. Make sure the the Network is working.';
     }
 
     return ApiException(

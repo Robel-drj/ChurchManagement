@@ -3,7 +3,11 @@ import bcrypt from "bcrypt";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import { pool } from "../../config/database.js";
-import { getPhoneLookupKey } from "../../utils/phone.js";
+
+  import {
+    getPhoneLookupKey,
+    normalizeEthiopianPhone,
+  } from "../../utils/phone.js";
 import {
   getPermittedChurchMemberships,
 } from "../../utils/platformAccess.js";
@@ -157,6 +161,13 @@ export async function register(data) {
 
     const email = data.email?.trim() || null;
     const phoneLookupKey = getPhoneLookupKey(data.phone);
+      const normalizedPhone = normalizeEthiopianPhone(data.phone);
+
+      if (!normalizedPhone) {
+        const error = new Error("Enter a valid Ethiopian phone number.");
+        error.statusCode = 400;
+        throw error;
+      }
     const existingUserResult = await client.query(
       `SELECT id
        FROM users
@@ -167,7 +178,7 @@ export async function register(data) {
             AND RIGHT(REGEXP_REPLACE(phone, '[^0-9]', '', 'g'), 9) = $3
           )
        LIMIT 1`,
-      [data.phone, email, phoneLookupKey]
+      [normalizedPhone, email, phoneLookupKey],
     );
 
     if (existingUserResult.rowCount > 0) {
@@ -185,7 +196,7 @@ export async function register(data) {
        VALUES ($1, $2, $3, $4)
        RETURNING id, full_name, phone, email,
                  account_status, created_at`,
-      [data.fullName, data.phone, email, passwordHash]
+      [data.fullName, normalizedPhone, email, passwordHash],
     );
 
     const user = result.rows[0];
@@ -225,7 +236,9 @@ export async function login(identifier, password) {
   const phoneLookupKey = identifier.includes("@")
     ? null
     : getPhoneLookupKey(identifier);
-
+  const normalizedPhone = identifier.includes("@")
+    ? null
+    : normalizeEthiopianPhone(identifier);
   const result = await pool.query(
     `SELECT DISTINCT
             u.id, u.full_name, u.phone, u.email, u.password_hash,
@@ -234,7 +247,8 @@ export async function login(identifier, password) {
      LEFT JOIN church_memberships cm
        ON cm.user_id = u.id
       AND cm.membership_status = 'active'
-     WHERE u.phone = $1
+           WHERE ($3::text IS NOT NULL AND u.phone = $3)
+           OR u.phone = $1
         OR LOWER(u.email) = LOWER($1)
         OR (
           $2::text IS NOT NULL
@@ -242,7 +256,7 @@ export async function login(identifier, password) {
         )
         OR LOWER(cm.member_number) = LOWER($1)
      LIMIT 2`,
-    [identifier, phoneLookupKey]
+    [identifier, phoneLookupKey, normalizedPhone],
   );
 
   if (result.rowCount !== 1) {
