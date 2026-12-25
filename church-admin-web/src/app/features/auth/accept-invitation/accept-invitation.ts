@@ -2,8 +2,11 @@ import { CommonModule } from '@angular/common';
 import {
   ChangeDetectorRef,
   Component,
+  ElementRef,
   OnDestroy,
   OnInit,
+  QueryList,
+  ViewChildren,
   inject,
 } from '@angular/core';
 import {
@@ -72,6 +75,11 @@ export class AcceptInvitation implements OnInit, OnDestroy {
     ],
   });
 
+  otpDigits: string[] = Array.from({ length: 6 }, () => '');
+
+  @ViewChildren('otpDigitInput')
+  private otpDigitInputs?: QueryList<ElementRef<HTMLInputElement>>;
+
   invitation: InvitationDetails | null = null;
   invitationGate: InvitationOtpGate | null = null;
   acceptedInvitation: AcceptedInvitation | null = null;
@@ -139,6 +147,7 @@ export class AcceptInvitation implements OnInit, OnDestroy {
       next: (response) => {
         this.sendingOtp = false;
         this.otpSent = true;
+        this.clearOtpDigits();
         this.otpMessage =
           response.message ||
           'Verification code sent to the invited email address.';
@@ -164,6 +173,106 @@ export class AcceptInvitation implements OnInit, OnDestroy {
     });
   }
 
+  onOtpDigitInput(index: number, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const digits = input.value.replace(/\D/g, '');
+
+    if (digits.length > 1) {
+      this.fillOtpDigits(digits, digits.length >= 6 ? 0 : index);
+      return;
+    }
+
+    this.otpDigits[index] = digits;
+    input.value = digits;
+    this.syncOtpCode();
+
+    if (digits && index < this.otpDigits.length - 1) {
+      this.focusOtpDigit(index + 1);
+    }
+  }
+
+  onOtpDigitKeydown(index: number, event: KeyboardEvent): void {
+    if (event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+
+    if (/^[0-9]$/.test(event.key)) {
+      event.preventDefault();
+      this.otpDigits[index] = event.key;
+      this.syncOtpCode();
+      if (index < this.otpDigits.length - 1) {
+        this.focusOtpDigit(index + 1);
+      } else {
+        (event.target as HTMLInputElement).select();
+      }
+      return;
+    }
+
+    switch (event.key) {
+      case 'Backspace':
+        if (!this.otpDigits[index] && index > 0) {
+          event.preventDefault();
+          this.otpDigits[index - 1] = '';
+          this.syncOtpCode();
+          this.focusOtpDigit(index - 1);
+        }
+        break;
+      case 'Delete':
+        if (this.otpDigits[index]) {
+          event.preventDefault();
+          this.otpDigits[index] = '';
+          this.syncOtpCode();
+        }
+        break;
+      case 'ArrowLeft':
+        if (index > 0) {
+          event.preventDefault();
+          this.focusOtpDigit(index - 1);
+        }
+        break;
+      case 'ArrowRight':
+        if (index < this.otpDigits.length - 1) {
+          event.preventDefault();
+          this.focusOtpDigit(index + 1);
+        }
+        break;
+      case 'Home':
+        event.preventDefault();
+        this.focusOtpDigit(0);
+        break;
+      case 'End':
+        event.preventDefault();
+        this.focusOtpDigit(this.otpDigits.length - 1);
+        break;
+      default:
+        if (event.key.length === 1) {
+          event.preventDefault();
+        }
+    }
+  }
+
+  onOtpPaste(index: number, event: ClipboardEvent): void {
+    event.preventDefault();
+    const digits = (event.clipboardData?.getData('text') || '').replace(
+      /\D/g,
+      ''
+    );
+    if (digits) {
+      this.fillOtpDigits(digits, digits.length >= 6 ? 0 : index);
+    }
+  }
+
+  onOtpDigitFocus(event: FocusEvent): void {
+    (event.target as HTMLInputElement).select();
+  }
+
+  onOtpFocusOut(event: FocusEvent): void {
+    const group = event.currentTarget as HTMLElement;
+    const next = event.relatedTarget as Node | null;
+    if (!next || !group.contains(next)) {
+      this.otpForm.controls.otpCode.markAsTouched();
+    }
+  }
 
   verifyOtp(): void {
     if (
@@ -417,11 +526,47 @@ export class AcceptInvitation implements OnInit, OnDestroy {
     }, 1000);
   }
 
+  private fillOtpDigits(digits: string, startIndex: number): void {
+    const cleanDigits = digits.replace(/\D/g, '').slice(0, 6);
+    let lastFilledIndex = startIndex;
+
+    for (
+      let offset = 0;
+      offset < cleanDigits.length &&
+      startIndex + offset < this.otpDigits.length;
+      offset++
+    ) {
+      lastFilledIndex = startIndex + offset;
+      this.otpDigits[lastFilledIndex] = cleanDigits[offset];
+    }
+
+    this.syncOtpCode();
+    this.focusOtpDigit(
+      Math.min(lastFilledIndex + 1, this.otpDigits.length - 1)
+    );
+  }
+
+  private syncOtpCode(): void {
+    this.otpForm.controls.otpCode.setValue(this.otpDigits.join(''));
+    this.otpForm.controls.otpCode.updateValueAndValidity();
+  }
+
+  private clearOtpDigits(): void {
+    this.otpDigits = Array.from({ length: 6 }, () => '');
+    this.otpForm.reset();
+  }
+
+  private focusOtpDigit(index: number): void {
+    const input = this.otpDigitInputs?.get(index)?.nativeElement;
+    input?.focus();
+    input?.select();
+  }
+
   private resetOtpState(): void {
     this.clearOtpTimer();
     this.sendingOtp = false;
     this.verifyingOtp = false;
-    this.otpForm.reset();
+    this.clearOtpDigits();
     this.otpSent = false;
     this.otpMessage = '';
     this.otpErrorMessage = '';

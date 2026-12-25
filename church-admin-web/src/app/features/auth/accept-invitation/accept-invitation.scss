@@ -353,3 +353,59 @@ button,
 .otp-verify-button {
   margin-top: 16px;
 }
+
+.otp-code-label {
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.otp-digit-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 440px;
+  margin: 2px auto 4px;
+}
+
+.field .otp-digit-input {
+  aspect-ratio: 1;
+  min-height: 52px;
+  padding: 0;
+  border-radius: 10px;
+  background: #fff;
+  color: #0f172a;
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+  caret-color: #1e40af;
+
+  &.otp-digit-filled {
+    border-color: #93c5fd;
+    background: #f8fafc;
+  }
+
+  &:focus-visible {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+  }
+
+  &:disabled {
+    background: #f1f5f9;
+    color: #94a3b8;
+    cursor: not-allowed;
+  }
+}
+
+@media (max-width: 600px) {
+  .otp-digit-row {
+    gap: 7px;
+  }
+
+  .field .otp-digit-input {
+    min-height: 46px;
+    border-radius: 9px;
+    font-size: 20px;
+  }
+}
