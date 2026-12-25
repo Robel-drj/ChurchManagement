@@ -17,6 +17,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 
 import {
   AcceptedInvitation,
@@ -92,10 +93,17 @@ export class AcceptInvitation implements OnInit, OnDestroy {
   otpSent = false;
   otpMessage = '';
   otpErrorMessage = '';
+  otpVerificationState: 'idle' | 'checking' | 'success' | 'error' = 'idle';
+  otpVerificationMessage = '';
   otpResendSeconds = 0;
   otpExpiresSeconds = 0;
   errorMessage = '';
   private otpTimer: ReturnType<typeof setInterval> | null = null;
+  private otpSuccessTimer: ReturnType<typeof setTimeout> | null = null;
+  private otpVerifyRequestId = 0;
+  private lastAutoVerifiedOtpCode = '';
+  private sendOtpSubscription: Subscription | null = null;
+  private verifyOtpSubscription: Subscription | null = null;
 
   ngOnInit(): void {
     const token =
@@ -108,7 +116,11 @@ export class AcceptInvitation implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.otpVerifyRequestId++;
     this.clearOtpTimer();
+    this.clearOtpSuccessTimer();
+    this.sendOtpSubscription?.unsubscribe();
+    this.verifyOtpSubscription?.unsubscribe();
   }
 
   continueWithToken(): void {
@@ -134,43 +146,53 @@ export class AcceptInvitation implements OnInit, OnDestroy {
       !this.invitationGate?.otpRequired ||
       !this.invitationToken ||
       this.sendingOtp ||
+      this.verifyingOtp ||
+      this.otpVerificationState === 'success' ||
       this.otpResendSeconds > 0
     ) {
       return;
     }
 
+    this.otpVerifyRequestId++;
+    this.clearOtpSuccessTimer();
     this.sendingOtp = true;
     this.otpMessage = '';
     this.otpErrorMessage = '';
+    this.otpVerificationState = 'idle';
+    this.otpVerificationMessage = '';
+    this.lastAutoVerifiedOtpCode = '';
 
-    this.invitationService.sendInvitationOtp(this.invitationToken).subscribe({
-      next: (response) => {
-        this.sendingOtp = false;
-        this.otpSent = true;
-        this.clearOtpDigits();
-        this.otpMessage =
-          response.message ||
-          'Verification code sent to the invited email address.';
-        if (response.data.otpDestinationMasked && this.invitationGate) {
-          this.invitationGate = {
-            ...this.invitationGate,
-            otpDestinationMasked: response.data.otpDestinationMasked,
-          };
-        }
-        this.startOtpCountdowns(
-          response.data.otpExpiresInSeconds,
-          response.data.otpResendAfterSeconds
-        );
-        this.changeDetectorRef.markForCheck();
-      },
-      error: (error) => {
-        this.sendingOtp = false;
-        this.otpErrorMessage =
-          error.error?.message ||
-          'Unable to send the verification code. Please try again.';
-        this.changeDetectorRef.markForCheck();
-      },
-    });
+    this.sendOtpSubscription?.unsubscribe();
+    this.sendOtpSubscription = this.invitationService
+      .sendInvitationOtp(this.invitationToken)
+      .subscribe({
+        next: (response) => {
+          this.sendingOtp = false;
+          this.otpSent = true;
+          this.clearOtpDigits();
+          this.otpMessage =
+            response.message ||
+            'Verification code sent to the invited email address.';
+          if (response.data.otpDestinationMasked && this.invitationGate) {
+            this.invitationGate = {
+              ...this.invitationGate,
+              otpDestinationMasked: response.data.otpDestinationMasked,
+            };
+          }
+          this.startOtpCountdowns(
+            response.data.otpExpiresInSeconds,
+            response.data.otpResendAfterSeconds
+          );
+          this.changeDetectorRef.markForCheck();
+        },
+        error: (error) => {
+          this.sendingOtp = false;
+          this.otpErrorMessage =
+            error.error?.message ||
+            'Unable to send the verification code. Please try again.';
+          this.changeDetectorRef.markForCheck();
+        },
+      });
   }
 
   onOtpDigitInput(index: number, event: Event): void {
@@ -279,41 +301,86 @@ export class AcceptInvitation implements OnInit, OnDestroy {
       !this.invitationGate ||
       !this.invitationToken ||
       this.verifyingOtp ||
+      this.otpVerificationState === 'success' ||
       this.otpForm.invalid
     ) {
       this.otpForm.markAllAsTouched();
       return;
     }
 
+    const invitationToken = this.invitationToken;
+    const otpCode = this.otpForm.controls.otpCode.value.trim();
+    const requestId = ++this.otpVerifyRequestId;
+
+    this.lastAutoVerifiedOtpCode = otpCode;
     this.verifyingOtp = true;
+    this.otpVerificationState = 'checking';
+    this.otpVerificationMessage = 'Checking code...';
     this.otpMessage = '';
     this.otpErrorMessage = '';
+    this.changeDetectorRef.markForCheck();
 
-    this.invitationService
-      .verifyInvitationOtp(
-        this.invitationToken,
-        this.otpForm.controls.otpCode.value.trim()
-      )
+    this.verifyOtpSubscription?.unsubscribe();
+    this.verifyOtpSubscription = this.invitationService
+      .verifyInvitationOtp(invitationToken, otpCode)
       .subscribe({
         next: (response) => {
+          if (!this.isCurrentOtpVerification(requestId, invitationToken, otpCode)) {
+            return;
+          }
+
           this.verifyingOtp = false;
-          this.otpVerificationToken =
-            response.data.otpVerificationToken;
+          this.otpVerificationState = 'success';
+          this.otpVerificationMessage =
+            '\u2713 Email verified. Opening the invitation form...';
+          this.otpVerificationToken = response.data.otpVerificationToken;
           this.storeOtpVerificationToken(
-            this.invitationToken,
+            invitationToken,
             this.otpVerificationToken
           );
           this.clearOtpTimer();
-          this.loadInvitation(this.invitationToken);
+          this.otpExpiresSeconds = 0;
+          this.otpResendSeconds = 0;
+          this.changeDetectorRef.markForCheck();
+
+          this.clearOtpSuccessTimer();
+          this.otpSuccessTimer = setTimeout(() => {
+            this.otpSuccessTimer = null;
+            if (
+              requestId === this.otpVerifyRequestId &&
+              invitationToken === this.invitationToken &&
+              this.otpVerificationState === 'success'
+            ) {
+              this.loadInvitation(invitationToken);
+            }
+          }, 750);
         },
         error: (error) => {
+          if (!this.isCurrentOtpVerification(requestId, invitationToken, otpCode)) {
+            return;
+          }
+
           this.verifyingOtp = false;
-          this.otpErrorMessage =
-            error.error?.message ||
-            'Unable to verify the code. Please try again.';
+          this.otpVerificationState = 'error';
+          this.otpVerificationMessage =
+            '\u2715 ' +
+            (error.error?.message ||
+              'Unable to verify the code. Please try again.');
           this.changeDetectorRef.markForCheck();
         },
       });
+  }
+
+  private isCurrentOtpVerification(
+    requestId: number,
+    invitationToken: string,
+    otpCode: string
+  ): boolean {
+    return (
+      requestId === this.otpVerifyRequestId &&
+      invitationToken === this.invitationToken &&
+      otpCode === this.otpForm.controls.otpCode.value.trim()
+    );
   }
 
   submit(): void {
@@ -510,13 +577,22 @@ export class AcceptInvitation implements OnInit, OnDestroy {
     }
 
     this.otpTimer = setInterval(() => {
+      const otpWasCountingDown = this.otpExpiresSeconds > 0;
       this.otpExpiresSeconds = Math.max(0, this.otpExpiresSeconds - 1);
       this.otpResendSeconds = Math.max(0, this.otpResendSeconds - 1);
 
-      if (this.otpExpiresSeconds === 0 && this.otpSent) {
+      if (
+        otpWasCountingDown &&
+        this.otpExpiresSeconds === 0 &&
+        this.otpSent &&
+        this.otpVerificationState !== 'checking' &&
+        this.otpVerificationState !== 'success'
+      ) {
         this.otpMessage = '';
-        this.otpErrorMessage =
-          'The verification code has expired. Request a new code.';
+        this.otpErrorMessage = '';
+        this.otpVerificationState = 'error';
+        this.otpVerificationMessage =
+          '\u2715 The verification code has expired. Request a new code.';
       }
 
       if (this.otpExpiresSeconds === 0 && this.otpResendSeconds === 0) {
@@ -547,13 +623,36 @@ export class AcceptInvitation implements OnInit, OnDestroy {
   }
 
   private syncOtpCode(): void {
-    this.otpForm.controls.otpCode.setValue(this.otpDigits.join(''));
+    const otpCode = this.otpDigits.join('');
+    this.otpForm.controls.otpCode.setValue(otpCode);
     this.otpForm.controls.otpCode.updateValueAndValidity();
+
+    if (
+      this.otpVerificationState === 'error' &&
+      otpCode !== this.lastAutoVerifiedOtpCode
+    ) {
+      this.otpVerificationState = 'idle';
+      this.otpVerificationMessage = '';
+      this.otpErrorMessage = '';
+    }
+
+    if (
+      /^[0-9]{6}$/.test(otpCode) &&
+      otpCode !== this.lastAutoVerifiedOtpCode &&
+      !this.verifyingOtp &&
+      !this.sendingOtp &&
+      this.otpVerificationState !== 'success'
+    ) {
+      this.verifyOtp();
+    }
   }
 
   private clearOtpDigits(): void {
     this.otpDigits = Array.from({ length: 6 }, () => '');
     this.otpForm.reset();
+    this.otpVerificationState = 'idle';
+    this.otpVerificationMessage = '';
+    this.lastAutoVerifiedOtpCode = '';
   }
 
   private focusOtpDigit(index: number): void {
@@ -563,7 +662,10 @@ export class AcceptInvitation implements OnInit, OnDestroy {
   }
 
   private resetOtpState(): void {
+    this.otpVerifyRequestId++;
     this.clearOtpTimer();
+    this.clearOtpSuccessTimer();
+    this.verifyOtpSubscription?.unsubscribe();
     this.sendingOtp = false;
     this.verifyingOtp = false;
     this.clearOtpDigits();
@@ -613,6 +715,13 @@ export class AcceptInvitation implements OnInit, OnDestroy {
     if (this.otpTimer) {
       clearInterval(this.otpTimer);
       this.otpTimer = null;
+    }
+  }
+
+  private clearOtpSuccessTimer(): void {
+    if (this.otpSuccessTimer) {
+      clearTimeout(this.otpSuccessTimer);
+      this.otpSuccessTimer = null;
     }
   }
 }

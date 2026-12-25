@@ -62,7 +62,12 @@
             type="button"
             class="secondary-button"
             (click)="sendOtp()"
-            [disabled]="sendingOtp || verifyingOtp || otpResendSeconds > 0"
+            [disabled]="
+              sendingOtp ||
+              verifyingOtp ||
+              otpVerificationState === 'success' ||
+              otpResendSeconds > 0
+            "
           >
             {{
               sendingOtp
@@ -97,9 +102,17 @@
               </span>
               <div
                 class="otp-digit-row"
+                [class.otp-checking]="otpVerificationState === 'checking'"
+                [class.otp-success]="otpVerificationState === 'success'"
+                [class.otp-error]="otpVerificationState === 'error'"
                 role="group"
                 aria-labelledby="otpCodeLabel"
-                aria-describedby="otpCodeHelp"
+                [attr.aria-describedby]="
+                  otpVerificationMessage
+                    ? 'otpCodeHelp otpVerificationStatus'
+                    : 'otpCodeHelp'
+                "
+                [attr.aria-invalid]="otpVerificationState === 'error'"
                 (focusout)="onOtpFocusOut($event)"
               >
                 @for (digit of otpDigits; track $index) {
@@ -114,7 +127,12 @@
                     [attr.maxlength]="$index === 0 ? null : 1"
                     pattern="[0-9]"
                     [attr.aria-label]="'Digit ' + ($index + 1) + ' of 6'"
-                    [disabled]="sendingOtp || verifyingOtp"
+                    [attr.aria-invalid]="otpVerificationState === 'error'"
+                    [disabled]="
+                      sendingOtp ||
+                      verifyingOtp ||
+                      otpVerificationState === 'success'
+                    "
                     (input)="onOtpDigitInput($index, $event)"
                     (keydown)="onOtpDigitKeydown($index, $event)"
                     (paste)="onOtpPaste($index, $event)"
@@ -122,6 +140,25 @@
                   />
                 }
               </div>
+              @if (otpVerificationMessage) {
+                <div
+                  id="otpVerificationStatus"
+                  class="otp-verification-status"
+                  [class.otp-status-checking]="
+                    otpVerificationState === 'checking'
+                  "
+                  [class.otp-status-success]="
+                    otpVerificationState === 'success'
+                  "
+                  [class.otp-status-error]="otpVerificationState === 'error'"
+                  [attr.role]="
+                    otpVerificationState === 'error' ? 'alert' : 'status'
+                  "
+                  aria-live="polite"
+                >
+                  {{ otpVerificationMessage }}
+                </div>
+              }
               <small id="otpCodeHelp" class="field-help">
                 Enter the code sent to the invited email address.
               </small>
@@ -136,9 +173,20 @@
             <button
               type="submit"
               class="primary-button otp-verify-button"
-              [disabled]="verifyingOtp || otpForm.invalid"
+              [disabled]="
+                verifyingOtp ||
+                sendingOtp ||
+                otpVerificationState === 'success' ||
+                otpForm.invalid
+              "
             >
-              {{ verifyingOtp ? 'Verifying...' : 'Verify email' }}
+              {{
+                verifyingOtp
+                  ? 'Verifying...'
+                  : otpVerificationState === 'success'
+                    ? 'Verified \u2713'
+                    : 'Verify email'
+              }}
             </button>
           </form>
 
@@ -146,7 +194,11 @@
             type="button"
             class="text-button"
             (click)="useDifferentToken()"
-            [disabled]="sendingOtp || verifyingOtp"
+            [disabled]="
+              sendingOtp ||
+              verifyingOtp ||
+              otpVerificationState === 'success'
+            "
           >
             Use a different token
           </button>
