@@ -1,0 +1,406 @@
+<header class="topbar">
+  <div>
+    <h1>Platform overview</h1>
+    <p>Monitor and manage all registered churches.</p>
+  </div>
+  <button class="primary-button" (click)="registerChurch()">
+    + Register church
+  </button>
+</header>
+
+<section class="content">
+  @if (errorMessage) {
+    <div class="alert error-alert">{{ errorMessage }}</div>
+  }
+  @if (successMessage) {
+    <div class="alert success-alert">{{ successMessage }}</div>
+  }
+  @if (summary.migrationRequired) {
+    <div class="alert warning-alert">
+      Platform operations are not fully ready yet: a database migration still
+      needs to be run. Some new sections may be unavailable until then.
+    </div>
+  }
+
+  <div class="section-heading">
+    <div>
+      <h2>Church statistics</h2>
+      <p>Overview of churches registered on the platform.</p>
+    </div>
+    <button
+      class="secondary-button"
+      (click)="loadDashboard()"
+      [disabled]="loadingSummary || loadingChurches"
+    >
+      Refresh
+    </button>
+  </div>
+
+  <section class="stats-grid" aria-label="Church statistics">
+    <a class="stat-card" routerLink="/platform-admin/churches">
+      <div class="stat-top">
+        <span class="stat-label">Total churches</span>
+        <span class="stat-icon blue">⌂</span>
+      </div>
+      <strong class="stat-value">{{ loadingSummary ? '...' : summary.totalChurches }}</strong>
+      <span class="stat-description">Registered on the platform</span>
+    </a>
+
+    <a
+      class="stat-card"
+      routerLink="/platform-admin/churches"
+      [queryParams]="{ status: 'active' }"
+    >
+      <div class="stat-top">
+        <span class="stat-label">Active churches</span>
+        <span class="stat-icon green">✓</span>
+      </div>
+      <strong class="stat-value">{{ loadingSummary ? '...' : summary.activeChurches }}</strong>
+      <span class="stat-description">Currently active</span>
+    </a>
+
+    <a
+      class="stat-card"
+      routerLink="/platform-admin/churches"
+      [queryParams]="{ status: 'pending' }"
+    >
+      <div class="stat-top">
+        <span class="stat-label">Pending churches</span>
+        <span class="stat-icon orange">◷</span>
+      </div>
+      <strong class="stat-value">{{ loadingSummary ? '...' : summary.pendingChurches }}</strong>
+      <span class="stat-description">Awaiting activation</span>
+    </a>
+
+    <a
+      class="stat-card"
+      routerLink="/platform-admin/churches"
+      [queryParams]="{ status: 'suspended' }"
+    >
+      <div class="stat-top">
+        <span class="stat-label">Suspended churches</span>
+        <span class="stat-icon red">!</span>
+      </div>
+      <strong class="stat-value">{{ loadingSummary ? '...' : summary.suspendedChurches }}</strong>
+      <span class="stat-description">Currently suspended</span>
+    </a>
+
+    <a
+      class="stat-card"
+      routerLink="/platform-admin/churches"
+      [queryParams]="{ status: 'archived' }"
+    >
+      <div class="stat-top">
+        <span class="stat-label">Archived churches</span>
+        <span class="stat-icon grey">▤</span>
+      </div>
+      <strong class="stat-value">{{ loadingSummary ? '...' : summary.archivedChurches }}</strong>
+      <span class="stat-description">Archived registrations</span>
+    </a>
+
+    <a
+      class="stat-card"
+      routerLink="/platform-admin/invitations"
+      [queryParams]="{ status: 'pending' }"
+    >
+      <div class="stat-top">
+        <span class="stat-label">Pending invitations</span>
+        <span class="stat-icon blue">✉</span>
+      </div>
+      <strong class="stat-value">{{ loadingSummary ? '...' : summary.pendingInvitations }}</strong>
+      <span class="stat-description">
+        {{ summary.expiringSoonInvitations }} expiring soon ·
+        {{ summary.expiredInvitations }} expired
+      </span>
+    </a>
+
+    <a
+      class="stat-card"
+      routerLink="/platform-admin/churches"
+      [queryParams]="{ attention: 'no-accepted-admin' }"
+    >
+      <div class="stat-top">
+        <span class="stat-label">No accepted admin</span>
+        <span class="stat-icon orange">!</span>
+      </div>
+      <strong class="stat-value">
+        {{ loadingSummary ? '...' : summary.churchesWithoutAcceptedAdmin }}
+      </strong>
+      <span class="stat-description">Churches still waiting for an admin</span>
+    </a>
+
+    <article class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">New this month</span>
+        <span class="stat-icon green">+</span>
+      </div>
+      <strong class="stat-value">
+        {{ loadingSummary ? '...' : summary.newChurchesThisMonth }}
+      </strong>
+      <span class="stat-description">Churches registered this month</span>
+    </article>
+  </section>
+
+  <section class="card" aria-label="Needs attention">
+    <div class="section-heading">
+      <div>
+        <h2>Needs attention</h2>
+        <p>Open a card to see the filtered list.</p>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <a
+        class="stat-card"
+        routerLink="/platform-admin/churches"
+        [queryParams]="{ attention: 'pending' }"
+      >
+        <span class="stat-label">Pending churches</span>
+        <strong class="stat-value">{{ attentionCount('pendingChurches') }}</strong>
+        <span class="stat-description">Waiting for activation</span>
+      </a>
+      <a
+        class="stat-card"
+        routerLink="/platform-admin/churches"
+        [queryParams]="{ attention: 'no-accepted-admin' }"
+      >
+        <span class="stat-label">No accepted admin</span>
+        <strong class="stat-value">{{ attentionCount('noAcceptedAdmin') }}</strong>
+        <span class="stat-description">Invitation not accepted yet</span>
+      </a>
+      <a
+        class="stat-card"
+        routerLink="/platform-admin/invitations"
+        [queryParams]="{ status: 'expiring-soon' }"
+      >
+        <span class="stat-label">Invitations expiring soon</span>
+        <strong class="stat-value">{{ attentionCount('expiringInvitations') }}</strong>
+        <span class="stat-description">Send a new link before they expire</span>
+      </a>
+      <a
+        class="stat-card"
+        routerLink="/platform-admin/invitations"
+        [queryParams]="{ status: 'expired' }"
+      >
+        <span class="stat-label">Expired invitations</span>
+        <strong class="stat-value">{{ attentionCount('expiredInvitations') }}</strong>
+        <span class="stat-description">Regenerate or create a new invitation</span>
+      </a>
+      <a
+        class="stat-card"
+        routerLink="/platform-admin/churches"
+        [queryParams]="{ attention: 'suspended' }"
+      >
+        <span class="stat-label">Suspended churches</span>
+        <strong class="stat-value">{{ attentionCount('suspendedChurches') }}</strong>
+        <span class="stat-description">Platform access suspended</span>
+      </a>
+      <a
+        class="stat-card"
+        routerLink="/platform-admin/churches"
+        [queryParams]="{ attention: 'archived' }"
+      >
+        <span class="stat-label">Archived churches</span>
+        <strong class="stat-value">{{ attentionCount('archivedChurches') }}</strong>
+        <span class="stat-description">Can be restored from church details</span>
+      </a>
+      <a
+        class="stat-card"
+        routerLink="/platform-admin/subscriptions"
+        [queryParams]="{ attention: 'subscription-expiring' }"
+      >
+        <span class="stat-label">Subscriptions expiring</span>
+        <strong class="stat-value">{{ attentionCount('subscriptionExpiring') }}</strong>
+        <span class="stat-description">Ending or renewing soon</span>
+      </a>
+      <a
+        class="stat-card"
+        routerLink="/platform-admin/subscriptions"
+        [queryParams]="{ attention: 'subscription-overdue' }"
+      >
+        <span class="stat-label">Subscriptions overdue</span>
+        <strong class="stat-value">{{ attentionCount('subscriptionOverdue') }}</strong>
+        <span class="stat-description">Past due or unpaid</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Church registrations by month">
+    <div class="section-heading">
+      <div>
+        <h2>Registrations by month</h2>
+        <p>New churches registered on the platform.</p>
+      </div>
+    </div>
+
+    @if (loadingSummary) {
+      <div class="empty-state">Loading registrations...</div>
+    } @else if (summary.registrationSeries.length === 0) {
+      <div class="empty-state">No registration history yet.</div>
+    } @else {
+      <div
+        class="chart"
+        role="img"
+        aria-label="Bar chart of church registrations per month. The same data is in the table below."
+      >
+        @for (point of summary.registrationSeries; track point.month) {
+          <div class="chart-column">
+            <span class="chart-value">{{ point.count }}</span>
+            <div class="chart-bar-wrap">
+              <div
+                class="chart-bar"
+                [style.height.%]="barHeight(point.count)"
+                [title]="monthLabel(point.month) + ': ' + point.count"
+              ></div>
+            </div>
+            <span class="chart-label">{{ monthLabel(point.month) }}</span>
+          </div>
+        }
+      </div>
+
+      <details>
+        <summary>Registration data as a table</summary>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr><th>Month</th><th>New churches</th></tr>
+            </thead>
+            <tbody>
+              @for (point of summary.registrationSeries; track point.month) {
+                <tr>
+                  <td>{{ monthLabel(point.month) }} ({{ point.month }})</td>
+                  <td>{{ point.count }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </details>
+    }
+  </section>
+
+  <section class="card" aria-label="Recent platform activity">
+    <div class="section-heading">
+      <div>
+        <h2>Recent platform activity</h2>
+        <p>Latest platform administration actions.</p>
+      </div>
+      <a class="secondary-button" routerLink="/platform-admin/audit-logs">
+        View audit logs
+      </a>
+    </div>
+
+    @if (loadingSummary) {
+      <div class="empty-state">Loading activity...</div>
+    } @else if (summary.recentPlatformActivity.length === 0) {
+      <div class="empty-state">No platform activity yet.</div>
+    } @else {
+      <div class="activity-list">
+        @for (activity of summary.recentPlatformActivity; track activity.id) {
+          <div class="activity-item">
+            <span class="activity-badge">{{ formatAction(activity.action) }}</span>
+            <span>{{ activityChurch(activity) }}</span>
+            <span class="muted">{{ activity.actorLabel || 'Platform administrator' }}</span>
+            <time>{{ activityDate(activity) | date: 'medium' }}</time>
+          </div>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="church-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Registered churches</h2>
+        <p>Search and manage church registrations.</p>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <input
+          type="search"
+          placeholder="Search church name, code or email..."
+          [(ngModel)]="search"
+          (keyup.enter)="searchChurches()"
+          aria-label="Search churches"
+        />
+        <button class="secondary-button" (click)="searchChurches()">Search</button>
+      </div>
+
+      <select
+        [(ngModel)]="selectedStatus"
+        (ngModelChange)="filterByStatus()"
+        aria-label="Filter churches by status"
+      >
+        <option value="">All statuses</option>
+        <option value="pending">Pending</option>
+        <option value="active">Active</option>
+        <option value="suspended">Suspended</option>
+        <option value="archived">Archived</option>
+      </select>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Church</th>
+            <th>Church code</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Status</th>
+            <th>Registered</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loadingChurches) {
+            <tr><td colspan="7" class="empty-state">Loading churches...</td></tr>
+          } @else if (churches.length === 0) {
+            <tr><td colspan="7" class="empty-state">No churches found.</td></tr>
+          } @else {
+            @for (church of churches; track church.id) {
+              <tr>
+                <td class="church-name">{{ church.church_name }}</td>
+                <td>{{ church.church_code }}</td>
+                <td>{{ church.email || '—' }}</td>
+                <td>{{ church.phone || '—' }}</td>
+                <td>
+                  <span class="status" [ngClass]="church.status">{{ church.status }}</span>
+                </td>
+                <td>{{ church.created_at | date: 'mediumDate' }}</td>
+                <td>
+                  <button class="view-button" (click)="openChurch(church)">View</button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination">
+      <span>
+        Page {{ currentPage }} of {{ totalPages }}
+        <span class="muted"> · {{ total }} churches</span>
+      </span>
+      <div class="pagination-actions">
+        <button
+          class="secondary-button"
+          (click)="previousPage()"
+          [disabled]="offset === 0 || loadingChurches"
+        >
+          Previous
+        </button>
+        <button
+          class="secondary-button"
+          (click)="nextPage()"
+          [disabled]="offset + limit >= total || loadingChurches"
+        >
+          Next
+        </button>
+      </div>
+    </div>
+  </section>
+</section>

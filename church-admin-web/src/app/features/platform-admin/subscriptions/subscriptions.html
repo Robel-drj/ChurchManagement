@@ -1,0 +1,628 @@
+<header class="topbar">
+  <div>
+    <h1>Subscriptions</h1>
+    <p>Platform plans, church subscriptions and manual invoices.</p>
+  </div>
+  <button class="secondary-button" (click)="loadAll()" [disabled]="loading">
+    Refresh
+  </button>
+</header>
+
+<main class="content">
+  @if (errorMessage) {
+    <div class="alert error-alert">{{ errorMessage }}</div>
+  }
+  @if (successMessage) {
+    <div class="alert success-alert">{{ successMessage }}</div>
+  }
+
+  <div class="tabs" role="tablist" aria-label="Subscription sections">
+    <button
+      type="button"
+      class="tab-button"
+      [class.active]="tab === 'subscriptions'"
+      (click)="tab = 'subscriptions'"
+    >
+      Church subscriptions
+    </button>
+    <button
+      type="button"
+      class="tab-button"
+      [class.active]="tab === 'plans'"
+      (click)="tab = 'plans'"
+    >
+      Plans
+    </button>
+    <button
+      type="button"
+      class="tab-button"
+      [class.active]="tab === 'invoices'"
+      (click)="tab = 'invoices'"
+    >
+      Invoices
+    </button>
+  </div>
+
+  @if (tab === 'subscriptions') {
+    <section class="card">
+      <div class="section-heading">
+        <div>
+          <h2>{{ editingSubscriptionId ? 'Change subscription' : 'Assign subscription' }}</h2>
+          <p>Give a church a plan, or change its current subscription.</p>
+        </div>
+      </div>
+
+      <form (ngSubmit)="saveSubscription()">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="subscriptionChurch">Church *</label>
+            <select
+              id="subscriptionChurch"
+              name="subscriptionChurch"
+              [(ngModel)]="subscriptionForm.churchId"
+              [disabled]="!!editingSubscriptionId"
+              required
+            >
+              <option value="">Select a church</option>
+              @for (church of churches; track church.id) {
+                <option [value]="church.id">
+                  {{ church.church_name }} ({{ church.status }})
+                </option>
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="subscriptionPlan">Plan *</label>
+            <select
+              id="subscriptionPlan"
+              name="subscriptionPlan"
+              [(ngModel)]="subscriptionForm.planId"
+              required
+            >
+              <option value="">Select a plan</option>
+              @for (plan of plans; track plan.id) {
+                <option [value]="plan.id">
+                  {{ plan.name }} — {{ plan.price }} {{ plan.currency }}/{{ plan.billing_period }}
+                </option>
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="subscriptionStatus">Status</label>
+            <select
+              id="subscriptionStatus"
+              name="subscriptionStatus"
+              [(ngModel)]="subscriptionForm.status"
+            >
+              <option value="trial">Trial</option>
+              <option value="active">Active</option>
+              <option value="past_due">Past due</option>
+              <option value="cancelled">Cancelled</option>
+              <option value="expired">Expired</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="subscriptionStarts">Starts</label>
+            <input
+              id="subscriptionStarts"
+              type="date"
+              name="startsAt"
+              [(ngModel)]="subscriptionForm.startsAt"
+            />
+          </div>
+          <div class="form-group">
+            <label for="subscriptionEnds">Ends</label>
+            <input
+              id="subscriptionEnds"
+              type="date"
+              name="endsAt"
+              [(ngModel)]="subscriptionForm.endsAt"
+            />
+          </div>
+          <div class="form-group">
+            <label for="subscriptionRenewal">Renewal date</label>
+            <input
+              id="subscriptionRenewal"
+              type="date"
+              name="renewalAt"
+              [(ngModel)]="subscriptionForm.renewalAt"
+            />
+          </div>
+          <div class="form-group">
+            <label for="subscriptionTrialEnds">Trial ends</label>
+            <input
+              id="subscriptionTrialEnds"
+              type="date"
+              name="trialEndsAt"
+              [(ngModel)]="subscriptionForm.trialEndsAt"
+            />
+          </div>
+          <div class="form-group">
+            <label for="subscriptionNotes">Notes</label>
+            <input
+              id="subscriptionNotes"
+              name="notes"
+              [(ngModel)]="subscriptionForm.notes"
+              placeholder="Optional notes"
+            />
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="primary-button" [disabled]="saving">
+            {{
+              saving
+                ? 'Saving...'
+                : editingSubscriptionId
+                  ? 'Save Subscription'
+                  : 'Assign Subscription'
+            }}
+          </button>
+          @if (editingSubscriptionId) {
+            <button type="button" class="secondary-button" (click)="cancelSubscriptionEdit()">
+              Cancel editing
+            </button>
+          }
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="section-heading">
+        <div>
+          <h2>Church subscriptions</h2>
+          <p>Current and past platform subscriptions.</p>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <input
+            type="search"
+            placeholder="Search church or plan..."
+            [(ngModel)]="subscriptionSearch"
+            (keyup.enter)="loadSubscriptions()"
+            aria-label="Search subscriptions"
+          />
+          <button class="secondary-button" (click)="loadSubscriptions()">Search</button>
+        </div>
+        <select
+          [(ngModel)]="subscriptionStatus"
+          (ngModelChange)="loadSubscriptions()"
+          aria-label="Filter by subscription status"
+        >
+          <option value="">All statuses</option>
+          <option value="trial">Trial</option>
+          <option value="active">Active</option>
+          <option value="past_due">Past due</option>
+          <option value="cancelled">Cancelled</option>
+          <option value="expired">Expired</option>
+        </select>
+        <select
+          [(ngModel)]="subscriptionChurchId"
+          (ngModelChange)="loadSubscriptions()"
+          aria-label="Filter by church"
+        >
+          <option value="">All churches</option>
+          @for (church of churches; track church.id) {
+            <option [value]="church.id">{{ church.church_name }}</option>
+          }
+        </select>
+      </div>
+
+      @if (loading) {
+        <div class="empty-state">Loading subscriptions...</div>
+      } @else if (subscriptions.length === 0) {
+        <div class="empty-state">No subscriptions found.</div>
+      } @else {
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Church</th>
+                <th>Plan</th>
+                <th>Status</th>
+                <th>Starts</th>
+                <th>Ends</th>
+                <th>Renewal</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (subscription of subscriptions; track subscription.id) {
+                <tr>
+                  <td class="church-name">{{ subscription.church_name || '—' }}</td>
+                  <td>
+                    {{ subscription.plan_name || '—' }}
+                    @if (subscription.price !== null && subscription.price !== undefined) {
+                      <div class="muted">
+                        {{ subscription.price }} {{ subscription.currency }}
+                        @if (subscription.billing_period) {
+                          / {{ subscription.billing_period }}
+                        }
+                      </div>
+                    }
+                  </td>
+                  <td>
+                    <span
+                      class="badge"
+                      [ngClass]="subscription.effective_status || subscription.status"
+                    >
+                      {{ subscription.effective_status || subscription.status }}
+                    </span>
+                  </td>
+                  <td>{{ subscription.starts_at | date: 'mediumDate' }}</td>
+                  <td>
+                    {{ subscription.ends_at ? (subscription.ends_at | date: 'mediumDate') : '—' }}
+                  </td>
+                  <td>
+                    {{ subscription.renewal_at ? (subscription.renewal_at | date: 'mediumDate') : '—' }}
+                  </td>
+                  <td>
+                    <div class="row-actions">
+                      <button
+                        type="button"
+                        class="secondary-button"
+                        (click)="editSubscription(subscription)"
+                      >
+                        Change
+                      </button>
+                      <button
+                        type="button"
+                        class="secondary-button"
+                        [disabled]="busyId === subscription.id"
+                        (click)="generateInvoice(subscription)"
+                      >
+                        Generate invoice
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+
+  @if (tab === 'plans') {
+    <section class="card">
+      <div class="section-heading">
+        <div>
+          <h2>{{ editingPlanId ? 'Edit plan' : 'New plan' }}</h2>
+          <p>Plans churches can subscribe to on the platform.</p>
+        </div>
+      </div>
+
+      <form (ngSubmit)="savePlan()">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="planName">Plan name *</label>
+            <input id="planName" name="planName" [(ngModel)]="planForm.name" required />
+          </div>
+          <div class="form-group">
+            <label for="planPrice">Price *</label>
+            <input
+              id="planPrice"
+              type="number"
+              min="0"
+              step="0.01"
+              name="planPrice"
+              [(ngModel)]="planForm.price"
+              required
+            />
+          </div>
+          <div class="form-group">
+            <label for="planCurrency">Currency</label>
+            <input
+              id="planCurrency"
+              name="planCurrency"
+              [(ngModel)]="planForm.currency"
+              maxlength="10"
+            />
+          </div>
+          <div class="form-group">
+            <label for="planPeriod">Billing period</label>
+            <select id="planPeriod" name="billingPeriod" [(ngModel)]="planForm.billingPeriod">
+              <option value="monthly">Monthly</option>
+              <option value="quarterly">Quarterly</option>
+              <option value="yearly">Yearly</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="planTrial">Trial days</label>
+            <input
+              id="planTrial"
+              type="number"
+              min="0"
+              name="trialDays"
+              [(ngModel)]="planForm.trialDays"
+            />
+          </div>
+          <div class="form-group">
+            <label for="planDescription">Description</label>
+            <input
+              id="planDescription"
+              name="planDescription"
+              [(ngModel)]="planForm.description"
+              placeholder="Optional description"
+            />
+          </div>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" name="planActive" [(ngModel)]="planForm.isActive" />
+          Plan is active
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="primary-button" [disabled]="saving">
+            {{ saving ? 'Saving...' : editingPlanId ? 'Save Plan' : 'Create Plan' }}
+          </button>
+          @if (editingPlanId) {
+            <button type="button" class="secondary-button" (click)="cancelPlanEdit()">
+              Cancel editing
+            </button>
+          }
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="section-heading">
+        <div>
+          <h2>Plans</h2>
+          <p>All platform subscription plans.</p>
+        </div>
+      </div>
+      @if (plans.length === 0) {
+        <div class="empty-state">No plans yet. Create the first plan above.</div>
+      } @else {
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Price</th>
+                <th>Period</th>
+                <th>Trial</th>
+                <th>Active</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (plan of plans; track plan.id) {
+                <tr>
+                  <td>
+                    <strong>{{ plan.name }}</strong>
+                    @if (plan.description) {
+                      <div class="muted">{{ plan.description }}</div>
+                    }
+                  </td>
+                  <td>{{ plan.price }} {{ plan.currency }}</td>
+                  <td>{{ plan.billing_period }}</td>
+                  <td>{{ plan.trial_days }} days</td>
+                  <td>
+                    <span class="badge" [ngClass]="plan.is_active ? 'active' : 'archived'">
+                      {{ plan.is_active ? 'Active' : 'Inactive' }}
+                    </span>
+                  </td>
+                  <td>
+                    <button type="button" class="secondary-button" (click)="editPlan(plan)">
+                      Edit
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+
+  @if (tab === 'invoices') {
+    <section class="card">
+      <div class="section-heading">
+        <div>
+          <h2>New invoice</h2>
+          <p>Create a manual invoice for a church subscription.</p>
+        </div>
+      </div>
+
+      <form (ngSubmit)="createInvoice()">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="invoiceSubscription">Subscription *</label>
+            <select
+              id="invoiceSubscription"
+              name="invoiceSubscription"
+              [(ngModel)]="invoiceForm.subscriptionId"
+              required
+            >
+              <option value="">Select a subscription</option>
+              @for (subscription of subscriptions; track subscription.id) {
+                <option [value]="subscription.id">
+                  {{ subscriptionLabel(subscription) }}
+                </option>
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="invoiceNumber">Invoice number (optional)</label>
+            <input
+              id="invoiceNumber"
+              name="invoiceNumber"
+              [(ngModel)]="invoiceForm.invoiceNumber"
+              placeholder="Generated automatically if empty"
+            />
+          </div>
+          <div class="form-group">
+            <label for="invoiceAmount">Amount (optional)</label>
+            <input
+              id="invoiceAmount"
+              type="number"
+              min="0"
+              step="0.01"
+              name="invoiceAmount"
+              [(ngModel)]="invoiceForm.amount"
+              placeholder="Plan price if empty"
+            />
+          </div>
+          <div class="form-group">
+            <label for="invoiceCurrency">Currency</label>
+            <input
+              id="invoiceCurrency"
+              name="invoiceCurrency"
+              [(ngModel)]="invoiceForm.currency"
+              maxlength="10"
+            />
+          </div>
+          <div class="form-group">
+            <label for="invoiceDue">Due date</label>
+            <input
+              id="invoiceDue"
+              type="date"
+              name="invoiceDue"
+              [(ngModel)]="invoiceForm.dueAt"
+            />
+          </div>
+          <div class="form-group">
+            <label for="invoiceNotes">Notes</label>
+            <input
+              id="invoiceNotes"
+              name="invoiceNotes"
+              [(ngModel)]="invoiceForm.notes"
+              placeholder="Optional notes"
+            />
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="primary-button" [disabled]="saving">
+            {{ saving ? 'Creating...' : 'Create Invoice' }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="section-heading">
+        <div>
+          <h2>Invoices</h2>
+          <p>Manual platform invoices for church subscriptions.</p>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <input
+            type="search"
+            placeholder="Search invoice number or church..."
+            [(ngModel)]="invoiceSearch"
+            (keyup.enter)="loadInvoices()"
+            aria-label="Search invoices"
+          />
+          <button class="secondary-button" (click)="loadInvoices()">Search</button>
+        </div>
+        <select
+          [(ngModel)]="invoiceStatus"
+          (ngModelChange)="loadInvoices()"
+          aria-label="Filter by invoice status"
+        >
+          <option value="">All statuses</option>
+          <option value="unpaid">Unpaid</option>
+          <option value="paid">Paid</option>
+          <option value="void">Void</option>
+        </select>
+        <select
+          [(ngModel)]="invoiceChurchId"
+          (ngModelChange)="loadInvoices()"
+          aria-label="Filter by church"
+        >
+          <option value="">All churches</option>
+          @for (church of churches; track church.id) {
+            <option [value]="church.id">{{ church.church_name }}</option>
+          }
+        </select>
+      </div>
+
+      @if (invoices.length === 0) {
+        <div class="empty-state">No invoices found.</div>
+      } @else {
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Invoice</th>
+                <th>Church</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Issued</th>
+                <th>Due</th>
+                <th>Paid</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (invoice of invoices; track invoice.id) {
+                <tr>
+                  <td>
+                    <strong>{{ invoice.invoice_number }}</strong>
+                    @if (invoice.plan_name) {
+                      <div class="muted">{{ invoice.plan_name }}</div>
+                    }
+                  </td>
+                  <td>{{ invoice.church_name || '—' }}</td>
+                  <td>{{ invoice.amount }} {{ invoice.currency }}</td>
+                  <td>
+                    <span
+                      class="badge"
+                      [ngClass]="invoice.effective_status || invoice.status"
+                    >
+                      {{ invoice.effective_status || invoice.status }}
+                    </span>
+                  </td>
+                  <td>{{ invoice.issued_at | date: 'mediumDate' }}</td>
+                  <td>{{ invoice.due_at ? (invoice.due_at | date: 'mediumDate') : '—' }}</td>
+                  <td>{{ invoice.paid_at ? (invoice.paid_at | date: 'mediumDate') : '—' }}</td>
+                  <td>
+                    <div class="row-actions">
+                      @if (invoice.status !== 'paid') {
+                        <button
+                          type="button"
+                          class="secondary-button"
+                          [disabled]="busyId === invoice.id"
+                          (click)="setInvoiceStatus(invoice, 'paid')"
+                        >
+                          Mark paid
+                        </button>
+                      }
+                      @if (invoice.status === 'paid') {
+                        <button
+                          type="button"
+                          class="secondary-button"
+                          [disabled]="busyId === invoice.id"
+                          (click)="setInvoiceStatus(invoice, 'unpaid')"
+                        >
+                          Mark unpaid
+                        </button>
+                      }
+                      @if (invoice.status !== 'void') {
+                        <button
+                          type="button"
+                          class="danger-button"
+                          [disabled]="busyId === invoice.id"
+                          (click)="setInvoiceStatus(invoice, 'void')"
+                        >
+                          Void
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</main>

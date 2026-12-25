@@ -3,7 +3,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
-import invitationPublicRoutes from "./modules/platform/invitation.public.routes.js";
+import invitationPublicRoutes from "./modules/platform/invitations/invitation.public.routes.js";
 import authRoutes from "./modules/auth/auth.routes.js";
 import platformRoutes from "./modules/platform/platform.routes.js";
 import churchRoutes from "./modules/church/church.routes.js";

@@ -79,6 +79,7 @@ import {
   updateMemberPassword
 } from "./member.controller.js";
 import { getDashboard } from "./church.controller.js";
+import { getChurchPlatformAnnouncements } from "../platform/announcements/announcements.controller.js";
 import {
   getStaff,
   assignStaffRole,
@@ -117,6 +118,15 @@ const publicRegistrationLimiter = rateLimit({
 
 // Public endpoint: list active churches for the mobile app.
 router.get("/public/active", getActiveChurches);
+
+// Platform announcements for this church (active window, targeted to all
+// churches or to this church). Separate from church notifications.
+router.get(
+  "/:churchId/platform-announcements",
+  authenticate,
+  requireChurchPermission("church.dashboard.view"),
+  getChurchPlatformAnnouncements
+);
 
 // --------------------------------------------------
 // MEMBER ONLINE CONTRIBUTIONS

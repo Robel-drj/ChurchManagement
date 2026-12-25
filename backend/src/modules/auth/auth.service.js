@@ -1,8 +1,10 @@
 
 import bcrypt from "bcrypt";
 import crypto from "crypto";
+import net from "node:net";
 import jwt from "jsonwebtoken";
 import { pool } from "../../config/database.js";
+import { writeAudit } from "../../utils/audit.js";
 
   import {
     getPhoneLookupKey,
@@ -135,9 +137,83 @@ async function getUserAccessContext(client, userId) {
   };
 }
 
-async function createSession(client, userId) {
+// Session metadata: ip_address (INET) / user_agent columns already exist
+// (migration 001) but were never populated.
+function normalizeIpAddress(value) {
+  if (typeof value !== "string") return null;
+  let ip = value.trim();
+  if (ip.startsWith("::ffff:")) ip = ip.slice("::ffff:".length);
+  // Accept plain IPv4 / IPv6 forms only; anything else is stored as NULL
+  // rather than failing login on an INET cast.
+  return net.isIP(ip) ? ip : null;
+}
+
+function normalizeUserAgent(value) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim().slice(0, 500);
+  return trimmed || null;
+}
+
+function sessionContext(context = {}) {
+  return {
+    ipAddress: normalizeIpAddress(context.ipAddress),
+    userAgent: normalizeUserAgent(context.userAgent),
+  };
+}
+
+async function userIsPlatformAdmin(queryable, userId) {
+  const result = await queryable.query(
+    `SELECT 1
+     FROM user_platform_roles upr
+     JOIN platform_roles pr ON pr.id = upr.role_id
+     WHERE upr.user_id = $1
+       AND pr.role_name = 'super_admin'
+     LIMIT 1`,
+    [userId]
+  );
+  return result.rowCount > 0;
+}
+
+// Platform login audit: ONLY for accounts holding the super_admin platform
+// role. Never records the password or the login identifier; unknown or
+// church-only accounts are never recorded. Best-effort: an audit failure
+// must not change the login outcome.
+async function auditPlatformLogin(queryable, userId, action, context) {
+  try {
+    await writeAudit(queryable, {
+      userId,
+      action,
+      entityType: "user",
+      entityId: userId,
+      details: {
+        outcome: action.endsWith("_success") ? "success" : "failure",
+      },
+      ipAddress: sessionContext(context).ipAddress,
+    });
+  } catch {
+    // Intentionally ignored.
+  }
+}
+
+async function auditPlatformLoginFailure(userId, context) {
+  try {
+    if (await userIsPlatformAdmin(pool, userId)) {
+      await auditPlatformLogin(
+        pool,
+        userId,
+        "auth.platform_login_failed",
+        context
+      );
+    }
+  } catch {
+    // Intentionally ignored: audit must not change the login outcome.
+  }
+}
+
+async function createSession(client, userId, context = {}) {
   const refreshToken = createRefreshToken();
   const tokenHash = hashToken(refreshToken);
+  const { ipAddress, userAgent } = sessionContext(context);
 
   const expiresAt = new Date(
     Date.now() + REFRESH_DAYS * 24 * 60 * 60 * 1000
@@ -145,15 +221,15 @@ async function createSession(client, userId) {
 
   await client.query(
     `INSERT INTO auth_sessions
-      (user_id, refresh_token_hash, expires_at)
-     VALUES ($1, $2, $3)`,
-    [userId, tokenHash, expiresAt]
+      (user_id, refresh_token_hash, expires_at, ip_address, user_agent)
+     VALUES ($1, $2, $3, $4, $5)`,
+    [userId, tokenHash, expiresAt, ipAddress, userAgent]
   );
 
   return refreshToken;
 }
 
-export async function register(data) {
+export async function register(data, context = {}) {
   const client = await pool.connect();
 
   try {
@@ -205,7 +281,7 @@ export async function register(data) {
       throw new Error("Your account is not active.");
     }
 
-    const refreshToken = await createSession(client, user.id);
+    const refreshToken = await createSession(client, user.id, context);
     const accessToken = createAccessToken(user);
     const accessContext = await getUserAccessContext(client, user.id);
 
@@ -232,7 +308,7 @@ export async function register(data) {
   }
 }
 
-export async function login(identifier, password) {
+export async function login(identifier, password, context = {}) {
   const phoneLookupKey = identifier.includes("@")
     ? null
     : getPhoneLookupKey(identifier);
@@ -275,6 +351,7 @@ export async function login(identifier, password) {
   );
 
   if (!passwordMatches) {
+    await auditPlatformLoginFailure(user.id, context);
     const error = new Error(
       "Invalid phone, email, member number, or password."
     );
@@ -283,6 +360,7 @@ export async function login(identifier, password) {
   }
 
   if (user.account_status !== "active") {
+    await auditPlatformLoginFailure(user.id, context);
     const error = new Error("Your account is disabled.");
     error.statusCode = 403;
     throw error;
@@ -293,11 +371,23 @@ export async function login(identifier, password) {
   try {
     await client.query("BEGIN");
 
-    const refreshToken = await createSession(client, user.id);
+    const refreshToken = await createSession(client, user.id, context);
     const accessToken = createAccessToken(user);
     const accessContext = await getUserAccessContext(client, user.id);
 
+    const isPlatformAdmin =
+      accessContext.platformRoles.includes("super_admin");
+
     await client.query("COMMIT");
+
+    if (isPlatformAdmin) {
+      await auditPlatformLogin(
+        pool,
+        user.id,
+        "auth.platform_login_success",
+        context
+      );
+    }
 
     return {
       user: {
@@ -315,7 +405,7 @@ export async function login(identifier, password) {
   }
 }
 
-export async function refresh(refreshToken) {
+export async function refresh(refreshToken, context = {}) {
   if (!refreshToken || typeof refreshToken !== "string") {
     throw new Error("Refresh token is required.");
   }
@@ -327,7 +417,9 @@ export async function refresh(refreshToken) {
     await client.query("BEGIN");
 
     const result = await client.query(
-      `SELECT s.id AS session_id, s.user_id, u.id,
+      `SELECT s.id AS session_id, s.user_id,
+              s.ip_address::text AS session_ip_address,
+              s.user_agent AS session_user_agent, u.id,
               u.full_name, u.phone, u.email,
               u.account_status, u.created_at
        FROM auth_sessions s
@@ -352,9 +444,16 @@ export async function refresh(refreshToken) {
       [user.session_id]
     );
 
+    const nextContext = {
+      ipAddress:
+        sessionContext(context).ipAddress || user.session_ip_address,
+      userAgent:
+        sessionContext(context).userAgent || user.session_user_agent,
+    };
     const newRefreshToken = await createSession(
       client,
-      user.user_id
+      user.user_id,
+      nextContext
     );
 
     const accessToken = createAccessToken(user);

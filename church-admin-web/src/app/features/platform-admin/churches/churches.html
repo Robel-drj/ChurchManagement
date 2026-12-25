@@ -1,0 +1,159 @@
+<header class="topbar">
+  <div>
+    <h1>Churches</h1>
+    <p>All churches registered on the platform.</p>
+  </div>
+  <button class="primary-button" (click)="registerChurch()">
+    + Register church
+  </button>
+</header>
+
+<section class="content">
+  @if (errorMessage) {
+    <div class="alert error-alert">{{ errorMessage }}</div>
+  }
+  @if (successMessage) {
+    <div class="alert success-alert">{{ successMessage }}</div>
+  }
+
+  <section class="card">
+    <div class="toolbar">
+      <div class="search-box">
+        <input
+          type="search"
+          placeholder="Search church name, code or email..."
+          [(ngModel)]="search"
+          (keyup.enter)="onSearch()"
+          aria-label="Search churches"
+        />
+        <button class="secondary-button" (click)="onSearch()">Search</button>
+      </div>
+
+      <select
+        [(ngModel)]="selectedStatus"
+        (ngModelChange)="onFilterChange()"
+        aria-label="Filter by status"
+      >
+        <option value="">All statuses</option>
+        <option value="pending">Pending</option>
+        <option value="active">Active</option>
+        <option value="suspended">Suspended</option>
+        <option value="archived">Archived</option>
+      </select>
+
+      <select
+        [(ngModel)]="selectedAttention"
+        (ngModelChange)="onFilterChange()"
+        aria-label="Filter by attention needed"
+      >
+        <option value="">All churches</option>
+        <option value="pending">Needs attention: pending</option>
+        <option value="no-accepted-admin">Needs attention: no accepted admin</option>
+        <option value="suspended">Needs attention: suspended</option>
+        <option value="archived">Needs attention: archived</option>
+        <option value="subscription-expiring">Subscription expiring</option>
+        <option value="subscription-overdue">Subscription overdue</option>
+      </select>
+
+      <button class="secondary-button" (click)="clearFilters()">Clear filters</button>
+      <button class="secondary-button" (click)="loadChurches()" [disabled]="loading">
+        Refresh
+      </button>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Church</th>
+            <th>Church code</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Status</th>
+            <th>Registered</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading) {
+            <tr><td colspan="7" class="empty-state">Loading churches...</td></tr>
+          } @else if (churches.length === 0) {
+            <tr>
+              <td colspan="7" class="empty-state">
+                No churches match these filters.
+              </td>
+            </tr>
+          } @else {
+            @for (church of churches; track church.id) {
+              <tr>
+                <td class="church-name">{{ church.church_name }}</td>
+                <td>{{ church.church_code }}</td>
+                <td>{{ church.email || '—' }}</td>
+                <td>{{ church.phone || '—' }}</td>
+                <td>
+                  <span class="status" [ngClass]="church.status">{{ church.status }}</span>
+                </td>
+                <td>{{ church.created_at | date: 'mediumDate' }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button class="view-button" (click)="viewChurch(church)">View</button>
+                    @if (church.status === 'archived') {
+                      <button
+                        class="secondary-button"
+                        [disabled]="busyId === church.id"
+                        (click)="restoreChurch(church)"
+                      >
+                        Restore
+                      </button>
+                    } @else {
+                      <button
+                        class="secondary-button"
+                        [disabled]="busyId === church.id"
+                        (click)="changeChurchStatus(church)"
+                      >
+                        {{ church.status === 'active' ? 'Suspend' : 'Activate' }}
+                      </button>
+                      <button
+                        class="secondary-button"
+                        [disabled]="busyId === church.id"
+                        (click)="archiveChurch(church)"
+                      >
+                        Archive
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination">
+      <span>Page {{ currentPage }} of {{ totalPages }} · {{ total }} churches</span>
+      <div class="pagination-actions">
+        <button
+          class="secondary-button"
+          (click)="previousPage()"
+          [disabled]="currentPage <= 1 || loading"
+        >
+          Previous
+        </button>
+        <button
+          class="secondary-button"
+          (click)="nextPage()"
+          [disabled]="!hasNextPage || loading"
+        >
+          Next
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <div class="bottom-actions">
+    <button type="button" class="secondary-button" (click)="goBack()">
+      Back to Overview
+    </button>
+  </div>
+</section>

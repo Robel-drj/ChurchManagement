@@ -1,54 +1,29 @@
-
 import { Router } from "express";
-import {
-  createInvitation,
-  getInvitations,
-  regenerateInvitation,
-  revokeInvitation,
-} from "./invitation.controller.js";
-
 import { authenticate } from "../../middleware/authenticate.js";
 import { requireSuperAdmin } from "../../middleware/requireSuperAdmin.js";
-
-import {
-  registerChurch,
-  getChurches,
-  getChurch,
-  editChurch,
-  changeChurchStatus,
-   getDashboardSummary,
-     getAuditLogs,
-} from "./platform.controller.js";
+import overviewRoutes from "./overview/overview.routes.js";
+import churchesRoutes from "./churches/churches.routes.js";
+import invitationsRoutes from "./invitations/invitations.routes.js";
+import announcementsRoutes from "./announcements/announcements.routes.js";
+import subscriptionsRoutes from "./subscriptions/subscriptions.routes.js";
+import reportsRoutes from "./reports/reports.routes.js";
+import auditLogsRoutes from "./audit-logs/audit-logs.routes.js";
+import securityRoutes from "./security/security.routes.js";
+import systemStatusRoutes from "./system-status/system-status.routes.js";
 
 const router = Router();
 
 // Every platform route requires Platform Administrator access.
+// Feature routers keep the exact public paths mounted under /api/platform.
 router.use(authenticate, requireSuperAdmin);
-router.get("/audit-logs", getAuditLogs);
-router.post("/churches", registerChurch);
-router.get("/churches", getChurches);
-router.get("/churches/:churchId", getChurch);
-router.patch("/churches/:churchId", editChurch);
-router.patch("/churches/:churchId/status", changeChurchStatus);
-// Church Admin invitations — Platform Administrator only
-router.post(
-  "/churches/:churchId/invitations",
-  createInvitation
-);
+router.use(overviewRoutes);
+router.use(churchesRoutes);
+router.use(invitationsRoutes);
+router.use(announcementsRoutes);
+router.use(subscriptionsRoutes);
+router.use(reportsRoutes);
+router.use(auditLogsRoutes);
+router.use(securityRoutes);
+router.use(systemStatusRoutes);
 
-router.get(
-  "/churches/:churchId/invitations",
-  getInvitations
-);
-
-router.post(
-  "/churches/:churchId/invitations/:invitationId/regenerate",
-  regenerateInvitation
-);
-
-router.post(
-  "/churches/:churchId/invitations/:invitationId/revoke",
-  revokeInvitation
-);
-router.get("/dashboard-summary", getDashboardSummary);
 export default router;

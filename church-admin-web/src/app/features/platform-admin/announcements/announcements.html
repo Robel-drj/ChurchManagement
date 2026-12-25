@@ -1,0 +1,229 @@
+<header class="topbar">
+  <div>
+    <h1>Announcements</h1>
+    <p>Messages shown to church administrators in their workspace.</p>
+  </div>
+  <button class="secondary-button" (click)="loadAnnouncements()" [disabled]="loading">
+    Refresh
+  </button>
+</header>
+
+<main class="content">
+  @if (errorMessage) {
+    <div class="alert error-alert">{{ errorMessage }}</div>
+  }
+  @if (successMessage) {
+    <div class="alert success-alert">{{ successMessage }}</div>
+  }
+
+  <section class="card">
+    <div class="section-heading">
+      <div>
+        <h2>New announcement</h2>
+        <p>Send to all churches, or only to selected churches.</p>
+      </div>
+    </div>
+
+    <form (ngSubmit)="createAnnouncement()">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="announcementTitle">Title *</label>
+          <input
+            id="announcementTitle"
+            name="title"
+            [(ngModel)]="form.title"
+            maxlength="200"
+            required
+            placeholder="Announcement title"
+          />
+        </div>
+        <div class="form-group">
+          <label for="announcementPriority">Priority</label>
+          <select id="announcementPriority" name="priority" [(ngModel)]="form.priority">
+            <option value="low">Low</option>
+            <option value="normal">Normal</option>
+            <option value="high">High</option>
+            <option value="urgent">Urgent</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="announcementTarget">Send to</label>
+          <select id="announcementTarget" name="targetType" [(ngModel)]="form.targetType">
+            <option value="all">All churches</option>
+            <option value="selected">Selected churches</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="announcementStarts">Starts (optional)</label>
+          <input
+            id="announcementStarts"
+            type="datetime-local"
+            name="startsAt"
+            [(ngModel)]="form.startsAt"
+          />
+        </div>
+        <div class="form-group">
+          <label for="announcementEnds">Ends (optional)</label>
+          <input
+            id="announcementEnds"
+            type="datetime-local"
+            name="endsAt"
+            [(ngModel)]="form.endsAt"
+          />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="announcementBody">Message *</label>
+        <textarea
+          id="announcementBody"
+          name="body"
+          [(ngModel)]="form.body"
+          rows="4"
+          maxlength="5000"
+          required
+          placeholder="Write the announcement message..."
+        ></textarea>
+      </div>
+
+      @if (form.targetType === 'selected') {
+        <div class="form-group">
+          <span class="field-label">Selected churches *</span>
+          @if (loadingChurches) {
+            <div class="empty-state">Loading churches...</div>
+          } @else if (churches.length === 0) {
+            <div class="empty-state">No churches available to select.</div>
+          } @else {
+            <div class="checkbox-list">
+              @for (church of churches; track church.id) {
+                <label class="checkbox-row">
+                  <input
+                    type="checkbox"
+                    [checked]="isChurchSelected(church.id)"
+                    (change)="toggleChurch(church.id, $any($event.target).checked)"
+                  />
+                  {{ church.church_name }} ({{ church.church_code }})
+                </label>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <div class="form-actions">
+        <button type="submit" class="primary-button" [disabled]="saving">
+          {{ saving ? 'Creating...' : 'Create Announcement' }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="section-heading">
+      <div>
+        <h2>All announcements</h2>
+        <p>Active, scheduled, ended and archived announcements.</p>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <input
+          type="search"
+          placeholder="Search announcements..."
+          [(ngModel)]="search"
+          (keyup.enter)="onFilterChange()"
+          aria-label="Search announcements"
+        />
+        <button class="secondary-button" (click)="onFilterChange()">Search</button>
+      </div>
+      <select
+        [(ngModel)]="selectedStatus"
+        (ngModelChange)="onFilterChange()"
+        aria-label="Filter by status"
+      >
+        <option value="">All statuses</option>
+        <option value="active">Active</option>
+        <option value="scheduled">Scheduled</option>
+        <option value="ended">Ended</option>
+        <option value="archived">Archived</option>
+      </select>
+      <select
+        [(ngModel)]="selectedPriority"
+        (ngModelChange)="onFilterChange()"
+        aria-label="Filter by priority"
+      >
+        <option value="">All priorities</option>
+        <option value="low">Low</option>
+        <option value="normal">Normal</option>
+        <option value="high">High</option>
+        <option value="urgent">Urgent</option>
+      </select>
+    </div>
+
+    @if (loading) {
+      <div class="empty-state">Loading announcements...</div>
+    } @else if (announcements.length === 0) {
+      <div class="empty-state">No announcements found.</div>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Priority</th>
+              <th>Sent to</th>
+              <th>Status</th>
+              <th>Starts</th>
+              <th>Ends</th>
+              <th>Created</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (announcement of announcements; track announcement.id) {
+              <tr>
+                <td>
+                  <strong>{{ announcement.title }}</strong>
+                  <div class="muted">{{ announcement.body }}</div>
+                </td>
+                <td>
+                  <span class="badge" [ngClass]="announcement.priority">
+                    {{ announcement.priority }}
+                  </span>
+                </td>
+                <td>{{ targetLabel(announcement) }}</td>
+                <td>
+                  <span class="badge" [ngClass]="displayStatus(announcement)">
+                    {{ displayStatus(announcement) }}
+                  </span>
+                </td>
+                <td>
+                  {{ announcement.starts_at ? (announcement.starts_at | date: 'medium') : 'Immediately' }}
+                </td>
+                <td>
+                  {{ announcement.ends_at ? (announcement.ends_at | date: 'medium') : 'No end' }}
+                </td>
+                <td>{{ announcement.created_at | date: 'mediumDate' }}</td>
+                <td>
+                  @if (announcement.status !== 'archived') {
+                    <button
+                      type="button"
+                      class="secondary-button"
+                      [disabled]="archivingId === announcement.id"
+                      (click)="archiveAnnouncement(announcement)"
+                    >
+                      {{ archivingId === announcement.id ? 'Archiving...' : 'Archive' }}
+                    </button>
+                  } @else {
+                    <span class="muted">—</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</main>

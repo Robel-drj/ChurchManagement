@@ -22,6 +22,7 @@
   flex-direction: column;
   width: 250px;
   padding: 24px 16px;
+  overflow-y: auto;
   background: #224272;
   color: #fff;
 }
@@ -175,14 +176,35 @@
     padding-bottom: 12px;
   }
 
-  .sidebar-label,
-  .sidebar-bottom {
-    display: none;
-  }
-
   .navigation {
     display: flex;
     overflow-x: auto;
+    align-items: center;
+    padding-bottom: 6px;
+  }
+
+  .sidebar-label {
+    flex-shrink: 0;
+    padding: 10px 4px;
+  }
+
+  .sidebar-bottom {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  .admin-profile {
+    border-top: 0;
+    padding: 6px 0;
+  }
+
+  .logout-button {
+    width: auto;
+    margin-left: auto;
+    padding: 8px 14px;
+    flex-shrink: 0;
   }
 
   .nav-link {

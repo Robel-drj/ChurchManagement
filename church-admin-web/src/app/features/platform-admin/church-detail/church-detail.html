@@ -1,0 +1,371 @@
+<header class="topbar">
+  <div>
+    <a routerLink="/platform-admin/churches" class="back-link">← Back to Churches</a>
+    <h1>Church Details</h1>
+    <p>View and manage church registration information.</p>
+  </div>
+  @if (church) {
+    <span class="status-badge" [ngClass]="statusClass">{{ church.status }}</span>
+  }
+</header>
+
+<main class="content">
+  @if (loading && !church) {
+    <div class="loading-state">Loading church information...</div>
+  }
+  @if (errorMessage) {
+    <div class="alert error-alert">{{ errorMessage }}</div>
+  }
+  @if (successMessage) {
+    <div class="alert success-alert">{{ successMessage }}</div>
+  }
+
+  @if (church) {
+    @if (isArchived) {
+      <div class="alert warning-alert">
+        This church is archived. Editing, status changes and new invitations are
+        disabled until it is restored.
+        @if (church.archive_reason) {
+          <br />Reason: {{ church.archive_reason }}
+        }
+        @if (church.archived_at) {
+          <br />Archived on {{ church.archived_at | date: 'medium' }}
+          @if (church.previous_status) {
+            · previous status: {{ church.previous_status }}
+          }
+        }
+      </div>
+    }
+
+    <section class="details-card">
+      <div class="section-heading">
+        <div>
+          <h2>{{ church.church_name }}</h2>
+          <p>Church code: {{ church.church_code }}</p>
+        </div>
+      </div>
+      <div class="metadata">
+        <div>
+          <span>Registration date</span>
+          <strong>{{ church.created_at | date: 'mediumDate' }}</strong>
+        </div>
+        <div>
+          <span>Current status</span>
+          <strong>{{ church.status | titlecase }}</strong>
+        </div>
+        <div>
+          <span>Email</span>
+          <strong>{{ church.email || '—' }}</strong>
+        </div>
+        <div>
+          <span>Phone</span>
+          <strong>{{ church.phone || '—' }}</strong>
+        </div>
+        <div>
+          <span>Address</span>
+          <strong>{{ church.address || '—' }}</strong>
+        </div>
+        <div>
+          <span>Last updated</span>
+          <strong>{{ church.updated_at | date: 'mediumDate' }}</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="details-card">
+      <div class="section-heading">
+        <div>
+          <h2>Church admin invitation</h2>
+          <p>Latest invitation status for this church.</p>
+        </div>
+        @if (!isArchived) {
+          <a
+            class="secondary-button"
+            routerLink="/platform-admin/invitations"
+            [queryParams]="{ churchId: church.id }"
+          >
+            Manage invitations
+          </a>
+        }
+      </div>
+
+      @if (latestInvitation) {
+        <div class="metadata">
+          @if (latestInvitation.invited_email) {
+            <div>
+              <span>Invited email</span>
+              <strong>{{ latestInvitation.invited_email }}</strong>
+            </div>
+          }
+          <div>
+            <span>Status</span>
+            <strong>
+              <span class="status-badge" [ngClass]="latestInvitation.status">
+                {{ latestInvitation.status }}
+              </span>
+              @if (invitationExpiringSoon) {
+                <span class="status-badge expiring-soon">Expiring soon</span>
+              }
+            </strong>
+          </div>
+          <div>
+            <span>Expires</span>
+            <strong>{{ latestInvitation.expires_at | date: 'medium' }}</strong>
+          </div>
+          <div>
+            <span>Created</span>
+            <strong>{{ latestInvitation.created_at | date: 'mediumDate' }}</strong>
+          </div>
+          @if (latestInvitation.accepted_at) {
+            <div>
+              <span>Accepted</span>
+              <strong>{{ latestInvitation.accepted_at | date: 'medium' }}</strong>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="empty-state">No invitation has been created for this church yet.</div>
+      }
+
+      @if (invitationSummary && invitationSummary.total !== undefined) {
+        <p class="help-text">
+          Invitations: {{ invitationSummary.total }} total ·
+          {{ invitationSummary.pending ?? 0 }} pending ·
+          {{ invitationSummary.accepted ?? 0 }} accepted ·
+          {{ invitationSummary.expired ?? 0 }} expired ·
+          {{ invitationSummary.revoked ?? 0 }} revoked
+          @if (invitationSummary.hasAcceptedAdmin === false) {
+            · <strong>No accepted admin yet</strong>
+          }
+        </p>
+      } @else if (invitationSummary?.hasAcceptedAdmin === false) {
+        <p class="help-text"><strong>No accepted admin yet.</strong></p>
+      } @else if (invitationSummary?.hasAcceptedAdmin === true) {
+        <p class="help-text">An admin invitation has been accepted.</p>
+      }
+    </section>
+
+    <section class="details-card">
+      <div class="section-heading">
+        <div>
+          <h2>Subscription</h2>
+          <p>Platform subscription for this church.</p>
+        </div>
+        <a
+          class="secondary-button"
+          routerLink="/platform-admin/subscriptions"
+          [queryParams]="{ churchId: church.id }"
+        >
+          Manage subscription
+        </a>
+      </div>
+
+      @if (subscription) {
+        <div class="metadata">
+          <div>
+            <span>Plan</span>
+            <strong>{{ subscription.plan_name || '—' }}</strong>
+          </div>
+          <div>
+            <span>Status</span>
+            <strong>
+              <span
+                class="status-badge"
+                [ngClass]="subscription.effective_status || subscription.status"
+              >
+                {{ subscription.effective_status || subscription.status }}
+              </span>
+            </strong>
+          </div>
+          <div>
+            <span>Starts</span>
+            <strong>{{ subscription.starts_at | date: 'mediumDate' }}</strong>
+          </div>
+          <div>
+            <span>Ends</span>
+            <strong>
+              {{ subscription.ends_at ? (subscription.ends_at | date: 'mediumDate') : '—' }}
+            </strong>
+          </div>
+          <div>
+            <span>Renewal</span>
+            <strong>
+              {{ subscription.renewal_at ? (subscription.renewal_at | date: 'mediumDate') : '—' }}
+            </strong>
+          </div>
+          @if (subscription.trial_ends_at) {
+            <div>
+              <span>Trial ends</span>
+              <strong>{{ subscription.trial_ends_at | date: 'mediumDate' }}</strong>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="empty-state">No subscription assigned to this church yet.</div>
+      }
+    </section>
+
+    <section class="details-card">
+      <div class="section-heading">
+        <div>
+          <h2>Edit Church Information</h2>
+          <p>Update the church's registration details.</p>
+        </div>
+      </div>
+
+      <form #churchForm="ngForm" (ngSubmit)="saveChanges()">
+        <fieldset [disabled]="isArchived">
+          <div class="form-group">
+            <label for="churchName">Church Name *</label>
+            <input
+              id="churchName"
+              type="text"
+              name="churchName"
+              [(ngModel)]="form.churchName"
+              required
+              maxlength="150"
+            />
+          </div>
+          <div class="form-group">
+            <label for="address">Address</label>
+            <textarea
+              id="address"
+              name="address"
+              [(ngModel)]="form.address"
+              rows="3"
+            ></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="phone">Phone Number</label>
+              <input id="phone" type="tel" name="phone" [(ngModel)]="form.phone" />
+            </div>
+            <div class="form-group">
+              <label for="email">Email Address</label>
+              <input id="email" type="email" name="email" [(ngModel)]="form.email" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="logoUrl">Logo URL</label>
+            <input
+              id="logoUrl"
+              type="url"
+              name="logoUrl"
+              [(ngModel)]="form.logoUrl"
+              placeholder="https://example.com/logo.png"
+            />
+          </div>
+          <div class="form-actions">
+            <button
+              type="submit"
+              class="primary-button"
+              [disabled]="saving || churchForm.invalid || isArchived"
+            >
+              {{ saving ? 'Saving...' : 'Save Changes' }}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+
+    <section class="details-card">
+      <div class="section-heading">
+        <div>
+          <h2>Church Status Management</h2>
+          <p>Control whether this church can access the platform.</p>
+        </div>
+      </div>
+
+      @if (isArchived) {
+        <div class="form-actions">
+          <button
+            type="button"
+            class="primary-button"
+            [disabled]="changingStatus"
+            (click)="restoreChurch()"
+          >
+            {{ changingStatus ? 'Please wait...' : 'Restore Church' }}
+          </button>
+        </div>
+        <p class="help-text">
+          Restoring returns the church to its previous status
+          ({{ church.previous_status || 'pending' }}).
+        </p>
+      } @else {
+        <div class="form-actions">
+          @if (church.status !== 'active') {
+            <button
+              type="button"
+              class="primary-button"
+              [disabled]="changingStatus"
+              (click)="changeStatus('active')"
+            >
+              {{ changingStatus ? 'Please wait...' : 'Activate Church' }}
+            </button>
+          }
+          @if (church.status === 'active') {
+            <button
+              type="button"
+              class="danger-button"
+              [disabled]="changingStatus"
+              (click)="changeStatus('suspended')"
+            >
+              {{ changingStatus ? 'Please wait...' : 'Suspend Church' }}
+            </button>
+          }
+          <button
+            type="button"
+            class="secondary-button"
+            [disabled]="changingStatus"
+            (click)="openArchiveForm()"
+          >
+            Archive Church
+          </button>
+        </div>
+      }
+    </section>
+
+    <div class="bottom-actions">
+      <button type="button" class="secondary-button" (click)="goBack()">
+        Back to Churches
+      </button>
+    </div>
+  }
+</main>
+
+@if (showArchiveForm && church) {
+  <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Archive church">
+    <div class="modal">
+      <h2>Archive {{ church.church_name }}?</h2>
+      <p class="help-text">
+        The church will lose platform access until it is restored. Its previous
+        status is remembered for restore.
+      </p>
+      <form (ngSubmit)="confirmArchive()">
+        <div class="form-group">
+          <label for="archiveReason">Reason for archiving *</label>
+          <textarea
+            id="archiveReason"
+            name="archiveReason"
+            [(ngModel)]="archiveReason"
+            rows="3"
+            required
+            placeholder="Why is this church being archived?"
+          ></textarea>
+        </div>
+        <div class="form-actions">
+          <button
+            type="submit"
+            class="danger-button"
+            [disabled]="changingStatus || !archiveReason.trim()"
+          >
+            {{ changingStatus ? 'Archiving...' : 'Archive Church' }}
+          </button>
+          <button type="button" class="secondary-button" (click)="cancelArchive()">
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

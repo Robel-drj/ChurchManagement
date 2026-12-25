@@ -8,9 +8,9 @@
       </div>
     </div>
 
-    <div class="sidebar-label">PLATFORM</div>
-
     <nav class="navigation" aria-label="Platform administration">
+      <div class="sidebar-label">PLATFORM</div>
+
       <a
         class="nav-link"
         routerLink="/platform-admin/dashboard"
@@ -42,12 +42,64 @@
 
       <a
         class="nav-link"
-        routerLink="/platform-admin/audit-logs"
+        routerLink="/platform-admin/announcements"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        <span class="nav-icon">📣</span>
+        Announcements
+      </a>
+
+      <a
+        class="nav-link"
+        routerLink="/platform-admin/subscriptions"
         routerLinkActive="active"
         [routerLinkActiveOptions]="{ exact: true }"
       >
         <span class="nav-icon">▤</span>
+        Subscriptions
+      </a>
+
+      <div class="sidebar-label">SYSTEM</div>
+
+      <a
+        class="nav-link"
+        routerLink="/platform-admin/reports"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        <span class="nav-icon">▥</span>
+        Reports
+      </a>
+
+      <a
+        class="nav-link"
+        routerLink="/platform-admin/audit-logs"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        <span class="nav-icon">☷</span>
         Audit Logs
+      </a>
+
+      <a
+        class="nav-link"
+        routerLink="/platform-admin/security"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        <span class="nav-icon">🔒</span>
+        Security
+      </a>
+
+      <a
+        class="nav-link"
+        routerLink="/platform-admin/system-status"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        <span class="nav-icon">●</span>
+        System Status
       </a>
     </nav>
 

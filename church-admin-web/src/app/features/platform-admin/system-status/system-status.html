@@ -1,0 +1,82 @@
+<header class="topbar">
+  <div>
+    <h1>System Status</h1>
+    <p>Health of the platform API and its services.</p>
+  </div>
+  <button class="primary-button" (click)="loadStatus()" [disabled]="loading">
+    {{ loading ? 'Checking...' : 'Refresh' }}
+  </button>
+</header>
+
+<main class="content">
+  @if (errorMessage) {
+    <div class="alert error-alert">
+      {{ errorMessage }}
+      <button type="button" class="secondary-button" (click)="loadStatus()">
+        Try again
+      </button>
+    </div>
+  }
+
+  @if (status?.migrationRequired) {
+    <div class="alert warning-alert">
+      <strong>Database migration required.</strong>
+      Run the platform operations migration on the server database, then refresh
+      this page. Announcements, subscriptions and archiving stay unavailable
+      until the migration has run.
+    </div>
+  }
+
+  <section class="card">
+    <div class="section-heading">
+      <div>
+        <h2>Services</h2>
+        <p>
+          @if (checkedAt) {
+            Last checked {{ checkedAt | date: 'medium' }}
+          } @else {
+            Not checked yet.
+          }
+        </p>
+      </div>
+    </div>
+
+    @if (loading && rows.length === 0) {
+      <div class="empty-state">Checking system status...</div>
+    } @else if (rows.length === 0) {
+      <div class="empty-state">No status information available.</div>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Service</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows; track row.label) {
+              <tr>
+                <td><strong>{{ row.label }}</strong></td>
+                <td>
+                  <span
+                    class="badge"
+                    [ngClass]="
+                      row.ok === true
+                        ? 'active'
+                        : row.ok === false
+                          ? 'suspended'
+                          : 'pending'
+                    "
+                  >
+                    {{ row.value }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</main>

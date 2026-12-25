@@ -1,0 +1,237 @@
+<header class="topbar no-print">
+  <div>
+    <h1>Reports</h1>
+    <p>Download platform reports as CSV, or print a summary.</p>
+  </div>
+  <div class="row-actions">
+    <button class="secondary-button" (click)="loadSummary()" [disabled]="loadingSummary">
+      Refresh summary
+    </button>
+    <button class="primary-button" (click)="printSummary()">Print summary</button>
+  </div>
+</header>
+
+<main class="content">
+  @if (errorMessage) {
+    <div class="alert error-alert no-print">{{ errorMessage }}</div>
+  }
+  @if (successMessage) {
+    <div class="alert success-alert no-print">{{ successMessage }}</div>
+  }
+
+  <section class="card print-area">
+    <div class="section-heading">
+      <div>
+        <h2>Platform summary</h2>
+        <p>Generated {{ generatedAt | date: 'medium' }}</p>
+      </div>
+    </div>
+
+    @if (loadingSummary && !summary) {
+      <div class="empty-state">Loading summary...</div>
+    } @else if (!summary) {
+      <div class="empty-state">Summary is unavailable right now.</div>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <tbody>
+            <tr><td>Total churches</td><td><strong>{{ summary.totalChurches }}</strong></td></tr>
+            <tr><td>Active churches</td><td><strong>{{ summary.activeChurches }}</strong></td></tr>
+            <tr><td>Pending churches</td><td><strong>{{ summary.pendingChurches }}</strong></td></tr>
+            <tr><td>Suspended churches</td><td><strong>{{ summary.suspendedChurches }}</strong></td></tr>
+            <tr><td>Archived churches</td><td><strong>{{ summary.archivedChurches }}</strong></td></tr>
+            <tr><td>New churches this month</td><td><strong>{{ summary.newChurchesThisMonth }}</strong></td></tr>
+            <tr>
+              <td>Churches without an accepted admin</td>
+              <td><strong>{{ summary.churchesWithoutAcceptedAdmin }}</strong></td>
+            </tr>
+            <tr><td>Pending invitations</td><td><strong>{{ summary.pendingInvitations }}</strong></td></tr>
+            <tr>
+              <td>Invitations expiring soon</td>
+              <td><strong>{{ summary.expiringSoonInvitations }}</strong></td>
+            </tr>
+            <tr><td>Expired invitations</td><td><strong>{{ summary.expiredInvitations }}</strong></td></tr>
+            @if (attention) {
+              <tr>
+                <td>Subscriptions expiring</td>
+                <td><strong>{{ attention.counts.subscriptionExpiring }}</strong></td>
+              </tr>
+              <tr>
+                <td>Subscriptions overdue</td>
+                <td><strong>{{ attention.counts.subscriptionOverdue }}</strong></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (summary.registrationSeries.length > 0) {
+        <h3>Registrations by month</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr><th>Month</th><th>New churches</th></tr>
+            </thead>
+            <tbody>
+              @for (point of summary.registrationSeries; track point.month) {
+                <tr><td>{{ point.month }}</td><td>{{ point.count }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </section>
+
+  <section class="no-print">
+    <div class="section-heading">
+      <div>
+        <h2>CSV downloads</h2>
+        <p>
+          Each download is the complete filtered export, not only the rows shown
+          on screen.
+        </p>
+      </div>
+    </div>
+
+    <div class="report-grid">
+      <article class="card">
+        <h3>Churches</h3>
+        <p class="help-text">Registered churches with status and contact details.</p>
+        <div class="form-group">
+          <label for="reportChurchStatus">Status</label>
+          <select id="reportChurchStatus" [(ngModel)]="churchStatus">
+            <option value="">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="active">Active</option>
+            <option value="suspended">Suspended</option>
+            <option value="archived">Archived</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="reportChurchSearch">Search</label>
+          <input
+            id="reportChurchSearch"
+            type="search"
+            [(ngModel)]="churchSearch"
+            placeholder="Name, code or email"
+          />
+        </div>
+        <button
+          class="primary-button"
+          (click)="download('churches')"
+          [disabled]="downloading === 'churches'"
+        >
+          {{ downloading === 'churches' ? 'Downloading...' : 'Download churches CSV' }}
+        </button>
+      </article>
+
+      <article class="card">
+        <h3>Invitations</h3>
+        <p class="help-text">Church admin invitations and their status.</p>
+        <div class="form-group">
+          <label for="reportInvitationStatus">Status</label>
+          <select id="reportInvitationStatus" [(ngModel)]="invitationStatus">
+            <option value="">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="expiring-soon">Expiring soon</option>
+            <option value="accepted">Accepted</option>
+            <option value="expired">Expired</option>
+            <option value="revoked">Revoked</option>
+          </select>
+        </div>
+        <button
+          class="primary-button"
+          (click)="download('invitations')"
+          [disabled]="downloading === 'invitations'"
+        >
+          {{ downloading === 'invitations' ? 'Downloading...' : 'Download invitations CSV' }}
+        </button>
+      </article>
+
+      <article class="card">
+        <h3>Audit logs</h3>
+        <p class="help-text">Platform administration activity.</p>
+        <div class="form-group">
+          <label for="reportAuditAction">Action</label>
+          <select id="reportAuditAction" [(ngModel)]="auditAction">
+            <option value="">All actions</option>
+            <option value="church.created">Church created</option>
+            <option value="church.updated">Church updated</option>
+            <option value="church.activated">Church activated</option>
+            <option value="church.suspended">Church suspended</option>
+            <option value="church.archived">Church archived</option>
+            <option value="church.restored">Church restored</option>
+            <option value="invitation.created">Invitation created</option>
+            <option value="invitation.revoked">Invitation revoked</option>
+            <option value="announcement.created">Announcement created</option>
+            <option value="announcement.archived">Announcement archived</option>
+            <option value="subscription.created">Subscription created</option>
+            <option value="subscription.updated">Subscription updated</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="reportAuditFrom">From</label>
+            <input id="reportAuditFrom" type="date" [(ngModel)]="auditDateFrom" />
+          </div>
+          <div class="form-group">
+            <label for="reportAuditTo">To</label>
+            <input id="reportAuditTo" type="date" [(ngModel)]="auditDateTo" />
+          </div>
+        </div>
+        <button
+          class="primary-button"
+          (click)="download('audit-logs')"
+          [disabled]="downloading === 'audit-logs'"
+        >
+          {{ downloading === 'audit-logs' ? 'Downloading...' : 'Download audit logs CSV' }}
+        </button>
+      </article>
+
+      <article class="card">
+        <h3>Subscriptions</h3>
+        <p class="help-text">Church subscriptions and their plans.</p>
+        <div class="form-group">
+          <label for="reportSubscriptionStatus">Status</label>
+          <select id="reportSubscriptionStatus" [(ngModel)]="subscriptionStatus">
+            <option value="">All statuses</option>
+            <option value="trial">Trial</option>
+            <option value="active">Active</option>
+            <option value="past_due">Past due</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="expired">Expired</option>
+          </select>
+        </div>
+        <button
+          class="primary-button"
+          (click)="download('subscriptions')"
+          [disabled]="downloading === 'subscriptions'"
+        >
+          {{ downloading === 'subscriptions' ? 'Downloading...' : 'Download subscriptions CSV' }}
+        </button>
+      </article>
+
+      <article class="card">
+        <h3>Invoices</h3>
+        <p class="help-text">Manual platform invoices.</p>
+        <div class="form-group">
+          <label for="reportInvoiceStatus">Status</label>
+          <select id="reportInvoiceStatus" [(ngModel)]="invoiceStatus">
+            <option value="">All statuses</option>
+            <option value="unpaid">Unpaid</option>
+            <option value="paid">Paid</option>
+            <option value="void">Void</option>
+          </select>
+        </div>
+        <button
+          class="primary-button"
+          (click)="download('invoices')"
+          [disabled]="downloading === 'invoices'"
+        >
+          {{ downloading === 'invoices' ? 'Downloading...' : 'Download invoices CSV' }}
+        </button>
+      </article>
+    </div>
+  </section>
+</main>

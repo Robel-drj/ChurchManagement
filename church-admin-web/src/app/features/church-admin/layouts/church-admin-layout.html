@@ -107,6 +107,27 @@
     </header>
 
     <div class="page-content">
+      @for (announcement of announcements; track announcement.id) {
+        <div
+          class="announcement-banner"
+          [ngClass]="'priority-' + announcement.priority"
+          role="status"
+        >
+          <div class="announcement-copy">
+            <strong>{{ announcement.title }}</strong>
+            <p>{{ announcement.body }}</p>
+          </div>
+          <button
+            type="button"
+            class="announcement-dismiss"
+            (click)="dismissAnnouncement(announcement)"
+            aria-label="Dismiss announcement"
+          >
+            ×
+          </button>
+        </div>
+      }
+
       <router-outlet></router-outlet>
     </div>
 

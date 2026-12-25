@@ -1,8 +1,15 @@
 import * as authService from "./auth.service.js";
 
+function requestContext(req) {
+  return {
+    ipAddress: req.ip || null,
+    userAgent: req.get("user-agent") || null,
+  };
+}
+
 export async function register(req, res, next) {
   try {
-    const result = await authService.register(req.body);
+    const result = await authService.register(req.body, requestContext(req));
 
     res.status(201).json({
       success: true,
@@ -30,7 +37,7 @@ export async function login(req, res, next) {
   try {
     const { identifier, password } = req.body;
 
-    const result = await authService.login(identifier, password);
+    const result = await authService.login(identifier, password, requestContext(req));
 
     res.status(200).json({
       success: true,
@@ -44,7 +51,7 @@ export async function login(req, res, next) {
 
 export async function refresh(req, res, next) {
   try {
-    const result = await authService.refresh(req.body.refreshToken);
+    const result = await authService.refresh(req.body.refreshToken, requestContext(req));
 
     res.status(200).json({
       success: true,

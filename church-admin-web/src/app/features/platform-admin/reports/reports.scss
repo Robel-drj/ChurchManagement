@@ -1,0 +1,9 @@
+@media print {
+  ::ng-deep .sidebar {
+    display: none !important;
+  }
+
+  ::ng-deep .main-content {
+    margin-left: 0 !important;
+  }
+}

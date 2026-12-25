@@ -2,7 +2,6 @@ import { Routes } from '@angular/router';
 import { Login } from './features/auth/login/login';
 import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
-import { AuditLogs } from './features/platform-admin/audit-logs/audit-logs';
 import { PlatformAdminLayout } from './features/platform-admin/layout/platform-admin-layout';
 import { ChurchAdminLayout } from './features/church-admin/layouts/church-admin-layout';
 
@@ -56,36 +55,68 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         loadComponent: () =>
-          import('./features/platform-admin/dashboard/dashboard')
-            .then((m) => m.Dashboard),
+          import('./features/platform-admin/overview/overview')
+            .then((m) => m.Overview),
+      },
+      {
+        path: 'announcements',
+        loadComponent: () =>
+          import('./features/platform-admin/announcements/announcements')
+            .then((m) => m.Announcements),
+      },
+      {
+        path: 'subscriptions',
+        loadComponent: () =>
+          import('./features/platform-admin/subscriptions/subscriptions')
+            .then((m) => m.Subscriptions),
+      },
+      {
+        path: 'reports',
+        loadComponent: () =>
+          import('./features/platform-admin/reports/reports')
+            .then((m) => m.Reports),
       },
       {
         path: 'audit-logs',
-        component: AuditLogs,
+        loadComponent: () =>
+          import('./features/platform-admin/audit-logs/audit-logs')
+            .then((m) => m.AuditLogs),
+      },
+      {
+        path: 'security',
+        loadComponent: () =>
+          import('./features/platform-admin/security/security')
+            .then((m) => m.Security),
+      },
+      {
+        path: 'system-status',
+        loadComponent: () =>
+          import('./features/platform-admin/system-status/system-status')
+            .then((m) => m.SystemStatusPage),
       },
       {
         path: 'churches/new',
         loadComponent: () =>
-          import('./features/platform-admin/dashboard/church-form/ChurchForm')
-            .then((m) => m.ChurchForm),
+          import('./features/platform-admin/register-church/register-church')
+            .then((m) => m.RegisterChurch),
       },
       {
         path: 'churches',
         loadComponent: () =>
-          import('./features/platform-admin/dashboard/churches/churches')
+          import('./features/platform-admin/churches/churches')
             .then((m) => m.Churches),
       },
       {
         path: 'invitations',
         loadComponent: () =>
-          import('./features/platform-admin/dashboard/invitation/invitation')
+          import('./features/platform-admin/invitations/invitations')
             .then((m) => m.Invitations),
       },
       {
         path: 'churches/:churchId',
         loadComponent: () =>
-          import('./features/platform-admin/dashboard/church_detail/ChurchDetail')
-            .then((m) => m.ChurchDetails),
+          import('./features/platform-admin/church-detail/church-detail')
+            .then((m) => m.ChurchDetailPage),
       },
     ],
   },

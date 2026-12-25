@@ -1,0 +1,272 @@
+<header class="topbar">
+  <div>
+    <a routerLink="/platform-admin/dashboard" class="back-link">← Back to Overview</a>
+    <h1>Church Admin Invitations</h1>
+    <p>Invite and manage administrators for all registered churches.</p>
+  </div>
+</header>
+
+<main class="content">
+  @if (errorMessage) {
+    <div class="alert error-alert">{{ errorMessage }}</div>
+  }
+  @if (successMessage) {
+    <div class="alert success-alert">{{ successMessage }}</div>
+  }
+
+  <section class="card">
+    <div class="section-heading">
+      <div>
+        <h2>Invite Church Administrator</h2>
+        <p>Create an administrator invitation for a church.</p>
+      </div>
+    </div>
+
+    @if (loadingChurches) {
+      <div class="empty-state">Loading churches...</div>
+    } @else if (usableChurches.length === 0) {
+      <div class="empty-state">
+        No church is available for a new invitation. Archived churches cannot
+        receive invitations.
+      </div>
+    } @else {
+      <form (ngSubmit)="createInvitation()">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="createChurch">Church *</label>
+            <select id="createChurch" name="createChurch" [(ngModel)]="createChurchId" required>
+              <option value="">Select a church</option>
+              @for (church of usableChurches; track church.id) {
+                <option [value]="church.id">
+                  {{ church.church_name }} ({{ church.status }})
+                </option>
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="invitedEmail">Invited email * (required for email code)</label>
+            <input
+              id="invitedEmail"
+              type="email"
+              name="invitedEmail"
+              [(ngModel)]="invitedEmail"
+              placeholder="admin@example.com"
+              required
+            />
+          </div>
+          <div class="form-group">
+            <label for="invitedPhone">Phone number (optional)</label>
+            <input
+              id="invitedPhone"
+              type="tel"
+              name="invitedPhone"
+              [(ngModel)]="invitedPhone"
+              placeholder="Optional phone number"
+            />
+          </div>
+        </div>
+
+        <p class="help-text">
+          The invited email is required: acceptance is verified with a code sent
+          to that email. The Church Administrator must use an account separate
+          from the Platform Administrator account.
+        </p>
+
+        <div class="form-actions">
+          <button type="submit" class="primary-button" [disabled]="creating">
+            {{ creating ? 'Creating invitation...' : 'Create Invitation' }}
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (invitationToken) {
+      <div class="token-box">
+        <strong>Invitation ready{{ invitationChurchName ? ' for ' + invitationChurchName : '' }}</strong>
+        <p>
+          Open this link to test it, or copy and securely share it with the
+          invited administrator. For security, it will not be displayed again
+          after you leave this page.
+        </p>
+        <div class="token-value">
+          <a
+            class="invitation-url"
+            [href]="invitationLink"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{ invitationLink }}
+          </a>
+          <div class="token-actions">
+            <a
+              class="open-link-button"
+              [href]="invitationLink"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open Invitation
+            </a>
+            <button type="button" class="copy-button" (click)="copyInvitationLink()">
+              Copy Link
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  </section>
+
+  <section class="card">
+    <div class="section-heading">
+      <div>
+        <h2>All invitations</h2>
+        <p>Invitations across every church.</p>
+      </div>
+      <button
+        type="button"
+        class="refresh-button"
+        (click)="loadInvitations()"
+        [disabled]="loadingInvitations"
+      >
+        Refresh
+      </button>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <input
+          type="search"
+          placeholder="Search invited email or church..."
+          [(ngModel)]="search"
+          (keyup.enter)="onFilterChange()"
+          aria-label="Search invitations"
+        />
+        <button class="secondary-button" (click)="onFilterChange()">Search</button>
+      </div>
+
+      <select
+        [(ngModel)]="selectedStatus"
+        (ngModelChange)="onFilterChange()"
+        aria-label="Filter by invitation status"
+      >
+        <option value="">All statuses</option>
+        <option value="pending">Pending</option>
+        <option value="expiring-soon">Expiring soon</option>
+        <option value="accepted">Accepted</option>
+        <option value="expired">Expired</option>
+        <option value="revoked">Revoked</option>
+      </select>
+
+      <select
+        [(ngModel)]="filterChurchId"
+        (ngModelChange)="onFilterChange()"
+        aria-label="Filter by church"
+      >
+        <option value="">All churches</option>
+        @for (church of churches; track church.id) {
+          <option [value]="church.id">{{ church.church_name }}</option>
+        }
+      </select>
+
+      <button class="secondary-button" (click)="clearFilters()">Clear filters</button>
+    </div>
+
+    @if (loadingInvitations) {
+      <div class="empty-state">Loading invitations...</div>
+    } @else if (invitations.length === 0) {
+      <div class="empty-state">No invitations match these filters.</div>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Church</th>
+              <th>Invited email</th>
+              <th>Phone</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Created</th>
+              <th>Expires</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (invitation of invitations; track invitation.id) {
+              <tr>
+                <td class="church-name">
+                  <a [routerLink]="['/platform-admin/churches', invitation.church_id]">
+                    {{ invitation.church_name || '—' }}
+                  </a>
+                </td>
+                <td>{{ invitation.invited_email || '—' }}</td>
+                <td>{{ invitation.invited_phone || '—' }}</td>
+                <td>{{ invitation.role_name || 'Church Admin' }}</td>
+                <td>
+                  <span class="status-badge" [ngClass]="invitation.status">
+                    {{ invitation.status }}
+                  </span>
+                  @if (isExpiringSoon(invitation)) {
+                    <span class="status-badge expiring-soon">Expiring soon</span>
+                  }
+                </td>
+                <td>{{ invitation.created_at | date: 'mediumDate' }}</td>
+                <td>{{ invitation.expires_at | date: 'mediumDate' }}</td>
+                <td>
+                  @if (invitation.status === 'pending' || invitation.status === 'expired') {
+                    <div class="row-actions">
+                      <button
+                        type="button"
+                        class="secondary-button"
+                        [disabled]="
+                          regeneratingId === invitation.id ||
+                          revokingId === invitation.id
+                        "
+                        (click)="regenerateInvitation(invitation)"
+                      >
+                        {{ regeneratingId === invitation.id ? 'Generating...' : 'New Link' }}
+                      </button>
+                      @if (invitation.status === 'pending') {
+                        <button
+                          type="button"
+                          class="danger-button"
+                          [disabled]="
+                            revokingId === invitation.id ||
+                            regeneratingId === invitation.id
+                          "
+                          (click)="revokeInvitation(invitation)"
+                        >
+                          {{ revokingId === invitation.id ? 'Revoking...' : 'Revoke' }}
+                        </button>
+                      }
+                    </div>
+                  } @else {
+                    <span class="muted">—</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <div class="pagination">
+      <span>Page {{ currentPage }} of {{ totalPages }} · {{ total }} invitations</span>
+      <div class="pagination-actions">
+        <button
+          class="secondary-button"
+          (click)="previousPage()"
+          [disabled]="offset === 0 || loadingInvitations"
+        >
+          Previous
+        </button>
+        <button
+          class="secondary-button"
+          (click)="nextPage()"
+          [disabled]="offset + limit >= total || loadingInvitations"
+        >
+          Next
+        </button>
+      </div>
+    </div>
+  </section>
+</main>

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import {
   Router,
   RouterLink,
@@ -8,6 +8,10 @@ import {
 } from '@angular/router';
 
 import { AuthService } from '../../../core/service/auth.service';
+import {
+  ChurchAnnouncement,
+  PlatformService,
+} from '../../../core/service/platform.service';
 
 @Component({
   selector: 'app-church-admin-layout',
@@ -21,7 +25,53 @@ import { AuthService } from '../../../core/service/auth.service';
   templateUrl: './church-admin-layout.html',
   styleUrl: './church-admin-layout.scss',
 })
-export class ChurchAdminLayout {
+export class ChurchAdminLayout implements OnInit {
+  private readonly platformService = inject(PlatformService);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  announcements: ChurchAnnouncement[] = [];
+
+  ngOnInit(): void {
+    this.loadAnnouncements();
+  }
+
+  private loadAnnouncements(): void {
+    const churchId = this.authService.getActiveMembership()?.churchId;
+    if (!churchId) return;
+    this.platformService.getChurchAnnouncements(churchId).subscribe({
+      next: (response) => {
+        this.announcements = (response.data ?? []).filter(
+          (announcement) => !this.isDismissed(announcement.id),
+        );
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        // Announcements are optional: fail silently.
+        this.announcements = [];
+      },
+    });
+  }
+
+  private isDismissed(announcementId: string): boolean {
+    try {
+      return sessionStorage.getItem(`dismissedAnnouncement:${announcementId}`) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  dismissAnnouncement(announcement: ChurchAnnouncement): void {
+    try {
+      sessionStorage.setItem(`dismissedAnnouncement:${announcement.id}`, '1');
+    } catch {
+      // Dismiss for this view even if storage is unavailable.
+    }
+    this.announcements = this.announcements.filter(
+      (item) => item.id !== announcement.id,
+    );
+    this.cdr.markForCheck();
+  }
+
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 

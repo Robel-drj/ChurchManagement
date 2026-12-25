@@ -1,0 +1,167 @@
+ChurchManagement platform-admin operations — folder-by-folder package
+====================================================================
+
+This ZIP supersedes platform-admin-operations-fix.zip. Do NOT place files
+from the old ZIP. Same 10 features, same API paths, same OTP flow, same UI;
+only the code organization changed for maintenance.
+
+Folder structure
+----------------
+Angular: church-admin-web/src/app/features/platform-admin/
+  layout/ overview/ churches/ church-detail/ register-church/
+  invitations/ announcements/ subscriptions/ reports/ audit-logs/
+  security/ system-status/ shared/
+  (each page folder holds its own .ts/.html/.scss together;
+   the old dashboard/ container folder is gone)
+
+Backend: backend/src/modules/platform/
+  platform.routes.js        (composition only: auth + feature routers)
+  overview/ churches/ invitations/ announcements/ subscriptions/
+  reports/ audit-logs/ security/ system-status/ shared/
+  (each feature folder holds its own routes/controller/service;
+   invitation OTP files live in invitations/)
+
+Privacy boundary
+----------------
+Platform admin does NOT see church members, staff, events, content,
+contributions/finance, church users, or counts of those. Invited email is
+shown only for invitation administration. Security shows only the current
+platform admin's own sessions/login events.
+
+Placement sequence
+------------------
+1. Extract platform-admin-operations-folder-fix.zip inside ChurchManagement.
+2. Move the 87 package files into place and verify them.
+3. Recoverably remove (Recycle Bin) these OLD project paths, because a ZIP
+   cannot delete moved files:
+   - church-admin-web/src/app/features/platform-admin/dashboard/
+     (whole folder: dashboard.*, churches/, church_detail/, invitation/,
+      church-form/)
+   - backend/src/modules/platform/platform.controller.js
+   - backend/src/modules/platform/platform.service.js
+   - backend/src/modules/platform/invitation.controller.js
+   - backend/src/modules/platform/invitation.service.js
+   - backend/src/modules/platform/invitation-otp.js
+   - backend/src/modules/platform/invitation.public.routes.js
+   - backend/test/invitation-otp.test.js
+   If present from the superseded package, also remove:
+   - backend/src/modules/platform/platform-operations.controller.js
+   - backend/src/modules/platform/platform-operations.service.js
+   - backend/src/modules/platform/platform-utils.js
+   - backend/test/platform-operations.test.js
+   - platform-admin-operations-fix/ extracted folder and
+     platform-admin-operations-fix.zip
+4. Run backend/migrations/007_platform_admin_operations.sql once in the
+   live Supabase Church SQL editor. Expected: Success. No rows returned.
+5. Stage exactly the package + deletions (never auth.validation.js):
+
+   git add -A -- PLATFORM-ADMIN-OPERATIONS-SETUP.txt backend/migrations/007_platform_admin_operations.sql backend/package.json backend/src/app.js backend/src/modules/platform backend/src/modules/auth/auth.controller.js backend/src/modules/auth/auth.service.js backend/src/modules/church/church.routes.js backend/test/platform backend/test/invitation-otp.test.js church-admin-web/src/app/app.routes.ts church-admin-web/src/app/app.config.ts church-admin-web/src/app/core/service/platform.service.ts church-admin-web/src/app/features/platform-admin church-admin-web/src/app/features/church-admin/layouts/church-admin-layout.ts church-admin-web/src/app/features/church-admin/layouts/church-admin-layout.html church-admin-web/src/app/features/church-admin/layouts/church-admin-layout.scss
+
+   Then separately: git status --short
+   Confirm backend/src/modules/auth/auth.validation.js is NOT staged.
+6. Tests:
+   node --test backend/test/platform/platform-utils.test.js backend/test/platform/invitation-otp.test.js
+7. Commit, push, wait Render Live + Vercel church-management-admin Ready,
+   Ctrl+F5, then test all 10 areas + OTP invitation flow.
+
+If migration 007 has not run yet
+--------------------------------
+Existing Overview/Churches/Invitations/Audit Logs degrade safely.
+Announcements, subscriptions, archive and related new actions return a
+clear migration-required message. Church-admin announcement banner empty.
+
+Rollback
+--------
+Redeploy previous Render/Vercel version or revert the commit. Migration
+007 tables/columns can remain unused. Restore archived churches before
+rollback. OTP rollback remains EMAIL_OTP_ENABLED=false on Render.
+
+Package manifest (87 files)
+--------------------------------
+  PLATFORM-ADMIN-OPERATIONS-SETUP.txt
+  backend/migrations/007_platform_admin_operations.sql
+  backend/package.json
+  backend/src/app.js
+  backend/src/modules/auth/auth.controller.js
+  backend/src/modules/auth/auth.service.js
+  backend/src/modules/church/church.routes.js
+  backend/src/modules/platform/announcements/announcements.controller.js
+  backend/src/modules/platform/announcements/announcements.routes.js
+  backend/src/modules/platform/announcements/announcements.service.js
+  backend/src/modules/platform/audit-logs/audit-logs.controller.js
+  backend/src/modules/platform/audit-logs/audit-logs.routes.js
+  backend/src/modules/platform/audit-logs/audit-logs.service.js
+  backend/src/modules/platform/churches/churches.controller.js
+  backend/src/modules/platform/churches/churches.routes.js
+  backend/src/modules/platform/churches/churches.service.js
+  backend/src/modules/platform/invitations/global-invitations.controller.js
+  backend/src/modules/platform/invitations/global-invitations.service.js
+  backend/src/modules/platform/invitations/invitation-otp.js
+  backend/src/modules/platform/invitations/invitation.controller.js
+  backend/src/modules/platform/invitations/invitation.public.routes.js
+  backend/src/modules/platform/invitations/invitation.service.js
+  backend/src/modules/platform/invitations/invitations.routes.js
+  backend/src/modules/platform/overview/overview.controller.js
+  backend/src/modules/platform/overview/overview.routes.js
+  backend/src/modules/platform/overview/overview.service.js
+  backend/src/modules/platform/platform.routes.js
+  backend/src/modules/platform/reports/reports.controller.js
+  backend/src/modules/platform/reports/reports.routes.js
+  backend/src/modules/platform/reports/reports.service.js
+  backend/src/modules/platform/security/security.controller.js
+  backend/src/modules/platform/security/security.routes.js
+  backend/src/modules/platform/security/security.service.js
+  backend/src/modules/platform/shared/controller-helpers.js
+  backend/src/modules/platform/shared/platform-features.service.js
+  backend/src/modules/platform/shared/platform-utils.js
+  backend/src/modules/platform/subscriptions/subscriptions.controller.js
+  backend/src/modules/platform/subscriptions/subscriptions.routes.js
+  backend/src/modules/platform/subscriptions/subscriptions.service.js
+  backend/src/modules/platform/system-status/system-status.controller.js
+  backend/src/modules/platform/system-status/system-status.routes.js
+  backend/src/modules/platform/system-status/system-status.service.js
+  backend/test/platform/invitation-otp.test.js
+  backend/test/platform/platform-utils.test.js
+  church-admin-web/src/app/app.config.ts
+  church-admin-web/src/app/app.routes.ts
+  church-admin-web/src/app/core/service/platform.service.ts
+  church-admin-web/src/app/features/church-admin/layouts/church-admin-layout.html
+  church-admin-web/src/app/features/church-admin/layouts/church-admin-layout.scss
+  church-admin-web/src/app/features/church-admin/layouts/church-admin-layout.ts
+  church-admin-web/src/app/features/platform-admin/announcements/announcements.html
+  church-admin-web/src/app/features/platform-admin/announcements/announcements.scss
+  church-admin-web/src/app/features/platform-admin/announcements/announcements.ts
+  church-admin-web/src/app/features/platform-admin/audit-logs/audit-logs.html
+  church-admin-web/src/app/features/platform-admin/audit-logs/audit-logs.scss
+  church-admin-web/src/app/features/platform-admin/audit-logs/audit-logs.spec.ts
+  church-admin-web/src/app/features/platform-admin/audit-logs/audit-logs.ts
+  church-admin-web/src/app/features/platform-admin/church-detail/church-detail.html
+  church-admin-web/src/app/features/platform-admin/church-detail/church-detail.scss
+  church-admin-web/src/app/features/platform-admin/church-detail/church-detail.ts
+  church-admin-web/src/app/features/platform-admin/churches/churches.html
+  church-admin-web/src/app/features/platform-admin/churches/churches.scss
+  church-admin-web/src/app/features/platform-admin/churches/churches.ts
+  church-admin-web/src/app/features/platform-admin/invitations/invitations.html
+  church-admin-web/src/app/features/platform-admin/invitations/invitations.scss
+  church-admin-web/src/app/features/platform-admin/invitations/invitations.ts
+  church-admin-web/src/app/features/platform-admin/layout/platform-admin-layout.html
+  church-admin-web/src/app/features/platform-admin/layout/platform-admin-layout.scss
+  church-admin-web/src/app/features/platform-admin/overview/overview.html
+  church-admin-web/src/app/features/platform-admin/overview/overview.scss
+  church-admin-web/src/app/features/platform-admin/overview/overview.ts
+  church-admin-web/src/app/features/platform-admin/register-church/register-church.html
+  church-admin-web/src/app/features/platform-admin/register-church/register-church.scss
+  church-admin-web/src/app/features/platform-admin/register-church/register-church.ts
+  church-admin-web/src/app/features/platform-admin/reports/reports.html
+  church-admin-web/src/app/features/platform-admin/reports/reports.scss
+  church-admin-web/src/app/features/platform-admin/reports/reports.ts
+  church-admin-web/src/app/features/platform-admin/security/security.html
+  church-admin-web/src/app/features/platform-admin/security/security.scss
+  church-admin-web/src/app/features/platform-admin/security/security.ts
+  church-admin-web/src/app/features/platform-admin/shared/platform-page.scss
+  church-admin-web/src/app/features/platform-admin/subscriptions/subscriptions.html
+  church-admin-web/src/app/features/platform-admin/subscriptions/subscriptions.scss
+  church-admin-web/src/app/features/platform-admin/subscriptions/subscriptions.ts
+  church-admin-web/src/app/features/platform-admin/system-status/system-status.html
+  church-admin-web/src/app/features/platform-admin/system-status/system-status.scss
+  church-admin-web/src/app/features/platform-admin/system-status/system-status.ts
