@@ -1,0 +1,91 @@
+ChurchManagement Invitation Email OTP
+Setup, test, and rollback
+
+WHAT WAS BUILT
+- Email OTP is OFF by default.
+- EMAIL_OTP_ENABLED must be exactly true to turn it on.
+- When OFF, the current invitation workflow stays as before and OTP UI is hidden.
+- When ON, a new church-admin account must enter a 6-digit code sent to the invited email.
+- An existing account still uses invited-contact matching plus its current password; no OTP is required.
+- Provider is Brevo. No new backend package is needed.
+- Brevo free plan is enough to start: no paid domain and no card are needed for the free account, with a 300-email-per-day free limit.
+- OTP codes are stored only as HMAC hashes, expire in 10 minutes by default, allow 5 wrong attempts by default, and resend cooldown is 60 seconds by default.
+
+BEFORE PUSHING
+1. In the ChurchManagement folder, run git status.
+2. Save the current working code first with your normal commit/branch method. This is the rollback point.
+3. Extract email-otp-invitation-fix.zip inside the ChurchManagement folder.
+4. If Windows creates a nested email-otp-invitation-fix folder, tell Jolly "I extracted it" and Jolly will move the files into the correct folders.
+5. Review git status again. Only invitation OTP files should change.
+6. Do not commit .env files or secret values.
+
+DATABASE FIRST
+Run this SQL file in the live PostgreSQL database before enabling OTP:
+backend/migrations/005_church_admin_invitation_email_otps.sql
+
+It only creates a new OTP table and indexes if they do not exist. It does not delete or change existing users, churches, invitations, memberships, or roles. There is no migration runner in this backend, so this SQL must be run manually in your database tool.
+
+FREE BREVO ACCOUNT - ONLY ROBEL CAN DO THIS
+1. Create a free Brevo account. No paid domain and no card are needed to start.
+2. Brevo may ask for phone verification or account approval before sending is allowed.
+3. Add and verify your own Gmail address as the sender in Brevo. Brevo will send a confirmation email to that Gmail; open it and confirm.
+4. Create a Brevo API key in Brevo settings under SMTP & API / API keys.
+5. Do not send the API key to Jolly or put it in Angular/Git.
+6. Important sender limit: because Gmail is a free-mail domain you do not own, Brevo may rewrite the visible sender address to a brevosend.com address instead of showing your Gmail. The invited person can still receive the code at their own email, for example Sara at Gmail. Free Brevo emails may also include Brevo branding.
+
+RENDER ENVIRONMENT VALUES - ONLY ROBEL CAN DO THIS
+Add these names in Render Environment. Put your real values there only:
+
+EMAIL_OTP_ENABLED=false
+BREVO_API_KEY=your Brevo API key
+OTP_FROM_EMAIL=your verified Gmail address only, for example yourname@gmail.com
+OTP_FROM_NAME=Church Management
+OTP_HASH_SECRET=a long random secret with at least 32 characters
+
+OTP_FROM_EMAIL must be only the email address. Do not write it like Church Management <yourname@gmail.com>; the display name belongs in OTP_FROM_NAME.
+
+Optional:
+OTP_TTL_MINUTES=10
+OTP_MAX_ATTEMPTS=5
+OTP_RESEND_COOLDOWN_SECONDS=60
+OTP_MAX_SENDS_PER_HOUR=5
+
+For local testing, add the same names to backend/.env yourself. Never commit that file.
+
+DEPLOY ORDER
+1. Run the SQL migration in the live database.
+2. Push and deploy backend + Angular with EMAIL_OTP_ENABLED=false.
+3. Confirm the old invitation flow still works.
+4. Confirm Brevo sender Gmail is verified, Brevo account sending is approved, and all Render env values are present.
+5. Change EMAIL_OTP_ENABLED to true in Render.
+6. Redeploy/restart the backend so it reads the new value.
+
+TEST AFTER ENABLING
+1. Create a new church-admin invitation with an email address you control.
+2. Open the invitation link.
+3. Click Send code.
+4. Confirm the code arrives at the invited email. Check spam/promotions too, especially before any future custom-domain setup.
+5. Try a wrong code once; it should be rejected and show attempts remaining.
+6. Enter the correct code, name, phone, and password; acceptance should succeed.
+7. Try the same link/code again; it should not work again.
+8. Test an existing-account invitation; it should ask for the current password, not OTP.
+9. Test a phone-only old pending invitation; while OTP is enabled it should clearly say a new invitation with email is needed.
+
+ROLLBACK IF YOU DO NOT LIKE IT
+Fast rollback:
+1. In Render, set EMAIL_OTP_ENABLED=false.
+2. Redeploy/restart the backend.
+3. The old invitation workflow returns and OTP UI is hidden.
+
+Full code rollback:
+1. Revert the OTP commit or redeploy the saved previous commit/branch.
+2. Push/deploy that previous version.
+3. The OTP table can stay in the database unused. Do not delete it unless you later decide to clean it up.
+4. You may remove Brevo env values later, but first keep EMAIL_OTP_ENABLED=false.
+
+IMPORTANT LIMITS
+- Live email delivery was not tested by Jolly.
+- Brevo free sending is limited to 300 emails per day and may include Brevo branding.
+- A verified Gmail sender does not need a paid domain, but Brevo may show a brevosend.com sender address instead of your Gmail.
+- While OTP is enabled, new invitations must include invited email.
+- Existing phone-only pending invitations cannot use email OTP.

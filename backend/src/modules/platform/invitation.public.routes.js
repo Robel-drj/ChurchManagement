@@ -4,6 +4,7 @@ import rateLimit from "express-rate-limit";
 import {
   acceptInvitation,
   getInvitationDetails,
+  sendInvitationOtp,
 } from "./invitation.controller.js";
 
 const router = Router();
@@ -30,6 +31,18 @@ const invitationLookupLimiter = rateLimit({
   },
 });
 
+const invitationOtpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many verification code requests. Please try again later.",
+  },
+});
+
+router.post("/otp/send", invitationOtpLimiter, sendInvitationOtp);
 router.post("/accept", invitationLimiter, acceptInvitation);
 router.get(
   "/:invitationToken",

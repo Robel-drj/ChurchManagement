@@ -11,6 +11,22 @@ export interface InvitationDetails {
   invitedPhone: string | null;
   expiresAt: string;
   accountExists: boolean;
+  otpRequired?: boolean;
+  otpChannel?: 'email' | null;
+  otpDestinationMasked?: string | null;
+  otpExpiresInSeconds?: number | null;
+  otpResendAfterSeconds?: number | null;
+}
+
+export interface SendInvitationOtpResponse {
+  success: boolean;
+  message: string;
+  data: {
+    otpChannel: 'email';
+    otpDestinationMasked: string | null;
+    otpExpiresInSeconds: number;
+    otpResendAfterSeconds: number;
+  };
 }
 
 export interface InvitationDetailsResponse {
@@ -24,6 +40,7 @@ export interface AcceptInvitationRequest {
   email?: string;
   phone?: string;
   password: string;
+  otpCode?: string;
 }
 
 export interface AcceptedInvitation {
@@ -57,6 +74,12 @@ export class InvitationService {
 
   getInvitation(token: string): Observable<InvitationDetailsResponse> {
     return this.http.get<InvitationDetailsResponse>(`${this.apiUrl}/${encodeURIComponent(token)}`);
+  }
+
+  sendInvitationOtp(token: string): Observable<SendInvitationOtpResponse> {
+    return this.http.post<SendInvitationOtpResponse>(`${this.apiUrl}/otp/send`, {
+      invitationToken: token,
+    });
   }
 
   acceptInvitation(data: AcceptInvitationRequest): Observable<AcceptInvitationResponse> {

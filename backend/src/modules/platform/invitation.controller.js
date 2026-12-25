@@ -6,7 +6,9 @@ import {
   regenerateChurchAdminInvitation,
   revokeChurchAdminInvitation,
   acceptChurchAdminInvitation,
+  sendChurchAdminInvitationEmailOtp,
 } from "./invitation.service.js";
+import { isEmailOtpEnabled } from "./invitation-otp.js";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -49,6 +51,14 @@ export async function createInvitation(req, res, next) {
       return res.status(400).json({
         success: false,
         message: "Provide an email address or phone number.",
+      });
+    }
+
+    if (isEmailOtpEnabled() && !invitedEmail?.trim()) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "An invited email address is required while email OTP is enabled.",
       });
     }
 
@@ -178,6 +188,33 @@ export async function getInvitationDetails(req, res, next) {
   }
 }
 
+export async function sendInvitationOtp(req, res, next) {
+  try {
+    const invitationToken =
+      typeof req.body?.invitationToken === "string"
+        ? req.body.invitationToken.trim()
+        : "";
+
+    if (!INVITATION_TOKEN_REGEX.test(invitationToken)) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid invitation token is required.",
+      });
+    }
+
+    const result =
+      await sendChurchAdminInvitationEmailOtp(invitationToken);
+
+    return res.status(200).json({
+      success: true,
+      message: "Verification code sent to the invited email address.",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function acceptInvitation(req, res, next) {
   try {
     const {
@@ -186,6 +223,7 @@ export async function acceptInvitation(req, res, next) {
       email,
       phone,
       password,
+      otpCode,
     } = req.body;
 
     const normalizedInvitationToken =
@@ -272,12 +310,24 @@ export async function acceptInvitation(req, res, next) {
       });
     }
 
+    if (
+      otpCode !== undefined &&
+      otpCode !== null &&
+      (typeof otpCode !== "string" || !/^[0-9]{6}$/.test(otpCode.trim()))
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter the 6-digit email verification code.",
+      });
+    }
+
     const result = await acceptChurchAdminInvitation({
       invitationToken: normalizedInvitationToken,
       fullName,
       email,
       phone,
       password,
+      otpCode: typeof otpCode === "string" ? otpCode.trim() : otpCode,
     });
 
     return res.status(200).json({

@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import {
   ChangeDetectorRef,
   Component,
+  OnDestroy,
   OnInit,
   inject,
 } from '@angular/core';
@@ -35,7 +36,7 @@ function passwordsMatch(control: AbstractControl): ValidationErrors | null {
   templateUrl: './accept-invitation.html',
   styleUrl: './accept-invitation.scss',
 })
-export class AcceptInvitation implements OnInit {
+export class AcceptInvitation implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly invitationService = inject(InvitationService);
   private readonly route = inject(ActivatedRoute);
@@ -59,6 +60,7 @@ export class AcceptInvitation implements OnInit {
       phone: [''],
       password: ['', [Validators.required]],
       confirmPassword: ['', [Validators.required]],
+      otpCode: [''],
     },
     { validators: passwordsMatch }
   );
@@ -68,7 +70,14 @@ export class AcceptInvitation implements OnInit {
   invitationToken = '';
   loadingInvitation = false;
   submitting = false;
+  sendingOtp = false;
+  otpSent = false;
+  otpMessage = '';
+  otpErrorMessage = '';
+  otpResendSeconds = 0;
+  otpExpiresSeconds = 0;
   errorMessage = '';
+  private otpTimer: ReturnType<typeof setInterval> | null = null;
 
   ngOnInit(): void {
     const token =
@@ -78,6 +87,10 @@ export class AcceptInvitation implements OnInit {
       this.tokenForm.controls.token.setValue(token);
       this.loadInvitation(token);
     }
+  }
+
+  ngOnDestroy(): void {
+    this.clearOtpTimer();
   }
 
   continueWithToken(): void {
@@ -96,6 +109,49 @@ export class AcceptInvitation implements OnInit {
     });
 
     this.loadInvitation(token);
+  }
+
+  sendOtp(): void {
+    if (
+      !this.invitation?.otpRequired ||
+      !this.invitationToken ||
+      this.sendingOtp ||
+      this.otpResendSeconds > 0
+    ) {
+      return;
+    }
+
+    this.sendingOtp = true;
+    this.otpMessage = '';
+    this.otpErrorMessage = '';
+
+    this.invitationService.sendInvitationOtp(this.invitationToken).subscribe({
+      next: (response) => {
+        this.sendingOtp = false;
+        this.otpSent = true;
+        this.otpMessage =
+          response.message ||
+          'Verification code sent to the invited email address.';
+        if (response.data.otpDestinationMasked && this.invitation) {
+          this.invitation = {
+            ...this.invitation,
+            otpDestinationMasked: response.data.otpDestinationMasked,
+          };
+        }
+        this.startOtpCountdowns(
+          response.data.otpExpiresInSeconds,
+          response.data.otpResendAfterSeconds
+        );
+        this.changeDetectorRef.markForCheck();
+      },
+      error: (error) => {
+        this.sendingOtp = false;
+        this.otpErrorMessage =
+          error.error?.message ||
+          'Unable to send the verification code. Please try again.';
+        this.changeDetectorRef.markForCheck();
+      },
+    });
   }
 
   submit(): void {
@@ -120,6 +176,9 @@ export class AcceptInvitation implements OnInit {
 
       const email = value.email.trim();
       if (email) request.email = email;
+      if (this.invitation.otpRequired) {
+        request.otpCode = value.otpCode.trim();
+      }
     }
 
     this.submitting = true;
@@ -145,6 +204,7 @@ export class AcceptInvitation implements OnInit {
     this.invitation = null;
     this.invitationToken = '';
     this.errorMessage = '';
+    this.resetOtpState();
     this.acceptanceForm.reset();
     this.tokenForm.reset();
 
@@ -160,6 +220,7 @@ export class AcceptInvitation implements OnInit {
     this.invitation = null;
     this.acceptedInvitation = null;
     this.errorMessage = '';
+    this.resetOtpState();
 
     if (!/^[0-9a-f]{64}$/i.test(token)) {
       this.errorMessage =
@@ -197,6 +258,7 @@ export class AcceptInvitation implements OnInit {
       phone: details.invitedPhone || '',
       password: '',
       confirmPassword: '',
+      otpCode: '',
     });
 
     if (details.accountExists) {
@@ -231,10 +293,61 @@ export class AcceptInvitation implements OnInit {
     }
 
     controls.confirmPassword.setValidators([Validators.required]);
+    controls.otpCode.setValidators(
+      details.otpRequired && !details.accountExists
+        ? [Validators.required, Validators.pattern(/^[0-9]{6}$/)]
+        : []
+    );
 
     Object.values(controls).forEach((control) =>
       control.updateValueAndValidity({ emitEvent: false })
     );
     this.acceptanceForm.updateValueAndValidity({ emitEvent: false });
+  }
+
+  private startOtpCountdowns(
+    expiresInSeconds: number,
+    resendAfterSeconds: number
+  ): void {
+    this.otpExpiresSeconds = Math.max(0, Math.floor(expiresInSeconds));
+    this.otpResendSeconds = Math.max(0, Math.floor(resendAfterSeconds));
+    this.clearOtpTimer();
+
+    if (this.otpExpiresSeconds === 0 && this.otpResendSeconds === 0) {
+      return;
+    }
+
+    this.otpTimer = setInterval(() => {
+      this.otpExpiresSeconds = Math.max(0, this.otpExpiresSeconds - 1);
+      this.otpResendSeconds = Math.max(0, this.otpResendSeconds - 1);
+
+      if (this.otpExpiresSeconds === 0 && this.otpSent) {
+        this.otpMessage = '';
+        this.otpErrorMessage =
+          'The verification code has expired. Request a new code.';
+      }
+
+      if (this.otpExpiresSeconds === 0 && this.otpResendSeconds === 0) {
+        this.clearOtpTimer();
+      }
+      this.changeDetectorRef.markForCheck();
+    }, 1000);
+  }
+
+  private resetOtpState(): void {
+    this.clearOtpTimer();
+    this.sendingOtp = false;
+    this.otpSent = false;
+    this.otpMessage = '';
+    this.otpErrorMessage = '';
+    this.otpResendSeconds = 0;
+    this.otpExpiresSeconds = 0;
+  }
+
+  private clearOtpTimer(): void {
+    if (this.otpTimer) {
+      clearInterval(this.otpTimer);
+      this.otpTimer = null;
+    }
   }
 }
