@@ -12,7 +12,9 @@ process.env.JWT_ACCESS_SECRET ??=
 const {
   GENERIC_FORGOT_MESSAGE,
   createPasswordResetService,
+  describeBrevoRejection,
   hashPasswordResetCode,
+  sendPasswordResetEmail,
 } = await import(
   "../../src/modules/auth/password-reset/password-reset.service.js"
 );
@@ -225,7 +227,7 @@ function fakeDb(users) {
   };
 }
 
-function setup({ codes = ["483920"], env = ENV } = {}) {
+function setup({ codes = ["483920"], env = ENV, sendEmail } = {}) {
   const db = fakeDb([
     {
       id: "user-1",
@@ -235,23 +237,31 @@ function setup({ codes = ["483920"], env = ENV } = {}) {
     },
   ]);
   const sent = [];
+  const logErrors = [];
   let clock = new Date(START);
   let codeIndex = 0;
   const service = createPasswordResetService({
     db,
     env,
-    sendEmail: async (message) => {
-      sent.push(message);
-    },
+    sendEmail:
+      sendEmail ??
+      (async (message) => {
+        sent.push(message);
+      }),
     generateCode: () => codes[Math.min(codeIndex++, codes.length - 1)],
     hashPassword: async (password) => `hash:${password}`,
     comparePassword: async (password, hash) => hash === `hash:${password}`,
     now: () => new Date(clock),
-    logger: { error() {} },
+    logger: {
+      error(...args) {
+        logErrors.push(args);
+      },
+    },
   });
   return {
     db,
     sent,
+    logErrors,
     service,
     advance(ms) {
       clock = new Date(clock.getTime() + ms);
@@ -444,4 +454,82 @@ test("PASSWORD_RESET_ENABLED=false sends nothing", async () => {
   });
   assert.equal(result.message, GENERIC_FORGOT_MESSAGE);
   assert.equal(sent.length, 0);
+});
+
+test("Brevo rejection log keeps status/code/message, strips secrets", async () => {
+  const fetchImpl = async () => ({
+    ok: false,
+    status: 401,
+    text: async () =>
+      JSON.stringify({
+        code: "unauthorized",
+        message:
+          "Key not found for abebe@example.com, code 483920, " +
+          "key xkeysib-0123456789abcdef0123456789abcdef",
+      }),
+  });
+
+  await assert.rejects(
+    sendPasswordResetEmail({
+      config: {
+        brevoApiKey: "xkeysib-0123456789abcdef0123456789abcdef",
+        fromEmail: "sender@example.com",
+        fromName: "Church Management",
+      },
+      toEmail: "abebe@example.com",
+      code: "483920",
+      ttlMinutes: 10,
+      fetchImpl,
+    }),
+    (error) => {
+      assert.match(error.message, /status 401/);
+      assert.match(error.message, /code unauthorized/);
+      assert.match(error.message, /Key not found/);
+      // Never the OTP, API key, or recipient email.
+      assert.doesNotMatch(error.message, /483920/);
+      assert.doesNotMatch(error.message, /xkeysib/);
+      assert.doesNotMatch(error.message, /abebe@example\.com/);
+      return true;
+    }
+  );
+});
+
+test("Brevo rejection with non-JSON or unreadable body logs status only", () => {
+  assert.equal(
+    describeBrevoRejection(400, "<html>abebe@example.com 483920</html>"),
+    "Email provider rejected the reset email (status 400)."
+  );
+  assert.equal(
+    describeBrevoRejection(500, ""),
+    "Email provider rejected the reset email (status 500)."
+  );
+  // Long provider messages are truncated.
+  const long = describeBrevoRejection(
+    403,
+    JSON.stringify({ code: "blocked", message: "x ".repeat(300) })
+  );
+  assert.ok(long.length < 280);
+});
+
+test("failed Brevo send stays generic to member, reason logged, code killed", async () => {
+  const { db, logErrors, service } = setup({
+    sendEmail: async () => {
+      throw new Error(
+        describeBrevoRejection(
+          401,
+          JSON.stringify({ code: "unauthorized", message: "Key not found" })
+        )
+      );
+    },
+  });
+
+  const result = await service.requestPasswordReset({
+    email: "abebe@example.com",
+  });
+
+  assert.equal(result.message, GENERIC_FORGOT_MESSAGE);
+  assert.equal(logErrors.length, 1);
+  assert.match(logErrors[0][1].reason, /status 401, code unauthorized/);
+  assert.doesNotMatch(JSON.stringify(logErrors), /483920/);
+  assert.ok(db.state.otps[0].invalidated_at);
 });

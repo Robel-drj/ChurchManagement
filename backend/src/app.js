@@ -13,6 +13,12 @@ import { errorHandler } from "./middleware/errorHandler.js";
 import { handleSantimPayWebhook } from "./modules/payments/payment.service.js";
 const app = express();
 
+// Render sits in front of this app as one proxy hop and sets
+// X-Forwarded-For. Trusting exactly that one hop lets Express and
+// express-rate-limit identify the real client IP (req.ip) instead of
+// the proxy, and removes the ERR_ERL_UNEXPECTED_X_FORWARDED_FOR error.
+app.set("trust proxy", 1);
+
 const configuredCorsOrigins = (process.env.CORS_ORIGIN || "")
   .split(",")
   .map((origin) => origin.trim())

@@ -40,7 +40,48 @@ export function hashPasswordResetCode(hashSecret, userId, email, code) {
     .digest("hex");
 }
 
-async function sendPasswordResetEmail({
+// Brevo error bodies look like { code: "unauthorized", message: "..." }.
+// Only the HTTP status plus that code/message are safe to log, and only
+// after stripping anything that could be an email address, a one-time
+// code, or an API key/token. The OTP, the API key, the recipient's
+// full email, and the email body must never reach the logs.
+export function sanitizeProviderErrorText(value, maxLength = 200) {
+  if (typeof value !== "string") return "";
+  return value
+    .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "[email]")
+    .replace(/xkeysib-[A-Za-z0-9_-]+/g, "[key]")
+    .replace(/\b[A-Za-z0-9_-]{32,}\b/g, "[token]")
+    .replace(/\b\d{6}\b/g, "[code]")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLength);
+}
+
+export function describeBrevoRejection(status, bodyText) {
+  let providerCode = "";
+  let providerMessage = "";
+
+  try {
+    const parsed = JSON.parse(bodyText);
+    providerCode = sanitizeProviderErrorText(parsed?.code, 64);
+    providerMessage = sanitizeProviderErrorText(parsed?.message, 200);
+  } catch {
+    // Non-JSON body: do not log it raw, it could contain anything.
+    providerMessage = "";
+  }
+
+  const details = [
+    `status ${status}`,
+    providerCode ? `code ${providerCode}` : null,
+    providerMessage || null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  return `Email provider rejected the reset email (${details}).`;
+}
+
+export async function sendPasswordResetEmail({
   config,
   toEmail,
   code,
@@ -82,7 +123,18 @@ async function sendPasswordResetEmail({
     });
 
     if (!response.ok) {
-      throw new Error("Email provider rejected the reset email.");
+      // Read the provider's reason so the log shows WHY Brevo refused
+      // (bad key, unverified sender, blocked account, ...). Only the
+      // sanitized status/code/message is kept; see
+      // describeBrevoRejection. The member still sees the generic
+      // response, never this detail.
+      let bodyText = "";
+      try {
+        bodyText = await response.text();
+      } catch {
+        bodyText = "";
+      }
+      throw new Error(describeBrevoRejection(response.status, bodyText));
     }
   } catch (error) {
     if (error?.name === "AbortError") {
