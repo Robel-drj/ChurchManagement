@@ -12,8 +12,8 @@
       <div class="brand-icon">✝</div>
 
       <div class="brand-text">
-        <h2>Church Portal</h2>
-        <span>Management System</span>
+        <h2>{{ i18n.t('menus.churchPortal') }}</h2>
+        <span>{{ i18n.t('menus.managementSystem') }}</span>
       </div>
 
       <button class="mobile-close" (click)="closeSidebar()">×</button>
@@ -23,7 +23,7 @@
 
       <div class="menu-group" *ngFor="let group of menuGroups">
 
-        <p class="group-title">{{ group.title }}</p>
+        <p class="group-title">{{ i18n.t(group.titleKey) }}</p>
 
         <a
           *ngFor="let item of group.items"
@@ -34,7 +34,7 @@
           (click)="closeSidebar()"
         >
           <span class="menu-icon">{{ item.icon }}</span>
-          <span>{{ item.label }}</span>
+          <span>{{ i18n.t(item.labelKey) }}</span>
         </a>
 
       </div>
@@ -46,7 +46,7 @@
         (click)="closeSidebar()"
       >
         <span class="menu-icon">⇄</span>
-        <span>Switch workspace</span>
+        <span>{{ i18n.t('common.switchWorkspace') }}</span>
       </a>
 
     </nav>
@@ -60,14 +60,14 @@
         <span class="footer-avatar">{{ userInitials }}</span>
 
         <span class="footer-user">
-          <strong>{{ user?.fullName || 'Church Admin' }}</strong>
-          <span>View my profile</span>
+          <strong>{{ user?.fullName || i18n.t('common.churchAdmin') }}</strong>
+          <span>{{ i18n.t('common.viewMyProfile') }}</span>
         </span>
       </a>
 
       <button class="sidebar-logout" type="button" (click)="logout()">
         <span aria-hidden="true">↪</span>
-        Sign out
+        {{ i18n.t('common.signOut') }}
       </button>
     </div>
 
@@ -81,27 +81,28 @@
       </button>
 
       <div class="topbar-title">
-        <span>Church Administration</span>
+        <span>{{ i18n.t('menus.churchAdministration') }}</span>
       </div>
 
       <div class="topbar-right">
+        <app-language-toggle></app-language-toggle>
         <a
           class="topbar-profile"
           routerLink="/church-admin/my-profile"
           routerLinkActive="active-profile"
           [routerLinkActiveOptions]="{ exact: true }"
-          aria-label="Open my profile"
+          [attr.aria-label]="i18n.t('common.openMyProfile')"
         >
           <span class="topbar-avatar">{{ userInitials }}</span>
 
           <span class="topbar-profile-copy">
-            <strong>{{ user?.fullName || 'Church Admin' }}</strong>
-            <small>My Profile</small>
+            <strong>{{ user?.fullName || i18n.t('common.churchAdmin') }}</strong>
+            <small>{{ i18n.t('common.myProfile') }}</small>
           </span>
         </a>
 
         <button class="topbar-logout" type="button" (click)="logout()">
-          Sign out
+          {{ i18n.t('common.signOut') }}
         </button>
       </div>
     </header>
@@ -121,7 +122,7 @@
             type="button"
             class="announcement-dismiss"
             (click)="dismissAnnouncement(announcement)"
-            aria-label="Dismiss announcement"
+            [attr.aria-label]="i18n.t('common.dismissAnnouncement')"
           >
             ×
           </button>

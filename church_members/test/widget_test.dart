@@ -9,7 +9,7 @@ import 'package:church_members/services/member_service.dart';
 import 'package:church_members/services/notification_service.dart';
 import 'package:church_members/services/payment_service.dart';
 import 'package:church_members/services/post_service.dart';
-
+import 'package:church_members/services/daily_verse_service.dart';
 class FakeTokenStorage implements TokenStore {
   String? accessToken;
   String? refreshToken;
@@ -57,6 +57,7 @@ void main() {
         eventService: EventService(apiClient),
         paymentService: PaymentService(apiClient),
         notificationService: NotificationService(apiClient),
+        dailyVerseService: DailyVerseService(apiClient),
       ),
     );
     await tester.pumpAndSettle();

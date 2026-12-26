@@ -3,13 +3,13 @@
     <div class="brand">
       <div class="brand-icon">C</div>
       <div>
-        <strong>Church Platform</strong>
-        <span>Administration</span>
+        <strong>{{ i18n.t('menus.churchPlatform') }}</strong>
+        <span>{{ i18n.t('menus.administration') }}</span>
       </div>
     </div>
 
-    <nav class="navigation" aria-label="Platform administration">
-      <div class="sidebar-label">PLATFORM</div>
+    <nav class="navigation" [attr.aria-label]="i18n.t('menus.platformAdministration')">
+      <div class="sidebar-label">{{ i18n.t('menus.platform') }}</div>
 
       <a
         class="nav-link"
@@ -18,7 +18,7 @@
         [routerLinkActiveOptions]="{ exact: true }"
       >
         <span class="nav-icon">▦</span>
-        Overview
+        {{ i18n.t('menus.overview') }}
       </a>
 
       <a
@@ -27,7 +27,7 @@
         routerLinkActive="active"
       >
         <span class="nav-icon">⌂</span>
-        Churches
+        {{ i18n.t('menus.churches') }}
       </a>
 
       <a
@@ -37,7 +37,7 @@
         [routerLinkActiveOptions]="{ exact: true }"
       >
         <span class="nav-icon">✉</span>
-        Invitations
+        {{ i18n.t('menus.invitations') }}
       </a>
 
       <a
@@ -47,7 +47,7 @@
         [routerLinkActiveOptions]="{ exact: true }"
       >
         <span class="nav-icon">⚑</span>
-        Announcements
+        {{ i18n.t('menus.announcements') }}
       </a>
 
       <a
@@ -57,10 +57,10 @@
         [routerLinkActiveOptions]="{ exact: true }"
       >
         <span class="nav-icon">▤</span>
-        Subscriptions
+        {{ i18n.t('menus.subscriptions') }}
       </a>
 
-      <div class="sidebar-label">SYSTEM</div>
+      <div class="sidebar-label">{{ i18n.t('menus.system') }}</div>
 
       <a
         class="nav-link"
@@ -69,7 +69,7 @@
         [routerLinkActiveOptions]="{ exact: true }"
       >
         <span class="nav-icon">▥</span>
-        Reports
+        {{ i18n.t('menus.reports') }}
       </a>
 
       <a
@@ -79,7 +79,7 @@
         [routerLinkActiveOptions]="{ exact: true }"
       >
         <span class="nav-icon">☷</span>
-        Audit Logs
+        {{ i18n.t('menus.auditLogs') }}
       </a>
 
       <a
@@ -89,7 +89,7 @@
         [routerLinkActiveOptions]="{ exact: true }"
       >
         <span class="nav-icon">⛨</span>
-        Security
+        {{ i18n.t('menus.security') }}
       </a>
 
       <a
@@ -99,21 +99,22 @@
         [routerLinkActiveOptions]="{ exact: true }"
       >
         <span class="nav-icon">●</span>
-        System Status
+        {{ i18n.t('menus.systemStatus') }}
       </a>
     </nav>
 
     <div class="sidebar-bottom">
+      <app-language-toggle></app-language-toggle>
       <div class="admin-profile">
-        <div class="avatar">{{ userName.charAt(0).toUpperCase() }}</div>
+        <div class="avatar">{{ (userName || 'A').charAt(0).toUpperCase() }}</div>
         <div class="profile-info">
-          <strong>{{ userName }}</strong>
-          <span>Platform Administrator</span>
+          <strong>{{ userName || i18n.t('common.administrator') }}</strong>
+          <span>{{ i18n.t('menus.platformAdministrator') }}</span>
         </div>
       </div>
 
       <button class="logout-button" type="button" (click)="logout()">
-        Sign out
+        {{ i18n.t('common.signOut') }}
       </button>
     </div>
   </aside>

@@ -9,20 +9,22 @@ import {
 } from '@angular/router';
 
 import { AuthService } from '../../../core/service/auth.service';
+import { LanguageService } from '../../../core/i18n/language.service';
+import { LanguageToggle } from '../../../core/i18n/language-toggle';
 
 type WorkspaceRole = 'money_collector' | 'secretary' | 'content_creator';
 
 interface WorkspaceNavigationItem {
-  label: string;
+  labelKey: string;
   icon: string;
   route: string;
 }
 
 interface WorkspaceConfig {
   role: WorkspaceRole;
-  roleLabel: string;
-  title: string;
-  description: string;
+  roleLabelKey: string;
+  titleKey: string;
+  descriptionKey: string;
   icon: string;
   accent: string;
   dashboardRoute: string;
@@ -33,26 +35,26 @@ interface WorkspaceConfig {
 const WORKSPACES: Record<WorkspaceRole, WorkspaceConfig> = {
   money_collector: {
     role: 'money_collector',
-    roleLabel: 'Money Collector',
-    title: 'Finance Workspace',
-    description: 'Collections and financial reporting',
+    roleLabelKey: 'menus.moneyCollector',
+    titleKey: 'menus.financeWorkspace',
+    descriptionKey: 'menus.financeWorkspaceDescription',
     icon: '◈',
     accent: '#0f766e',
     dashboardRoute: '/money-collector/dashboard',
     profileRoute: '/money-collector/profile',
     navigation: [
       {
-        label: 'Dashboard',
+        labelKey: 'menus.dashboard',
         icon: '⌂',
         route: '/money-collector/dashboard',
       },
       {
-        label: 'Contributions',
+        labelKey: 'menus.contributions',
         icon: '◈',
         route: '/money-collector/contributions',
       },
       {
-        label: 'My Profile',
+        labelKey: 'common.myProfile',
         icon: '◎',
         route: '/money-collector/profile',
       },
@@ -60,26 +62,26 @@ const WORKSPACES: Record<WorkspaceRole, WorkspaceConfig> = {
   },
   secretary: {
     role: 'secretary',
-    roleLabel: 'Secretary',
-    title: 'Secretary Workspace',
-    description: 'Membership records and administration',
+    roleLabelKey: 'menus.secretary',
+    titleKey: 'menus.secretaryWorkspace',
+    descriptionKey: 'menus.secretaryWorkspaceDescription',
     icon: '▤',
     accent: '#7c3aed',
     dashboardRoute: '/secretary/dashboard',
     profileRoute: '/secretary/profile',
     navigation: [
       {
-        label: 'Dashboard',
+        labelKey: 'menus.dashboard',
         icon: '⌂',
         route: '/secretary/dashboard',
       },
       {
-        label: 'Members',
+        labelKey: 'menus.members',
         icon: '♙',
         route: '/secretary/members',
       },
       {
-        label: 'My Profile',
+        labelKey: 'common.myProfile',
         icon: '◎',
         route: '/secretary/profile',
       },
@@ -87,41 +89,41 @@ const WORKSPACES: Record<WorkspaceRole, WorkspaceConfig> = {
   },
   content_creator: {
     role: 'content_creator',
-    roleLabel: 'Content Creator',
-    title: 'Content Workspace',
-    description: 'Posts, events, and media',
+    roleLabelKey: 'menus.contentCreator',
+    titleKey: 'menus.contentWorkspace',
+    descriptionKey: 'menus.contentWorkspaceDescription',
     icon: '✎',
     accent: '#4f46e5',
     dashboardRoute: '/content-creator/dashboard',
     profileRoute: '/content-creator/profile',
     navigation: [
       {
-        label: 'Dashboard',
+        labelKey: 'menus.dashboard',
         icon: '⌂',
         route: '/content-creator/dashboard',
       },
       {
-        label: 'Posts & Content',
+        labelKey: 'menus.postsContent',
         icon: '▤',
         route: '/content-creator/posts',
       },
       {
-        label: 'Daily Verse / የዕለቱ ቃል',
+        labelKey: 'menus.dailyVerse',
         icon: '✝',
         route: '/content-creator/daily-verses',
       },
       {
-        label: 'Events',
+        labelKey: 'menus.events',
         icon: '▦',
         route: '/content-creator/events',
       },
       {
-        label: 'Media Library',
+        labelKey: 'menus.mediaLibrary',
         icon: '▧',
         route: '/content-creator/media',
       },
       {
-        label: 'My Profile',
+        labelKey: 'common.myProfile',
         icon: '◎',
         route: '/content-creator/profile',
       },
@@ -137,11 +139,13 @@ const WORKSPACES: Record<WorkspaceRole, WorkspaceConfig> = {
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
+    LanguageToggle,
   ],
   templateUrl: './role-workspace-layout.html',
   styleUrl: './role-workspace-layout.scss',
 })
 export class RoleWorkspaceLayout {
+  readonly i18n = inject(LanguageService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);

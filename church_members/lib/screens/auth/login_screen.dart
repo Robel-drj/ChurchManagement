@@ -4,6 +4,7 @@ import '../../core/network/api_exceptions.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/auth_service.dart';
 import '../../services/church_service.dart';
+import '../../services/daily_verse_service.dart';
 import '../../services/event_service.dart';
 import '../../services/member_service.dart';
 import '../../services/notification_service.dart';
@@ -22,6 +23,7 @@ class LoginScreen extends StatefulWidget {
   final EventService eventService;
   final PaymentService paymentService;
   final NotificationService notificationService;
+  final DailyVerseService dailyVerseService;
 
   const LoginScreen({
     super.key,
@@ -32,6 +34,7 @@ class LoginScreen extends StatefulWidget {
     required this.eventService,
     required this.paymentService,
     required this.notificationService,
+    required this.dailyVerseService,
   });
 
   @override
@@ -95,6 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
             eventService: widget.eventService,
             paymentService: widget.paymentService,
             notificationService: widget.notificationService,
+            dailyVerseService: widget.dailyVerseService,
           ),
         ),
         (route) => false,

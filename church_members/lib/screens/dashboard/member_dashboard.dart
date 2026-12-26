@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../models/user_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/church_service.dart';
+import '../../services/daily_verse_service.dart';
 import '../../services/event_service.dart';
 import '../../services/member_service.dart';
 import '../../services/notification_service.dart';
@@ -31,6 +32,7 @@ class MemberDashboard extends StatefulWidget {
   final EventService eventService;
   final PaymentService paymentService;
   final NotificationService notificationService;
+  final DailyVerseService dailyVerseService;
 
   const MemberDashboard({
     super.key,
@@ -42,6 +44,7 @@ class MemberDashboard extends StatefulWidget {
     required this.eventService,
     required this.paymentService,
     required this.notificationService,
+    required this.dailyVerseService,
   });
 
   @override
@@ -52,6 +55,29 @@ class _MemberDashboardState extends State<MemberDashboard> {
   int _selectedIndex = 0;
   String? _uploadedPhotoUrl;
   bool _uploadingPhoto = false;
+
+  // Verse added by this church's admin / content creator for today.
+  // Null means the automatic verse from the 52 in the app is shown.
+  DailyVerse? _serverVerse;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshServerVerse();
+  }
+
+  // Fetches today's server verse in the background. The automatic verse
+  // is already on screen; a server verse replaces it when it arrives.
+  // No verse / offline / error keeps the automatic verse silently.
+  Future<void> _refreshServerVerse() async {
+    final churchId = _activeChurchId;
+    if (churchId == null) return;
+
+    final verse = await widget.dailyVerseService.getTodayVerse(churchId);
+    if (!mounted) return;
+
+    setState(() => _serverVerse = verse);
+  }
 
   String? get _profilePhotoUrl {
     final churchId = _activeChurchId;
@@ -155,6 +181,7 @@ class _MemberDashboardState extends State<MemberDashboard> {
           eventService: widget.eventService,
           paymentService: widget.paymentService,
           notificationService: widget.notificationService,
+          dailyVerseService: widget.dailyVerseService,
         ),
       ),
       (_) => false,
@@ -172,6 +199,8 @@ class _MemberDashboardState extends State<MemberDashboard> {
         postService: widget.postService,
         eventService: widget.eventService,
         notificationService: widget.notificationService,
+        serverVerse: _serverVerse,
+        onRefreshVerse: _refreshServerVerse,
         photoUrl: _profilePhotoUrl,
         onViewAllEvents: () => setState(() => _selectedIndex = 2),
         onViewAllPosts: () => setState(() => _selectedIndex = 1),
@@ -346,6 +375,8 @@ class _HomeTab extends StatelessWidget {
   final PostService postService;
   final EventService eventService;
   final NotificationService notificationService;
+  final DailyVerse? serverVerse;
+  final Future<void> Function() onRefreshVerse;
   final String? photoUrl;
   final VoidCallback onViewAllEvents;
   final VoidCallback onViewAllPosts;
@@ -356,6 +387,8 @@ class _HomeTab extends StatelessWidget {
     required this.postService,
     required this.eventService,
     required this.notificationService,
+    required this.serverVerse,
+    required this.onRefreshVerse,
     required this.photoUrl,
     required this.onViewAllEvents,
     required this.onViewAllPosts,
@@ -371,6 +404,7 @@ class _HomeTab extends StatelessWidget {
           postService.getPublishedPosts(churchId!),
           eventService.getPublishedEvents(churchId!),
         ]);
+        await onRefreshVerse();
       },
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -408,10 +442,10 @@ class _HomeTab extends StatelessWidget {
             )
           else ...[
             // Verse of the Day (Design A)
-            const SliverToBoxAdapter(
+            SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(16, 14, 16, 4),
-                child: _VerseOfDayCard(),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                child: _VerseOfDayCard(serverVerse: serverVerse),
               ),
             ),
 
@@ -631,11 +665,18 @@ class _HomeTab extends StatelessWidget {
 }
 
 class _VerseOfDayCard extends StatelessWidget {
-  const _VerseOfDayCard();
+  final DailyVerse? serverVerse;
+
+  const _VerseOfDayCard({required this.serverVerse});
 
   @override
   Widget build(BuildContext context) {
-    final verse = DailyVerses.today();
+    // Church-added verse for today wins; otherwise the automatic verse.
+    final verse = DailyVerses.today(serverVerse: serverVerse);
+    final references = [
+      verse.referenceAmharic,
+      verse.referenceEnglish,
+    ].where((reference) => reference.isNotEmpty).join(' · ');
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       decoration: BoxDecoration(
@@ -671,41 +712,47 @@ class _VerseOfDayCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Text(
-            verse.amharic,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              height: 1.45,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            verse.english,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.85),
-              fontSize: 13,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              '${verse.referenceAmharic} · ${verse.referenceEnglish}',
+          if (verse.amharic.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              verse.amharic,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 10.5,
+                fontSize: 17,
                 fontWeight: FontWeight.w700,
+                height: 1.45,
               ),
             ),
-          ),
+          ],
+          if (verse.english.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              verse.english,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.85),
+                fontSize: 13,
+                height: 1.4,
+              ),
+            ),
+          ],
+          if (references.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                references,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

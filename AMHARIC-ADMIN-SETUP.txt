@@ -1,0 +1,58 @@
+AMHARIC ADMIN — STAGE 1 (EN / አማርኛ)
+====================================
+
+WHAT THIS STAGE DOES
+- EN / አማርኛ toggle in every admin layout (platform admin sidebar bottom,
+  church admin topbar, role workspace topbar). Instant switch, no reload.
+- Choice saved in browser (localStorage), default English.
+- All layout/menu/sidebar/topbar words translated.
+- Daily Verse page fully translated (first page proof).
+- Church data (names, posts, verse text) is NOT translated.
+- English mode words are exactly as before.
+- Server error messages still come from the backend in English (later stage).
+
+FILES (11)
+New folder church-admin-web/src/app/core/i18n/:
+  translations.ts     en + am dictionaries (common / menus / dailyVerses)
+  language.service.ts language signal + t('menus.members') + persistence
+  language-toggle.ts  EN / አማርኛ pill component
+Changed:
+  features/platform-admin/layout/platform-admin-layout.ts/.html
+  features/church-admin/layouts/church-admin-layout.ts/.html
+  features/shared/layouts/role-workspace-layout.ts/.html
+  features/church-admin/daily-verses/daily-verses.ts/.html
+
+TEST
+1. Extract inside ChurchManagement, move files into place.
+2. Run admin web (ng serve) or push and wait Vercel Ready, Ctrl+F5.
+3. Login church admin: click አማርኛ topbar -> menus Amharic instantly.
+   Open Daily Verse page -> whole page Amharic. Click EN -> back to English.
+4. Refresh page -> language stays. Logout/login -> stays.
+5. Content creator + platform admin: same toggle test.
+6. Add/edit/delete a verse in Amharic mode: messages Amharic,
+   verse text unchanged.
+
+ROLLBACK
+Restore the 8 changed files from backup; delete core/i18n folder.
+localStorage key churchAdminLanguage can stay, harmless.
+
+NEXT STAGES (not in this package)
+2. Auth pages (login, register, invitation, select workspace)
+3. Church-admin pages (dashboard, members, staff, profile, finance...)
+4. Platform-admin pages (overview, churches, invitations...)
+5. Role workspace pages (secretary, money collector, content creator)
+6. Shared dialogs/toasts + backend error messages
+7. Date/number formatting per language
+
+GLOSSARY (correct any word you dislike)
+Dashboard = ዋና ገጽ | Members = አባላት | Events = ዝግጅቶች | Posts = ልጥፎች
+Daily Verse = የዕለቱ ቃል | Sign out = ውጣ | My Profile = የእኔ መገለጫ
+Overview = አጠቃላይ እይታ | Churches = ቤተ ክርስቲያናት | Invitations = ግብዣዎች
+Announcements = ማስታወቂያዎች | Subscriptions = ምዝገባዎች | Reports = ሪፖርቶች
+Audit Logs = የፍተሻ መዝገቦች | Security = ደህንነት | System Status = የስርዓቱ ሁኔታ
+Staff & Roles = ሠራተኞች እና ሚናዎች | Contributions = መዋጮዎች
+Categories = ምድቦች | Payment Methods = የክፍያ መንገዶች
+Adjustments = ማስተካከያዎች | Financial Reports = የገንዘብ ሪፖርቶች
+Notifications = ማሳወቂያዎች | Media Library = የሚዲያ ቤተ መጻሕፍት
+Money Collector = ገንዘብ ሰብሳቢ | Secretary = ጸሐፊ | Content Creator = ይዘት አዘጋጅ
+Edit = አስተካክል | Delete = ሰርዝ | Cancel = ሰርዝ | Save Verse = ቃሉን አስቀምጥ

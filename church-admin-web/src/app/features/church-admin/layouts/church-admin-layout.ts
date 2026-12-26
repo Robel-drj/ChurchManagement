@@ -8,6 +8,8 @@ import {
 } from '@angular/router';
 
 import { AuthService } from '../../../core/service/auth.service';
+import { LanguageService } from '../../../core/i18n/language.service';
+import { LanguageToggle } from '../../../core/i18n/language-toggle';
 import {
   ChurchAnnouncement,
   PlatformService,
@@ -21,11 +23,13 @@ import {
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
+    LanguageToggle,
   ],
   templateUrl: './church-admin-layout.html',
   styleUrl: './church-admin-layout.scss',
 })
 export class ChurchAdminLayout implements OnInit {
+  readonly i18n = inject(LanguageService);
   private readonly platformService = inject(PlatformService);
   private readonly cdr = inject(ChangeDetectorRef);
 
@@ -84,100 +88,100 @@ export class ChurchAdminLayout implements OnInit {
 
   menuGroups = [
     {
-      title: 'MAIN MENU',
+      titleKey: 'menus.mainMenu',
       items: [
         {
-          label: 'Dashboard',
+          labelKey: 'menus.dashboard',
           icon: '⌂',
           route: '/church-admin/dashboard',
         },
       ],
     },
     {
-      title: 'CHURCH MANAGEMENT',
+      titleKey: 'menus.churchManagement',
       items: [
         {
-          label: 'Members',
+          labelKey: 'menus.members',
           icon: '♙',
           route: '/church-admin/members',
         },
         {
-          label: 'Staff & Roles',
+          labelKey: 'menus.staffRoles',
           icon: '♟',
           route: '/church-admin/staff',
         },
         {
-          label: 'Church Profile',
+          labelKey: 'menus.churchProfile',
           icon: '▣',
           route: '/church-admin/profile',
         },
       ],
     },
     {
-      title: 'FINANCE',
+      titleKey: 'menus.finance',
       items: [
         {
-          label: 'Contributions',
+          labelKey: 'menus.contributions',
           icon: '◈',
           route: '/church-admin/finance/contributions',
         },
         {
-          label: 'Categories',
+          labelKey: 'menus.categories',
           icon: '☷',
           route: '/church-admin/finance/categories',
         },
         {
-          label: 'Payment Methods',
+          labelKey: 'menus.paymentMethods',
           icon: '▤',
           route: '/church-admin/finance/payment-methods',
         },
         {
-          label: 'Adjustments',
+          labelKey: 'menus.adjustments',
           icon: '↔',
           route: '/church-admin/finance/adjustments',
         },
         {
-          label: 'Financial Reports',
+          labelKey: 'menus.financialReports',
           icon: '▥',
           route: '/church-admin/finance/reports',
         },
       ],
     },
     {
-      title: 'CONTENT & ACTIVITIES',
+      titleKey: 'menus.contentActivities',
       items: [
         {
-          label: 'Posts & Content',
+          labelKey: 'menus.postsContent',
           icon: '▤',
           route: '/church-admin/content',
         },
         {
-          label: 'Daily Verse / የዕለቱ ቃል',
+          labelKey: 'menus.dailyVerse',
           icon: '✝',
           route: '/church-admin/daily-verses',
         },
         {
-          label: 'Events',
+          labelKey: 'menus.events',
           icon: '▦',
           route: '/church-admin/events',
         },
         {
-          label: 'Notifications',
+          labelKey: 'menus.notifications',
           icon: '♢',
           route: '/church-admin/notifications',
         },
         {
-          label: 'Media Library',
+          labelKey: 'menus.mediaLibrary',
           icon: '▧',
           route: '/church-admin/media',
         },
       ],
     },
     {
-      title: 'INSIGHTS',
+      titleKey: 'menus.insights',
       items: [
         {
-          label: 'Reports',
+          labelKey: 'menus.reports',
           icon: '▥',
           route: '/church-admin/reports',
         },

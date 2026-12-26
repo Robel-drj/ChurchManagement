@@ -12,6 +12,7 @@ import 'screens/auth/login_screen.dart';
 import 'screens/dashboard/member_dashboard.dart';
 import 'services/auth_service.dart';
 import 'services/church_service.dart';
+import 'services/daily_verse_service.dart';
 import 'services/event_service.dart';
 import 'services/member_service.dart';
 import 'services/notification_service.dart';
@@ -36,6 +37,7 @@ Future<void> main() async {
   final postService = PostService(apiClient);
   final eventService = EventService(apiClient);
   final paymentService = PaymentService(apiClient);
+  final dailyVerseService = DailyVerseService(apiClient);
   runApp(
     ChurchMemberApp(
       authService: authService,
@@ -45,6 +47,7 @@ Future<void> main() async {
       eventService: eventService,
       paymentService: paymentService,
       notificationService: notificationService,
+      dailyVerseService: dailyVerseService,
     ),
   );
 }
@@ -57,6 +60,7 @@ class ChurchMemberApp extends StatelessWidget {
   final EventService eventService;
   final PaymentService paymentService;
   final NotificationService notificationService;
+  final DailyVerseService dailyVerseService;
 
   const ChurchMemberApp({
     super.key,
@@ -67,6 +71,7 @@ class ChurchMemberApp extends StatelessWidget {
     required this.eventService,
     required this.paymentService,
     required this.notificationService,
+    required this.dailyVerseService,
   });
 
   @override
@@ -91,6 +96,7 @@ Widget build(BuildContext context) {
       eventService: eventService,
       paymentService: paymentService,
       notificationService: notificationService,
+      dailyVerseService: dailyVerseService,
     ),
   );
 }
@@ -127,6 +133,7 @@ class _SessionGate extends StatefulWidget {
   final EventService eventService;
   final PaymentService paymentService;
   final NotificationService notificationService;
+  final DailyVerseService dailyVerseService;
 
   const _SessionGate({
     required this.authService,
@@ -136,6 +143,7 @@ class _SessionGate extends StatefulWidget {
     required this.eventService,
     required this.paymentService,
     required this.notificationService,
+    required this.dailyVerseService,
   });
 
   @override
@@ -341,6 +349,7 @@ class _SessionGateState extends State<_SessionGate>
       eventService: widget.eventService,
       paymentService: widget.paymentService,
       notificationService: widget.notificationService,
+      dailyVerseService: widget.dailyVerseService,
     );
   }
 
@@ -354,6 +363,7 @@ class _SessionGateState extends State<_SessionGate>
       eventService: widget.eventService,
       paymentService: widget.paymentService,
       notificationService: widget.notificationService,
+      dailyVerseService: widget.dailyVerseService,
     );
   }
 

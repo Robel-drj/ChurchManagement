@@ -3,36 +3,39 @@
 
   <div class="page-header">
     <div>
-      <h1>Daily Verse / የዕለቱ ቃል</h1>
-      <p>Add the verse members see each day, in Amharic, English, or both.</p>
+      <h1>{{ i18n.t('dailyVerses.title') }}</h1>
+      <p>{{ i18n.t('dailyVerses.subtitle') }}</p>
     </div>
 
     <button class="primary-btn" (click)="openCreateForm()">
-      + Add Daily Verse
+      {{ i18n.t('dailyVerses.addDailyVersePlus') }}
     </button>
   </div>
 
-  <div class="alert success" *ngIf="successMessage && !showForm">
-    {{ successMessage }}
+  <div class="alert success" *ngIf="successMessageKey && !showForm">
+    {{ i18n.t(successMessageKey) }}
   </div>
 
-  <div class="alert error" *ngIf="errorMessage && !showForm">
-    {{ errorMessage }}
+  <div
+    class="alert error"
+    *ngIf="(errorMessageKey || errorMessage) && !showForm"
+  >
+    {{ errorMessageKey ? i18n.t(errorMessageKey) : errorMessage }}
   </div>
 
   <div class="verses-card">
 
     <div class="loading-state" *ngIf="loading">
-      Loading daily verses...
+      {{ i18n.t('dailyVerses.loading') }}
     </div>
 
     <div class="empty-state"
          *ngIf="!loading && verses.length === 0">
       <div class="empty-icon">✝</div>
-      <h3>No daily verses yet</h3>
-      <p>Add today's verse to get started.</p>
+      <h3>{{ i18n.t('dailyVerses.emptyTitle') }}</h3>
+      <p>{{ i18n.t('dailyVerses.emptyText') }}</p>
       <button class="primary-btn" (click)="openCreateForm()">
-        Add Daily Verse
+        {{ i18n.t('dailyVerses.addDailyVerse') }}
       </button>
     </div>
 
@@ -77,18 +80,18 @@
 
         <div class="verse-actions">
           <span class="today-badge" *ngIf="isToday(verse)">
-            Today / ዛሬ
+            {{ i18n.t('dailyVerses.today') }}
           </span>
 
           <button class="secondary-btn"
                   (click)="openEditForm(verse)">
-            Edit
+            {{ i18n.t('dailyVerses.edit') }}
           </button>
 
           <button class="danger-btn"
                   [disabled]="deletingId === verse.id"
                   (click)="deleteVerse(verse)">
-            {{ deletingId === verse.id ? 'Deleting...' : 'Delete' }}
+            {{ deletingId === verse.id ? i18n.t('dailyVerses.deleting') : i18n.t('dailyVerses.delete') }}
           </button>
         </div>
 
@@ -109,8 +112,8 @@
 
       <div class="modal-header">
         <div>
-          <h2>{{ editing ? 'Edit Daily Verse' : 'Add Daily Verse' }}</h2>
-          <p>Enter the verse in Amharic, English, or both.</p>
+          <h2>{{ editing ? i18n.t('dailyVerses.editDailyVerse') : i18n.t('dailyVerses.addDailyVerse') }}</h2>
+          <p>{{ i18n.t('dailyVerses.formSubtitle') }}</p>
         </div>
 
         <button class="close-btn"
@@ -118,14 +121,14 @@
                 (click)="closeForm()">×</button>
       </div>
 
-      <div class="alert error" *ngIf="errorMessage">
-        {{ errorMessage }}
+      <div class="alert error" *ngIf="errorMessageKey || errorMessage">
+        {{ errorMessageKey ? i18n.t(errorMessageKey) : errorMessage }}
       </div>
 
       <form (ngSubmit)="saveVerse()">
 
         <div class="form-group">
-          <label>Verse Date *</label>
+          <label>{{ i18n.t('dailyVerses.verseDate') }}</label>
 
           <input
             type="date"
@@ -135,51 +138,51 @@
         </div>
 
         <div class="form-group">
-          <label>Amharic Verse / የአማርኛ ቃል</label>
+          <label>{{ i18n.t('dailyVerses.amharicVerse') }}</label>
 
           <textarea
             name="amharicText"
             rows="4"
             [(ngModel)]="form.amharicText"
-            placeholder="የዕለቱን ቃል በአማርኛ ይጻፉ...">
+            [placeholder]="i18n.t('dailyVerses.amharicVersePlaceholder')">
           </textarea>
         </div>
 
         <div class="form-group">
-          <label>Amharic Reference / ማጣቀሻ</label>
+          <label>{{ i18n.t('dailyVerses.amharicReference') }}</label>
 
           <input
             type="text"
             name="referenceAmharic"
             [(ngModel)]="form.referenceAmharic"
             maxlength="200"
-            placeholder="ለምሳሌ፦ መዝሙር 23፥1" />
+            [placeholder]="i18n.t('dailyVerses.amharicReferencePlaceholder')" />
         </div>
 
         <div class="form-group">
-          <label>English Verse</label>
+          <label>{{ i18n.t('dailyVerses.englishVerse') }}</label>
 
           <textarea
             name="englishText"
             rows="4"
             [(ngModel)]="form.englishText"
-            placeholder="Write the verse in English...">
+            [placeholder]="i18n.t('dailyVerses.englishVersePlaceholder')">
           </textarea>
         </div>
 
         <div class="form-group">
-          <label>English Reference</label>
+          <label>{{ i18n.t('dailyVerses.englishReference') }}</label>
 
           <input
             type="text"
             name="referenceEnglish"
             [(ngModel)]="form.referenceEnglish"
             maxlength="200"
-            placeholder="For example: Psalm 23:1" />
+            [placeholder]="i18n.t('dailyVerses.englishReferencePlaceholder')" />
         </div>
 
         <p class="form-note">
-          One verse per date. Each language you fill in needs its reference.
+          {{ i18n.t('dailyVerses.formNote') }}
         </p>
 
         <div class="modal-actions">
@@ -187,13 +190,13 @@
                   type="button"
                   [disabled]="saving"
                   (click)="closeForm()">
-            Cancel
+            {{ i18n.t('dailyVerses.cancel') }}
           </button>
 
           <button class="primary-btn"
                   type="submit"
                   [disabled]="saving">
-            {{ saving ? 'Saving...' : (editing ? 'Update Verse' : 'Save Verse') }}
+            {{ saving ? i18n.t('dailyVerses.saving') : (editing ? i18n.t('dailyVerses.updateVerse') : i18n.t('dailyVerses.saveVerse')) }}
           </button>
         </div>
 

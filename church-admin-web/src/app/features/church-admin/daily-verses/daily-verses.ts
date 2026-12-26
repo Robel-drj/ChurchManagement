@@ -7,6 +7,7 @@ import {
   DailyVerseService,
 } from '../../../core/service/daily-verse.service';
 import { AuthService } from '../../../core/service/auth.service';
+import { LanguageService } from '../../../core/i18n/language.service';
 
 @Component({
   selector: 'app-daily-verses',
@@ -16,6 +17,7 @@ import { AuthService } from '../../../core/service/auth.service';
   styleUrl: './daily-verses.scss',
 })
 export class DailyVerses implements OnInit {
+  readonly i18n = inject(LanguageService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   churchId = '';
@@ -26,8 +28,11 @@ export class DailyVerses implements OnInit {
   saving = false;
   deletingId: string | null = null;
 
+  // Local messages are translation keys so they follow the language;
+  // server messages are shown as the server sent them.
+  errorMessageKey = '';
   errorMessage = '';
-  successMessage = '';
+  successMessageKey = '';
 
   showForm = false;
   editing = false;
@@ -46,11 +51,17 @@ export class DailyVerses implements OnInit {
     private authService: AuthService
   ) {}
 
+  private clearMessages(): void {
+    this.errorMessageKey = '';
+    this.errorMessage = '';
+    this.successMessageKey = '';
+  }
+
   ngOnInit(): void {
     const membership = this.authService.getActiveMembership();
 
     if (!membership?.churchId) {
-      this.errorMessage = 'Please select a church first.';
+      this.errorMessageKey = 'dailyVerses.selectChurchFirst';
       return;
     }
 
@@ -72,8 +83,10 @@ export class DailyVerses implements OnInit {
       },
       error: (error) => {
         this.loading = false;
-        this.errorMessage =
-          error?.error?.message ?? 'Failed to load daily verses.';
+        this.errorMessage = error?.error?.message ?? '';
+        this.errorMessageKey = this.errorMessage
+          ? ''
+          : 'dailyVerses.loadFailed';
         this.cdr.markForCheck();
       },
     });
@@ -83,16 +96,14 @@ export class DailyVerses implements OnInit {
     this.resetForm();
     this.editing = false;
     this.editingVerseId = null;
-    this.errorMessage = '';
-    this.successMessage = '';
+    this.clearMessages();
     this.showForm = true;
   }
 
   openEditForm(verse: DailyVerse): void {
     this.editing = true;
     this.editingVerseId = verse.id;
-    this.errorMessage = '';
-    this.successMessage = '';
+    this.clearMessages();
 
     this.form = {
       verseDate: this.toDateValue(verse.verseDate),
@@ -140,14 +151,13 @@ export class DailyVerses implements OnInit {
     const validationError = this.validate(payload);
 
     if (validationError) {
-      this.errorMessage = validationError;
-      this.successMessage = '';
+      this.clearMessages();
+      this.errorMessageKey = validationError;
       return;
     }
 
     this.saving = true;
-    this.errorMessage = '';
-    this.successMessage = '';
+    this.clearMessages();
 
     const request =
       this.editing && this.editingVerseId
@@ -167,20 +177,21 @@ export class DailyVerses implements OnInit {
         this.resetForm();
         this.editing = false;
         this.editingVerseId = null;
-        this.successMessage = wasEditing
-          ? 'Daily verse updated successfully.'
-          : 'Daily verse saved successfully.';
+        this.successMessageKey = wasEditing
+          ? 'dailyVerses.updated'
+          : 'dailyVerses.saved';
         this.loadVerses();
       },
       error: (error) => {
         this.saving = false;
         // Keep the form open so the verse can be corrected, for
         // example when the server returns 409 for a duplicate date.
-        this.errorMessage =
-          error?.error?.message ??
-          (this.editing
-            ? 'Failed to update daily verse.'
-            : 'Failed to save daily verse.');
+        this.errorMessage = error?.error?.message ?? '';
+        this.errorMessageKey = this.errorMessage
+          ? ''
+          : this.editing
+            ? 'dailyVerses.updateFailed'
+            : 'dailyVerses.saveFailed';
         this.cdr.markForCheck();
       },
     });
@@ -194,28 +205,32 @@ export class DailyVerses implements OnInit {
 
     if (
       !window.confirm(
-        `Delete the daily verse for ${this.toDateValue(verse.verseDate)} (${reference}) permanently?`
+        this.i18n.t('dailyVerses.deleteConfirm', {
+          date: this.toDateValue(verse.verseDate),
+          reference,
+        })
       )
     ) {
       return;
     }
 
     this.deletingId = verse.id;
-    this.errorMessage = '';
-    this.successMessage = '';
+    this.clearMessages();
 
     this.dailyVerseService
       .deleteDailyVerse(this.churchId, verse.id)
       .subscribe({
         next: () => {
           this.deletingId = null;
-          this.successMessage = 'Daily verse deleted successfully.';
+          this.successMessageKey = 'dailyVerses.deleted';
           this.loadVerses();
         },
         error: (error) => {
           this.deletingId = null;
-          this.errorMessage =
-            error?.error?.message ?? 'Failed to delete daily verse.';
+          this.errorMessage = error?.error?.message ?? '';
+          this.errorMessageKey = this.errorMessage
+            ? ''
+            : 'dailyVerses.deleteFailed';
           this.cdr.markForCheck();
         },
       });
@@ -223,27 +238,27 @@ export class DailyVerses implements OnInit {
 
   private validate(payload: DailyVerseRequest): string {
     if (!payload.verseDate) {
-      return 'Verse date is required.';
+      return 'dailyVerses.dateRequired';
     }
 
     if (!payload.amharicText && !payload.englishText) {
-      return 'Enter the verse in Amharic, English, or both.';
+      return 'dailyVerses.textRequired';
     }
 
     if (payload.amharicText && !payload.referenceAmharic) {
-      return 'Enter the Amharic reference for the Amharic verse.';
+      return 'dailyVerses.amharicReferenceRequired';
     }
 
     if (payload.englishText && !payload.referenceEnglish) {
-      return 'Enter the English reference for the English verse.';
+      return 'dailyVerses.englishReferenceRequired';
     }
 
     if (!payload.amharicText && payload.referenceAmharic) {
-      return 'Enter the Amharic verse text, or remove its reference.';
+      return 'dailyVerses.amharicTextOrRemoveReference';
     }
 
     if (!payload.englishText && payload.referenceEnglish) {
-      return 'Enter the English verse text, or remove its reference.';
+      return 'dailyVerses.englishTextOrRemoveReference';
     }
 
     return '';
