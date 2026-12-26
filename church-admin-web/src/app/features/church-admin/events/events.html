@@ -3,21 +3,21 @@
 
   <div class="page-header">
     <div>
-      <h1>Church Events</h1>
-      <p>Create and manage church activities, meetings, programs and celebrations.</p>
+      <h1>{{ i18n.t('churchAdmin.events.title') }}</h1>
+      <p>{{ i18n.t('churchAdmin.events.subtitle') }}</p>
     </div>
 
     <button class="primary-btn" (click)="openCreateForm()">
-      + Create Event
+      {{ i18n.t('churchAdmin.events.createEventPlus') }}
     </button>
   </div>
 
-  <div class="alert success" *ngIf="successMessage">
-    {{ successMessage }}
+  <div class="alert success" *ngIf="successMessage || successMessageKey">
+    {{ successMessageKey ? i18n.t(successMessageKey) : successMessage }}
   </div>
 
-  <div class="alert error" *ngIf="errorMessage">
-    {{ errorMessage }}
+  <div class="alert error" *ngIf="errorMessage || errorMessageKey">
+    {{ errorMessageKey ? i18n.t(errorMessageKey, errorMessageParams) : errorMessage }}
   </div>
 
   <div class="filter-card">
@@ -25,23 +25,23 @@
     <input
       type="text"
       [(ngModel)]="search"
-      placeholder="Search events..."
+      [placeholder]="i18n.t('churchAdmin.events.searchPlaceholder')"
       (keyup.enter)="applyFilters()"/>
 
     <select [(ngModel)]="statusFilter">
-      <option value="">All statuses</option>
-      <option value="draft">Draft</option>
-      <option value="published">Published</option>
-      <option value="cancelled">Cancelled</option>
-      <option value="completed">Completed</option>
+      <option value="">{{ i18n.t('churchAdmin.shared.allStatuses') }}</option>
+      <option value="draft">{{ i18n.t('churchAdmin.shared.statusDraft') }}</option>
+      <option value="published">{{ i18n.t('churchAdmin.shared.statusPublished') }}</option>
+      <option value="cancelled">{{ i18n.t('churchAdmin.shared.statusCancelled') }}</option>
+      <option value="completed">{{ i18n.t('churchAdmin.shared.statusCompleted') }}</option>
     </select>
 
     <button class="primary-btn" (click)="applyFilters()">
-      Search
+      {{ i18n.t('churchAdmin.shared.search') }}
     </button>
 
     <button class="secondary-btn" (click)="resetFilters()">
-      Reset
+      {{ i18n.t('churchAdmin.shared.reset') }}
     </button>
 
   </div>
@@ -49,16 +49,16 @@
   <div class="events-card">
 
     <div class="loading-state" *ngIf="loading">
-      Loading events...
+      {{ i18n.t('churchAdmin.events.loading') }}
     </div>
 
     <div class="empty-state"
          *ngIf="!loading && events.length === 0">
       <div class="empty-icon">📅</div>
-      <h3>No events found</h3>
-      <p>Create an event to get started.</p>
+      <h3>{{ i18n.t('churchAdmin.events.noEventsFound') }}</h3>
+      <p>{{ i18n.t('churchAdmin.events.noEventsText') }}</p>
       <button class="primary-btn" (click)="openCreateForm()">
-        Create Event
+        {{ i18n.t('churchAdmin.events.createEvent') }}
       </button>
     </div>
 
@@ -84,14 +84,14 @@
           <h3>{{ event.title }}</h3>
 
           <p class="event-description">
-            {{ event.description || 'No description available.' }}
+            {{ event.description || i18n.t('churchAdmin.events.noDescriptionAvailable') }}
           </p>
 
           <div class="event-meta">
             <span *ngIf="event.location">📍 {{ event.location }}</span>
             <span>🕒 {{ event.start_date | date:'short' }}</span>
             <span *ngIf="event.end_date">
-              Until {{ event.end_date | date:'short' }}
+              {{ i18n.t('churchAdmin.events.until') }} {{ event.end_date | date:'short' }}
             </span>
           </div>
         </div>
@@ -99,12 +99,12 @@
         <div class="event-actions">
           <span class="status-badge"
                 [ngClass]="getStatusClass(event.status)">
-            {{ event.status }}
+            {{ statusLabel(event.status) }}
           </span>
 
           <button class="secondary-btn"
                   (click)="openDetails(event)">
-            Details
+            {{ i18n.t('churchAdmin.shared.details') }}
           </button>
         </div>
 
@@ -118,15 +118,15 @@
       <button class="secondary-btn"
               [disabled]="page <= 1"
               (click)="previousPage()">
-        Previous
+        {{ i18n.t('churchAdmin.shared.previous') }}
       </button>
 
-      <span>Page {{ page }} of {{ totalPages }}</span>
+      <span>{{ i18n.t('churchAdmin.shared.pageOf', { page: '' + page, total: '' + totalPages }) }}</span>
 
       <button class="secondary-btn"
               [disabled]="page >= totalPages"
               (click)="nextPage()">
-        Next
+        {{ i18n.t('churchAdmin.shared.next') }}
       </button>
 
     </div>
@@ -144,8 +144,8 @@
 
       <div class="modal-header">
         <div>
-          <h2>{{ editing ? 'Edit Event' : 'Create Event' }}</h2>
-          <p>Enter event details below.</p>
+          <h2>{{ editing ? i18n.t('churchAdmin.events.editEvent') : i18n.t('churchAdmin.events.createEvent') }}</h2>
+          <p>{{ i18n.t('churchAdmin.events.enterDetails') }}</p>
         </div>
 
         <button class="close-btn"
@@ -155,7 +155,7 @@
       <form (ngSubmit)="saveEvent()">
 
         <div class="form-group">
-          <label>Event Title *</label>
+          <label>{{ i18n.t('churchAdmin.events.eventTitleRequired') }}</label>
 
           <input
             type="text"
@@ -163,36 +163,36 @@
             [(ngModel)]="form.title"
             maxlength="200"
             required
-            placeholder="Enter event title"/>
+            [placeholder]="i18n.t('churchAdmin.events.eventTitlePlaceholder')"/>
         </div>
 
         <div class="form-group">
-          <label>Description</label>
+          <label>{{ i18n.t('churchAdmin.shared.description') }}</label>
 
           <textarea
             name="description"
             rows="5"
             [(ngModel)]="form.description"
             maxlength="10000"
-            placeholder="Describe the event...">
+            [placeholder]="i18n.t('churchAdmin.events.descriptionPlaceholder')">
           </textarea>
         </div>
 
         <div class="form-group">
-          <label>Location</label>
+          <label>{{ i18n.t('churchAdmin.shared.location') }}</label>
 
           <input
             type="text"
             name="location"
             [(ngModel)]="form.location"
             maxlength="500"
-            placeholder="Event location"/>
+            [placeholder]="i18n.t('churchAdmin.events.locationPlaceholder')"/>
         </div>
 
         <div class="form-grid">
 
           <div class="form-group">
-            <label>Start Date *</label>
+            <label>{{ i18n.t('churchAdmin.events.startDateRequired') }}</label>
 
             <input
               type="datetime-local"
@@ -202,7 +202,7 @@
           </div>
 
           <div class="form-group">
-            <label>End Date</label>
+            <label>{{ i18n.t('churchAdmin.events.endDate') }}</label>
 
             <input
               type="datetime-local"
@@ -213,7 +213,7 @@
         </div>
 
         <div class="form-group">
-          <label>Event Images / Videos</label>
+          <label>{{ i18n.t('churchAdmin.events.eventMediaLabel') }}</label>
 
           <div class="file-picker">
             <input
@@ -222,7 +222,7 @@
               multiple
               (change)="onFilesSelected($event)"/>
 
-            <p>Select images or videos to attach to this event.</p>
+            <p>{{ i18n.t('churchAdmin.events.selectMediaText') }}</p>
           </div>
         </div>
 
@@ -255,7 +255,7 @@
         </div>
 
         <div class="form-note">
-          Events are initially saved as drafts. You can publish them after creation.
+          {{ i18n.t('churchAdmin.events.draftNote') }}
         </div>
 
         <div class="modal-actions">
@@ -264,14 +264,14 @@
             class="secondary-btn"
             [disabled]="saving"
             (click)="closeForm()">
-            Close
+            {{ i18n.t('churchAdmin.shared.close') }}
           </button>
 
           <button
             type="submit"
             class="primary-btn"
             [disabled]="saving || uploading">
-            {{ saving ? (uploading ? 'Uploading media...' : 'Saving...') : (editing ? 'Update Event' : 'Create Event') }}
+            {{ saving ? (uploading ? i18n.t('churchAdmin.events.uploadingMedia') : i18n.t('churchAdmin.shared.saving')) : (editing ? i18n.t('churchAdmin.events.updateEvent') : i18n.t('churchAdmin.events.createEvent')) }}
           </button>
         </div>
 
@@ -292,7 +292,7 @@
       <div class="modal-header">
         <div>
           <h2>{{ selectedEvent.title }}</h2>
-          <p>Event details and management</p>
+          <p>{{ i18n.t('churchAdmin.events.detailsSubtitle') }}</p>
         </div>
 
         <button class="close-btn"
@@ -302,37 +302,37 @@
       <div class="details-content">
 
         <div class="detail-row">
-          <label>Status</label>
+          <label>{{ i18n.t('churchAdmin.shared.status') }}</label>
           <span class="status-badge"
                 [ngClass]="getStatusClass(selectedEvent.status)">
-            {{ selectedEvent.status }}
+            {{ statusLabel(selectedEvent.status) }}
           </span>
         </div>
 
         <div class="detail-row">
-          <label>Description</label>
-          <p>{{ selectedEvent.description || 'No description' }}</p>
+          <label>{{ i18n.t('churchAdmin.shared.description') }}</label>
+          <p>{{ selectedEvent.description || i18n.t('churchAdmin.events.noDescription') }}</p>
         </div>
 
         <div class="detail-row">
-          <label>Location</label>
-          <p>{{ selectedEvent.location || 'Not specified' }}</p>
+          <label>{{ i18n.t('churchAdmin.shared.location') }}</label>
+          <p>{{ selectedEvent.location || i18n.t('churchAdmin.shared.notSpecified') }}</p>
         </div>
 
         <div class="detail-row">
-          <label>Start</label>
+          <label>{{ i18n.t('churchAdmin.events.start') }}</label>
           <p>{{ selectedEvent.start_date | date:'fullDate' }} · {{ selectedEvent.start_date | date:'shortTime' }}</p>
         </div>
 
         <div class="detail-row">
-          <label>End</label>
-          <p>{{ selectedEvent.end_date ? (selectedEvent.end_date | date:'medium') : 'Not specified' }}</p>
+          <label>{{ i18n.t('churchAdmin.events.end') }}</label>
+          <p>{{ selectedEvent.end_date ? (selectedEvent.end_date | date:'medium') : i18n.t('churchAdmin.shared.notSpecified') }}</p>
         </div>
 
         <div class="event-media-section"
              *ngIf="selectedEvent.media?.length">
 
-          <h3>Event Media</h3>
+          <h3>{{ i18n.t('churchAdmin.events.eventMedia') }}</h3>
 
           <div class="event-media-grid">
 
@@ -349,7 +349,7 @@
 
               <button class="remove-media-btn"
                       (click)="deleteMedia(media)">
-                Remove
+                {{ i18n.t('churchAdmin.shared.remove') }}
               </button>
 
               </div>
@@ -364,43 +364,43 @@
 
         <button class="secondary-btn"
                 (click)="closeDetails()">
-          Close
+          {{ i18n.t('churchAdmin.shared.close') }}
         </button>
 
         <button class="secondary-btn"
                 *ngIf="selectedEvent.status === 'draft' || selectedEvent.status === 'published'"
                 (click)="openEditForm(selectedEvent)">
-          Edit
+          {{ i18n.t('churchAdmin.shared.edit') }}
         </button>
 
         <button class="primary-btn"
                 *ngIf="selectedEvent.status === 'draft'"
                 (click)="performAction(selectedEvent, 'publish')">
-          Publish
+          {{ i18n.t('churchAdmin.shared.publish') }}
         </button>
 
         <button class="secondary-btn"
                 *ngIf="selectedEvent.status === 'published'"
                 (click)="performAction(selectedEvent, 'unpublish')">
-          Unpublish
+          {{ i18n.t('churchAdmin.shared.unpublish') }}
         </button>
 
         <button class="secondary-btn"
                 *ngIf="selectedEvent.status === 'published'"
                 (click)="performAction(selectedEvent, 'complete')">
-          Complete
+          {{ i18n.t('churchAdmin.events.complete') }}
         </button>
 
         <button class="danger-btn"
                 *ngIf="selectedEvent.status === 'draft' || selectedEvent.status === 'published'"
                 (click)="performAction(selectedEvent, 'cancel')">
-          Cancel Event
+          {{ i18n.t('churchAdmin.events.cancelEvent') }}
         </button>
 
         <button class="danger-btn"
                 *ngIf="selectedEvent.status === 'draft' || selectedEvent.status === 'cancelled' || selectedEvent.status === 'completed'"
                 (click)="deleteEvent(selectedEvent)">
-          Delete
+          {{ i18n.t('churchAdmin.shared.delete') }}
         </button>
 
       </div>

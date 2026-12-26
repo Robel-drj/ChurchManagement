@@ -1,6 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+
+import { LanguageService } from '../../../core/i18n/language.service';
 
 @Component({
   selector: 'app-content-creator-sidebar',
@@ -9,4 +11,6 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
   templateUrl: './content-creator-sidebar.html',
   styleUrl: './content-creator-sidebar.scss',
 })
-export class ContentCreatorSidebar {}
+export class ContentCreatorSidebar {
+  readonly i18n = inject(LanguageService);
+}

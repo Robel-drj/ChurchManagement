@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { NotificationService, ChurchNotification, NotificationType, NotificationTarget, CreateNotificationRequest } from '../../../core/service/notification.service';
 import { AuthService } from '../../../core/service/auth.service';
 import { ChurchMember, MemberService } from '../../../core/service/member.service';
+import { LanguageService } from '../../../core/i18n/language.service';
 @Component({
   selector: 'app-notifications',
   standalone: true,
@@ -12,6 +13,7 @@ import { ChurchMember, MemberService } from '../../../core/service/member.servic
   styleUrl: './notifications.scss',
 })
 export class Notifications implements OnInit {
+  readonly i18n = inject(LanguageService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   churchId = '';
@@ -21,8 +23,12 @@ export class Notifications implements OnInit {
   loading = false;
   saving = false;
   cancelling = false;
+  // Local messages are translation keys; server messages pass through.
   errorMessage = '';
+  errorMessageKey = '';
   successMessage = '';
+  successMessageKey = '';
+  successMessageParams: Record<string, string> = {};
 
   selectedNotification: ChurchNotification | null = null;
 
@@ -36,11 +42,12 @@ export class Notifications implements OnInit {
 
   statusFilter = '';
 
+  // label holds a translation key, resolved with i18n.t in the template.
   notificationTypes: { label: string; value: NotificationType }[] = [
-    { label: 'General', value: 'general' },
-    { label: 'Announcement', value: 'announcement' },
-    { label: 'Event', value: 'event' },
-    { label: 'Payment', value: 'payment' }
+    { label: 'churchAdmin.notifications.general', value: 'general' },
+    { label: 'churchAdmin.notifications.announcement', value: 'announcement' },
+    { label: 'churchAdmin.notifications.eventType', value: 'event' },
+    { label: 'churchAdmin.notifications.payment', value: 'payment' }
   ];
 
   form: CreateNotificationRequest = {
@@ -61,6 +68,7 @@ recipientTotalPages = 0;
 recipientLoading = false;
 recipientSearched = false;
 recipientError = '';
+recipientErrorKey = '';
 private submittedRecipientSearch = '';
 
   constructor(
@@ -72,7 +80,7 @@ private submittedRecipientSearch = '';
     const membership = this.authService.getActiveMembership();
 
     if (!membership?.churchId) {
-      this.errorMessage = 'Please select a church first.';
+      this.errorMessageKey = 'churchAdmin.shared.selectChurchFirst';
       return;
     }
 
@@ -83,6 +91,7 @@ private submittedRecipientSearch = '';
   loadNotifications(): void {
     this.loading = true;
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.cdr.markForCheck();
 
     this.notificationService.getNotifications(
@@ -100,8 +109,7 @@ private submittedRecipientSearch = '';
       },
       error: (error) => {
         this.loading = false;
-        this.errorMessage =
-          error?.error?.message ?? 'Failed to load notifications.';
+        this.setErrorMessage(error, 'churchAdmin.notifications.loadFailed');
         this.cdr.markForCheck();
       },
     });
@@ -133,7 +141,9 @@ private submittedRecipientSearch = '';
     this.showDetails = false;
     this.selectedNotification = null;
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
   }
 
   closeCreateForm(): void {
@@ -159,6 +169,7 @@ this.recipientTotalPages = 0;
 this.recipientLoading = false;
 this.recipientSearched = false;
 this.recipientError = '';
+this.recipientErrorKey = '';
   }
 searchRecipients(page = 1): void {
   if (!this.churchId || this.recipientLoading) return;
@@ -170,6 +181,7 @@ searchRecipients(page = 1): void {
   const requestId = ++this.recipientRequestId;
   this.recipientLoading = true;
   this.recipientError = '';
+  this.recipientErrorKey = '';
 
   this.memberService
     .getMembers(this.churchId, page, 20, this.submittedRecipientSearch)
@@ -192,7 +204,11 @@ searchRecipients(page = 1): void {
         this.recipientLoading = false;
         this.recipientResults = [];
         this.recipientTotalPages = 0;
-        this.recipientError = error?.error?.message ?? 'Could not load members.';
+        this.recipientError = error?.error?.message ?? '';
+        this.recipientErrorKey =
+          error?.error?.message != null
+            ? ''
+            : 'churchAdmin.notifications.recipientLoadFailed';
         this.cdr.markForCheck();
       },
     });
@@ -218,12 +234,14 @@ toggleRecipient(member: ChurchMember): void {
     const message = this.form.message.trim();
 
     if (title.length < 3 || title.length > 200) {
-      this.errorMessage = 'Title must be between 3 and 200 characters.';
+      this.errorMessage = '';
+      this.errorMessageKey = 'churchAdmin.notifications.titleLength';
       return;
     }
 
     if (message.length < 3 || message.length > 5000) {
-      this.errorMessage = 'Message must be between 3 and 5000 characters.';
+      this.errorMessage = '';
+      this.errorMessageKey = 'churchAdmin.notifications.messageLength';
       return;
     }
 
@@ -235,7 +253,8 @@ toggleRecipient(member: ChurchMember): void {
 
     if (payload.target_type === 'selected') {
   if (!this.selectedRecipients.length) {
-    this.errorMessage = 'Select at least one member.';
+    this.errorMessage = '';
+    this.errorMessageKey = 'churchAdmin.notifications.selectMemberError';
     return;
   }
 
@@ -248,7 +267,9 @@ toggleRecipient(member: ChurchMember): void {
 
     this.saving = true;
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
 
     this.notificationService.createNotification(
       this.churchId,
@@ -260,16 +281,18 @@ toggleRecipient(member: ChurchMember): void {
         this.resetForm();
         this.page = 1;
 
-        this.successMessage =
-          `Notification sent successfully to ${response.data.recipient_count} recipients.`;
+        this.successMessage = '';
+        this.successMessageKey = 'churchAdmin.notifications.sentSuccess';
+        this.successMessageParams = {
+          count: '' + response.data.recipient_count,
+        };
 
         this.cdr.markForCheck();
         this.loadNotifications();
       },
       error: (error) => {
         this.saving = false;
-        this.errorMessage =
-          error?.error?.message ?? 'Failed to send notification.';
+        this.setErrorMessage(error, 'churchAdmin.notifications.sendFailed');
         this.cdr.markForCheck();
       },
     });
@@ -292,14 +315,18 @@ toggleRecipient(member: ChurchMember): void {
     }
 
     const confirmed = window.confirm(
-      `Cancel this notification "${notification.title}"?`
+      this.i18n.t('churchAdmin.notifications.cancelConfirm', {
+        title: notification.title,
+      })
     );
 
     if (!confirmed) return;
 
     this.cancelling = true;
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
 
     this.notificationService.cancelNotification(
       this.churchId,
@@ -309,14 +336,14 @@ toggleRecipient(member: ChurchMember): void {
         this.cancelling = false;
         this.showDetails = false;
         this.selectedNotification = null;
-        this.successMessage = 'Notification cancelled successfully.';
+        this.successMessage = '';
+        this.successMessageKey = 'churchAdmin.notifications.cancelledSuccess';
         this.cdr.markForCheck();
         this.loadNotifications();
       },
       error: (error) => {
         this.cancelling = false;
-        this.errorMessage =
-          error?.error?.message ?? 'Failed to cancel notification.';
+        this.setErrorMessage(error, 'churchAdmin.notifications.cancelFailed');
         this.cdr.markForCheck();
       },
     });
@@ -334,7 +361,31 @@ toggleRecipient(member: ChurchMember): void {
   }
 
   getTypeLabel(type: string): string {
-    return type.charAt(0).toUpperCase() + type.slice(1);
+    const keys: Record<string, string> = {
+      general: 'churchAdmin.notifications.general',
+      announcement: 'churchAdmin.notifications.announcement',
+      event: 'churchAdmin.notifications.eventType',
+      payment: 'churchAdmin.notifications.payment',
+    };
+    const key = keys[type];
+    return key
+      ? this.i18n.t(key)
+      : type.charAt(0).toUpperCase() + type.slice(1);
+  }
+
+  statusLabel(status: string): string {
+    const keys: Record<string, string> = {
+      sent: 'churchAdmin.shared.statusSent',
+      cancelled: 'churchAdmin.shared.statusCancelled',
+    };
+    const key = keys[status];
+    return key ? this.i18n.t(key) : status;
+  }
+
+  private setErrorMessage(error: any, fallbackKey: string): void {
+    this.errorMessage = error?.error?.message ?? '';
+    this.errorMessageKey =
+      error?.error?.message != null ? '' : fallbackKey;
   }
 
   trackByNotification(

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MemberService } from '../../../core/service/member.service';
 import { AuthService } from '../../../core/service/auth.service';
+import { LanguageService } from '../../../core/i18n/language.service';
 
 interface SecretaryMember {
   membership_id: string;
@@ -23,12 +24,15 @@ interface SecretaryMember {
   styleUrl: './dashboard.scss',
 })
 export class SecretaryDashboard implements OnInit {
+  readonly i18n = inject(LanguageService);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
 
   churchId = '';
   churchName = '';
 
   loading = false;
+  // Local messages are translation keys; server messages pass through.
+  errorMessageKey = '';
   errorMessage = '';
 
   members: SecretaryMember[] = [];
@@ -48,7 +52,7 @@ export class SecretaryDashboard implements OnInit {
     const membership = this.authService.getActiveMembership();
 
     if (!membership?.churchId) {
-      this.errorMessage = 'Please select a church first.';
+      this.errorMessageKey = 'roles.shared.selectChurchFirst';
       return;
     }
 
@@ -60,6 +64,7 @@ export class SecretaryDashboard implements OnInit {
 
   loadMembers(): void {
     this.loading = true;
+    this.errorMessageKey = '';
     this.errorMessage = '';
 
     this.memberService.getMembers(
@@ -100,8 +105,10 @@ export class SecretaryDashboard implements OnInit {
       },
       error: (error) => {
         this.loading = false;
-        this.errorMessage =
-          error?.error?.message ?? 'Failed to load members.';
+        this.errorMessage = error?.error?.message ?? '';
+        this.errorMessageKey = this.errorMessage
+          ? ''
+          : 'roles.secretaryDashboard.loadFailed';
         this.changeDetectorRef.markForCheck();
       },
     });
@@ -123,6 +130,19 @@ export class SecretaryDashboard implements OnInit {
         new Date(a.joined_at).getTime()
       )
       .slice(0, 8);
+  }
+
+  statusLabel(status: string): string {
+    switch (status) {
+      case 'active':
+        return this.i18n.t('roles.secretaryDashboard.statusActive');
+      case 'pending':
+        return this.i18n.t('roles.secretaryDashboard.statusPending');
+      case 'suspended':
+        return this.i18n.t('roles.secretaryDashboard.statusSuspended');
+      default:
+        return status;
+    }
   }
 
   trackByMember(index: number, member: SecretaryMember): string {

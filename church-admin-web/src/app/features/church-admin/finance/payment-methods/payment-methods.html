@@ -3,51 +3,50 @@
 
   <div class="page-header">
     <div>
-      <h1>Payment Methods</h1>
-      <p>Manage the payment methods your church accepts.</p>
+      <h1>{{ i18n.t('menus.paymentMethods') }}</h1>
+      <p>{{ i18n.t('finance.paymentMethods.subtitle') }}</p>
     </div>
 
     <button class="primary-btn" type="button" (click)="openCreateForm()">
-      + Add Payment Method
+      {{ i18n.t('finance.paymentMethods.addMethodPlus') }}
     </button>
   </div>
 
-  <div *ngIf="errorMessage" class="alert alert-error">
-    <span>{{ errorMessage }}</span>
-    <button type="button" (click)="errorMessage = ''">×</button>
+  <div *ngIf="errorMessage || errorMessageKey" class="alert alert-error">
+    <span>{{ errorMessageKey ? i18n.t(errorMessageKey) : errorMessage }}</span>
+    <button type="button" (click)="errorMessage = ''; errorMessageKey = ''">×</button>
   </div>
 
-  <div *ngIf="successMessage" class="alert alert-success">
-    <span>{{ successMessage }}</span>
-    <button type="button" (click)="successMessage = ''">×</button>
+  <div *ngIf="successMessage || successMessageKey" class="alert alert-success">
+    <span>{{ successMessageKey ? i18n.t(successMessageKey) : successMessage }}</span>
+    <button type="button" (click)="successMessage = ''; successMessageKey = ''">×</button>
   </div>
 
   <div class="info-banner">
-    <strong>Payment information:</strong>
-    Keep account details accurate. Members and authorized finance staff may
-    use this information when making or recording contributions.
+    <strong>{{ i18n.t('finance.paymentMethods.infoTitle') }}</strong>
+    {{ i18n.t('finance.paymentMethods.infoText') }}
   </div>
 <section *ngIf="canManageSantimPay"
          class="methods-card santimpay-settings"
          aria-labelledby="santimpay-title">
   <header class="santimpay-header">
-  <h2 id="santimpay-title">SantimPay Setup</h2>
-  <p>Connect your church’s merchant account to accept online contributions.</p>
+  <h2 id="santimpay-title">{{ i18n.t('finance.paymentMethods.santimPayTitle') }}</h2>
+  <p>{{ i18n.t('finance.paymentMethods.santimPaySubtitle') }}</p>
 </header>
 
-  <p *ngIf="santimPayNotice" role="status">{{ santimPayNotice }}</p>
-  <p *ngIf="santimPayError" role="alert">{{ santimPayError }}</p>
+  <p *ngIf="santimPayNotice || santimPayNoticeKey" role="status">{{ santimPayNoticeKey ? i18n.t(santimPayNoticeKey) : santimPayNotice }}</p>
+  <p *ngIf="santimPayError || santimPayErrorKey" role="alert">{{ santimPayErrorKey ? i18n.t(santimPayErrorKey) : santimPayError }}</p>
   <p *ngIf="!santimPayAccount && !santimPayError" role="status">
-    Loading SantimPay settings…
+    {{ i18n.t('finance.paymentMethods.santimPayLoading') }}
   </p>
 
   <form *ngIf="santimPayAccount as account"
         #santimPayForm="ngForm"
         (ngSubmit)="saveSantimPayAccount()">
-    <p>Environment: {{ account.environment }}</p>
+    <p>{{ i18n.t('finance.paymentMethods.environment', { environment: account.environment }) }}</p>
 
     <div class="form-group">
-      <label for="santimpay-merchant">Merchant ID</label>
+      <label for="santimpay-merchant">{{ i18n.t('finance.paymentMethods.merchantId') }}</label>
       <input id="santimpay-merchant"
              name="santimPayMerchantId"
              [(ngModel)]="santimPayMerchantId"
@@ -57,7 +56,7 @@
     </div>
 
     <div class="form-group">
-      <label for="santimpay-key">Private key (PEM)</label>
+      <label for="santimpay-key">{{ i18n.t('finance.paymentMethods.privateKey') }}</label>
       <textarea id="santimpay-key"
                 name="santimPayPrivateKey"
                 [(ngModel)]="santimPayPrivateKey"
@@ -72,7 +71,7 @@
     <button class="primary-btn"
             type="submit"
             [disabled]="santimPaySaving || santimPayForm.invalid">
-      {{ santimPaySaving ? 'Saving…' : 'Save SantimPay credentials' }}
+      {{ santimPaySaving ? i18n.t('finance.paymentMethods.santimPaySaving') : i18n.t('finance.paymentMethods.saveSantimPayCredentials') }}
     </button>
   </form>
 </section>
@@ -80,20 +79,20 @@
 
     <div class="toolbar">
       <div>
-        <h2>Active Payment Methods</h2>
-        <p>{{ paymentMethods.length }} active method(s)</p>
+        <h2>{{ i18n.t('finance.paymentMethods.activeMethodsTitle') }}</h2>
+        <p>{{ i18n.t('finance.paymentMethods.activeMethodCount', { count: paymentMethods.length.toString() }) }}</p>
       </div>
 
       <input
         type="search"
         name="methodSearch"
         [(ngModel)]="searchTerm"
-        placeholder="Search payment methods..."
+        [placeholder]="i18n.t('finance.paymentMethods.searchPlaceholder')"
       />
     </div>
 
     <div *ngIf="loading" class="loading-state">
-      Loading payment methods...
+      {{ i18n.t('finance.paymentMethods.loading') }}
     </div>
 
     <div
@@ -101,15 +100,15 @@
       class="empty-state"
     >
       <div class="empty-icon">💳</div>
-      <h3>No payment methods found</h3>
-      <p>Create a payment method to start recording contributions.</p>
+      <h3>{{ i18n.t('finance.paymentMethods.emptyTitle') }}</h3>
+      <p>{{ i18n.t('finance.paymentMethods.emptyText') }}</p>
 
       <button
         class="primary-btn"
         type="button"
         (click)="openCreateForm()"
       >
-        Add Payment Method
+        {{ i18n.t('finance.paymentMethods.addMethod') }}
       </button>
     </div>
 
@@ -123,7 +122,7 @@
           <div class="method-icon">💳</div>
 
           <span class="status-badge">
-            Active
+            {{ i18n.t('finance.common.active') }}
           </span>
         </div>
 
@@ -131,22 +130,22 @@
 
         <div class="method-details">
           <div *ngIf="method.provider">
-            <span>Provider</span>
+            <span>{{ i18n.t('finance.paymentMethods.provider') }}</span>
             <strong>{{ method.provider }}</strong>
           </div>
 
           <div *ngIf="method.account_name">
-            <span>Account Name</span>
+            <span>{{ i18n.t('finance.paymentMethods.accountName') }}</span>
             <strong>{{ method.account_name }}</strong>
           </div>
 
           <div *ngIf="method.account_number">
-            <span>Account Number</span>
+            <span>{{ i18n.t('finance.paymentMethods.accountNumber') }}</span>
             <strong>{{ method.account_number }}</strong>
           </div>
 
           <div *ngIf="method.instructions">
-            <span>Instructions</span>
+            <span>{{ i18n.t('finance.paymentMethods.instructions') }}</span>
             <p>{{ method.instructions }}</p>
           </div>
         </div>
@@ -157,7 +156,7 @@
             type="button"
             (click)="openEditForm(method)"
           >
-            Edit
+            {{ i18n.t('finance.common.edit') }}
           </button>
 
           <button
@@ -165,7 +164,7 @@
             type="button"
             (click)="deactivateMethod(method)"
           >
-            Deactivate
+            {{ i18n.t('finance.common.deactivate') }}
           </button>
         </div>
 
@@ -186,10 +185,10 @@
     <div class="modal-header">
       <div>
         <h2>
-          {{ editingMethod ? 'Edit Payment Method' : 'Add Payment Method' }}
+          {{ editingMethod ? i18n.t('finance.paymentMethods.editMethod') : i18n.t('finance.paymentMethods.addMethod') }}
         </h2>
         <p>
-          Enter the payment method information.
+          {{ i18n.t('finance.paymentMethods.formSubtitle') }}
         </p>
       </div>
 
@@ -201,7 +200,7 @@
     <form (ngSubmit)="savePaymentMethod()">
 
       <div class="form-group">
-        <label>Payment Method Name *</label>
+        <label>{{ i18n.t('finance.paymentMethods.methodNameRequired') }}</label>
         <input
           type="text"
           name="method_name"
@@ -209,23 +208,23 @@
           required
           minlength="2"
           maxlength="100"
-          placeholder="Example: Bank Transfer"
+          [placeholder]="i18n.t('finance.paymentMethods.methodNamePlaceholder')"
         />
       </div>
 
       <div class="form-group">
-        <label>Provider</label>
+        <label>{{ i18n.t('finance.paymentMethods.provider') }}</label>
         <input
           type="text"
           name="provider"
           [(ngModel)]="form.provider"
           maxlength="150"
-          placeholder="Example: Commercial Bank"
+          [placeholder]="i18n.t('finance.paymentMethods.providerPlaceholder')"
         />
       </div>
 
       <div class="form-group">
-        <label>Account Name</label>
+        <label>{{ i18n.t('finance.paymentMethods.accountName') }}</label>
         <input
           type="text"
           name="account_name"
@@ -235,7 +234,7 @@
       </div>
 
       <div class="form-group">
-        <label>Account Number</label>
+        <label>{{ i18n.t('finance.paymentMethods.accountNumber') }}</label>
         <input
           type="text"
           name="account_number"
@@ -245,19 +244,18 @@
       </div>
 
       <div class="form-group">
-        <label>Payment Instructions</label>
+        <label>{{ i18n.t('finance.paymentMethods.paymentInstructions') }}</label>
         <textarea
           name="instructions"
           [(ngModel)]="form.instructions"
           rows="4"
           maxlength="2000"
-          placeholder="Explain how this payment method should be used..."
+          [placeholder]="i18n.t('finance.paymentMethods.instructionsPlaceholder')"
         ></textarea>
       </div>
 
       <div class="form-note">
-        Only enter payment information that your church is authorized to
-        publish and use.
+        {{ i18n.t('finance.paymentMethods.formNote') }}
       </div>
 
       <div class="modal-actions">
@@ -267,11 +265,11 @@
           (click)="closeForm()"
           [disabled]="saving"
         >
-          Cancel
+          {{ i18n.t('finance.common.cancel') }}
         </button>
 
         <button class="primary-btn" type="submit" [disabled]="saving">
-          {{ saving ? 'Saving...' : (editingMethod ? 'Save Changes' : 'Create Method') }}
+          {{ saving ? i18n.t('finance.common.saving') : (editingMethod ? i18n.t('finance.common.saveChanges') : i18n.t('finance.paymentMethods.createMethod')) }}
         </button>
       </div>
 

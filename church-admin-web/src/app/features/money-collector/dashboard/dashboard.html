@@ -3,8 +3,8 @@
 
   <div class="dashboard-header">
     <div>
-      <h1>Finance Dashboard</h1>
-      <p>{{ churchName || 'Church' }} — Financial overview</p>
+      <h1>{{ i18n.t('roles.moneyDashboard.title') }}</h1>
+      <p>{{ i18n.t('roles.moneyDashboard.subtitle', { church: churchName || i18n.t('roles.shared.church') }) }}</p>
     </div>
 
     <div class="header-actions">
@@ -13,49 +13,49 @@
         routerLink="/money-collector/contributions"
         [queryParams]="{ action: 'record' }"
       >
-        + Record Contribution
+        + {{ i18n.t('roles.moneyDashboard.recordContribution') }}
       </a>
 
       <button class="refresh-btn"
               (click)="loadDashboard()"
               [disabled]="loading">
-        ↻ Refresh
+        ↻ {{ i18n.t('roles.shared.refresh') }}
       </button>
     </div>
   </div>
 
-  <div class="error-message" *ngIf="errorMessage">
-    {{ errorMessage }}
+  <div class="error-message" *ngIf="errorMessageKey || errorMessage">
+    {{ errorMessageKey ? i18n.t(errorMessageKey) : errorMessage }}
   </div>
 
   <div class="date-filter">
 
     <div class="date-field">
-      <label>From</label>
+      <label>{{ i18n.t('roles.moneyDashboard.from') }}</label>
       <input type="date" [(ngModel)]="dateFrom"/>
     </div>
 
     <div class="date-field">
-      <label>To</label>
+      <label>{{ i18n.t('roles.moneyDashboard.to') }}</label>
       <input type="date" [(ngModel)]="dateTo"/>
     </div>
 
     <button class="primary-btn"
             (click)="loadDashboard()"
             [disabled]="loading">
-      Apply
+      {{ i18n.t('roles.moneyDashboard.apply') }}
     </button>
 
     <button class="secondary-btn"
             (click)="resetDateRange()"
             [disabled]="loading">
-      This Month
+      {{ i18n.t('roles.moneyDashboard.thisMonth') }}
     </button>
 
   </div>
 
   <div class="loading-state" *ngIf="loading">
-    Loading financial summary...
+    {{ i18n.t('roles.moneyDashboard.loading') }}
   </div>
 
   <div *ngIf="!loading && report">
@@ -64,46 +64,46 @@
 
       <div class="summary-card collected-card">
         <div class="summary-top">
-          <span>Total Collected</span>
+          <span>{{ i18n.t('roles.moneyDashboard.totalCollected') }}</span>
           <span class="card-icon">💰</span>
         </div>
 
         <h2>{{ formatAmount(totalCollected) }}</h2>
 
-        <p>{{ confirmedCount }} confirmed contribution(s)</p>
+        <p>{{ i18n.t('roles.moneyDashboard.confirmedContributions', { count: '' + confirmedCount }) }}</p>
       </div>
 
       <div class="summary-card pending-card">
         <div class="summary-top">
-          <span>Pending Amount</span>
+          <span>{{ i18n.t('roles.moneyDashboard.pendingAmount') }}</span>
           <span class="card-icon">⏳</span>
         </div>
 
         <h2>{{ formatAmount(pendingAmount) }}</h2>
 
-        <p>{{ pendingCount }} pending contribution(s)</p>
+        <p>{{ i18n.t('roles.moneyDashboard.pendingContributions', { count: '' + pendingCount }) }}</p>
       </div>
 
       <div class="summary-card transactions-card">
         <div class="summary-top">
-          <span>All Transactions</span>
+          <span>{{ i18n.t('roles.moneyDashboard.allTransactions') }}</span>
           <span class="card-icon">🧾</span>
         </div>
 
         <h2>{{ totalTransactions }}</h2>
 
-        <p>Contributions in selected period</p>
+        <p>{{ i18n.t('roles.moneyDashboard.contributionsInPeriod') }}</p>
       </div>
 
       <div class="summary-card confirmed-card">
         <div class="summary-top">
-          <span>Confirmed</span>
+          <span>{{ i18n.t('roles.moneyDashboard.confirmed') }}</span>
           <span class="card-icon">✓</span>
         </div>
 
         <h2>{{ confirmedCount }}</h2>
 
-        <p>Successfully confirmed</p>
+        <p>{{ i18n.t('roles.moneyDashboard.successfullyConfirmed') }}</p>
       </div>
 
     </div>
@@ -115,8 +115,8 @@
       <div class="report-card">
 
         <div class="report-header">
-          <h2>Contributions by Category</h2>
-          <span>{{ report.by_category.length }} categories</span>
+          <h2>{{ i18n.t('roles.moneyDashboard.byCategory') }}</h2>
+          <span>{{ i18n.t('roles.moneyDashboard.categoriesCount', { count: '' + report.by_category.length }) }}</span>
         </div>
 
         <div class="table-wrapper"
@@ -125,10 +125,10 @@
           <table>
             <thead>
               <tr>
-                <th>Category</th>
-                <th>Transactions</th>
-                <th>Collected</th>
-                <th>Pending</th>
+                <th>{{ i18n.t('roles.moneyDashboard.category') }}</th>
+                <th>{{ i18n.t('roles.moneyDashboard.transactions') }}</th>
+                <th>{{ i18n.t('roles.moneyDashboard.collected') }}</th>
+                <th>{{ i18n.t('roles.moneyDashboard.pending') }}</th>
               </tr>
             </thead>
 
@@ -155,7 +155,7 @@
 
         <div class="empty-report"
              *ngIf="report.by_category.length === 0">
-          No category data for this period.
+          {{ i18n.t('roles.moneyDashboard.noCategoryData') }}
         </div>
 
       </div>
@@ -165,8 +165,8 @@
       <div class="report-card">
 
         <div class="report-header">
-          <h2>Payment Methods</h2>
-          <span>{{ report.by_payment_method.length }} methods</span>
+          <h2>{{ i18n.t('menus.paymentMethods') }}</h2>
+          <span>{{ i18n.t('roles.moneyDashboard.methodsCount', { count: '' + report.by_payment_method.length }) }}</span>
         </div>
 
         <div class="table-wrapper"
@@ -175,9 +175,9 @@
           <table>
             <thead>
               <tr>
-                <th>Method</th>
-                <th>Transactions</th>
-                <th>Collected</th>
+                <th>{{ i18n.t('roles.moneyDashboard.method') }}</th>
+                <th>{{ i18n.t('roles.moneyDashboard.transactions') }}</th>
+                <th>{{ i18n.t('roles.moneyDashboard.collected') }}</th>
               </tr>
             </thead>
 
@@ -200,7 +200,7 @@
 
         <div class="empty-report"
              *ngIf="report.by_payment_method.length === 0">
-          No payment method data for this period.
+          {{ i18n.t('roles.moneyDashboard.noPaymentMethodData') }}
         </div>
 
       </div>
@@ -212,8 +212,8 @@
     <div class="report-card daily-card">
 
       <div class="report-header">
-        <h2>Daily Collection Activity</h2>
-        <span>{{ report.daily_activity.length }} days</span>
+        <h2>{{ i18n.t('roles.moneyDashboard.dailyActivity') }}</h2>
+        <span>{{ i18n.t('roles.moneyDashboard.daysCount', { count: '' + report.daily_activity.length }) }}</span>
       </div>
 
       <div class="table-wrapper"
@@ -222,10 +222,10 @@
         <table>
           <thead>
             <tr>
-              <th>Date</th>
-              <th>Contributions</th>
-              <th>Confirmed Amount</th>
-              <th>Pending Amount</th>
+              <th>{{ i18n.t('roles.moneyDashboard.date') }}</th>
+              <th>{{ i18n.t('menus.contributions') }}</th>
+              <th>{{ i18n.t('roles.moneyDashboard.confirmedAmount') }}</th>
+              <th>{{ i18n.t('roles.moneyDashboard.pendingAmount') }}</th>
             </tr>
           </thead>
 
@@ -254,7 +254,7 @@
 
       <div class="empty-report"
            *ngIf="report.daily_activity.length === 0">
-        No daily contribution activity.
+        {{ i18n.t('roles.moneyDashboard.noDailyActivity') }}
       </div>
 
     </div>

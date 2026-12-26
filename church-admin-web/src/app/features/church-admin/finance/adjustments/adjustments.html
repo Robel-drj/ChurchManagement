@@ -3,45 +3,45 @@
 
   <div class="page-header">
     <div>
-      <h1>Contribution Adjustments</h1>
-      <p>Review refund, reversal, and correction requests.</p>
+      <h1>{{ i18n.t('finance.adjustments.title') }}</h1>
+      <p>{{ i18n.t('finance.adjustments.subtitle') }}</p>
     </div>
 
     <button class="primary-btn" type="button" (click)="openCreateForm()">
-      + Request Adjustment
+      {{ i18n.t('finance.adjustments.requestAdjustmentPlus') }}
     </button>
   </div>
 
-  <div *ngIf="errorMessage" class="alert alert-error">
-    <span>{{ errorMessage }}</span>
-    <button type="button" (click)="errorMessage = ''">×</button>
+  <div *ngIf="errorMessage || errorMessageKey" class="alert alert-error">
+    <span>{{ errorMessageKey ? i18n.t(errorMessageKey) : errorMessage }}</span>
+    <button type="button" (click)="errorMessage = ''; errorMessageKey = ''">×</button>
   </div>
 
-  <div *ngIf="successMessage" class="alert alert-success">
-    <span>{{ successMessage }}</span>
-    <button type="button" (click)="successMessage = ''">×</button>
+  <div *ngIf="successMessage || successMessageKey" class="alert alert-success">
+    <span>{{ successMessageKey ? i18n.t(successMessageKey) : successMessage }}</span>
+    <button type="button" (click)="successMessage = ''; successMessageKey = ''">×</button>
   </div>
 
   <section class="filter-card">
     <div class="filter-grid">
 
       <div class="form-group">
-        <label>Request Status</label>
+        <label>{{ i18n.t('finance.adjustments.requestStatus') }}</label>
         <select name="statusFilter" [(ngModel)]="statusFilter">
-          <option value="">All statuses</option>
-          <option value="pending">Pending</option>
-          <option value="approved">Approved</option>
-          <option value="rejected">Rejected</option>
+          <option value="">{{ i18n.t('finance.common.allStatuses') }}</option>
+          <option value="pending">{{ i18n.t('finance.common.pending') }}</option>
+          <option value="approved">{{ i18n.t('finance.common.approved') }}</option>
+          <option value="rejected">{{ i18n.t('finance.common.rejected') }}</option>
         </select>
       </div>
 
       <div class="form-group">
-        <label>Adjustment Type</label>
+        <label>{{ i18n.t('finance.adjustments.adjustmentType') }}</label>
         <select name="typeFilter" [(ngModel)]="typeFilter">
-          <option value="">All types</option>
-          <option value="refund">Refund</option>
-          <option value="reversal">Reversal</option>
-          <option value="correction">Correction</option>
+          <option value="">{{ i18n.t('finance.adjustments.allTypes') }}</option>
+          <option value="refund">{{ i18n.t('finance.adjustments.refund') }}</option>
+          <option value="reversal">{{ i18n.t('finance.adjustments.reversal') }}</option>
+          <option value="correction">{{ i18n.t('finance.adjustments.correction') }}</option>
         </select>
       </div>
 
@@ -51,7 +51,7 @@
           type="button"
           (click)="clearFilters()"
         >
-          Clear
+          {{ i18n.t('finance.adjustments.clear') }}
         </button>
 
         <button
@@ -59,7 +59,7 @@
           type="button"
           (click)="applyFilters()"
         >
-          Apply
+          {{ i18n.t('finance.adjustments.apply') }}
         </button>
       </div>
 
@@ -70,13 +70,13 @@
 
     <div class="section-header">
       <div>
-        <h2>Adjustment Requests</h2>
-        <p>{{ total }} request(s) found</p>
+        <h2>{{ i18n.t('finance.adjustments.requestsTitle') }}</h2>
+        <p>{{ i18n.t('finance.adjustments.requestsFound', { total: total.toString() }) }}</p>
       </div>
     </div>
 
     <div *ngIf="loading" class="loading-state">
-      Loading adjustment requests...
+      {{ i18n.t('finance.adjustments.loading') }}
     </div>
 
     <div
@@ -84,8 +84,8 @@
       class="empty-state"
     >
       <div class="empty-icon">📑</div>
-      <h3>No adjustment requests</h3>
-      <p>There are no requests matching your selected filters.</p>
+      <h3>{{ i18n.t('finance.adjustments.emptyTitle') }}</h3>
+      <p>{{ i18n.t('finance.adjustments.emptyText') }}</p>
     </div>
 
     <div
@@ -95,15 +95,15 @@
       <table>
         <thead>
           <tr>
-            <th>Member</th>
-            <th>Type</th>
-            <th>Amount</th>
-            <th>Previous Amount</th>
-            <th>Reason</th>
-            <th>Status</th>
-            <th>Requested By</th>
-            <th>Date</th>
-            <th>Decision</th>
+            <th>{{ i18n.t('finance.common.member') }}</th>
+            <th>{{ i18n.t('finance.adjustments.type') }}</th>
+            <th>{{ i18n.t('finance.common.amount') }}</th>
+            <th>{{ i18n.t('finance.adjustments.previousAmount') }}</th>
+            <th>{{ i18n.t('finance.adjustments.reason') }}</th>
+            <th>{{ i18n.t('finance.common.status') }}</th>
+            <th>{{ i18n.t('finance.adjustments.requestedBy') }}</th>
+            <th>{{ i18n.t('finance.common.date') }}</th>
+            <th>{{ i18n.t('finance.adjustments.decision') }}</th>
           </tr>
         </thead>
 
@@ -153,7 +153,7 @@
                   type="button"
                   (click)="decideAdjustment(item, 'approved')"
                 >
-                  Approve
+                  {{ i18n.t('finance.adjustments.approve') }}
                 </button>
 
                 <button
@@ -161,7 +161,7 @@
                   type="button"
                   (click)="decideAdjustment(item, 'rejected')"
                 >
-                  Reject
+                  {{ i18n.t('finance.adjustments.reject') }}
                 </button>
               </div>
 
@@ -179,7 +179,7 @@
       *ngIf="!loading && totalPages > 1"
       class="pagination"
     >
-      <span>Page {{ currentPage }} of {{ totalPages }}</span>
+      <span>{{ i18n.t('finance.common.pageOf', { current: currentPage.toString(), total: totalPages.toString() }) }}</span>
 
       <div class="pagination-buttons">
         <button
@@ -187,7 +187,7 @@
           [disabled]="currentPage === 1"
           (click)="goToPage(currentPage - 1)"
         >
-          Previous
+          {{ i18n.t('finance.common.previous') }}
         </button>
 
         <button
@@ -204,7 +204,7 @@
           [disabled]="currentPage === totalPages"
           (click)="goToPage(currentPage + 1)"
         >
-          Next
+          {{ i18n.t('finance.common.next') }}
         </button>
       </div>
     </div>
@@ -222,8 +222,8 @@
 
     <div class="modal-header">
       <div>
-        <h2>Request Contribution Adjustment</h2>
-        <p>Submit a request for review and approval.</p>
+        <h2>{{ i18n.t('finance.adjustments.formTitle') }}</h2>
+        <p>{{ i18n.t('finance.adjustments.formSubtitle') }}</p>
       </div>
 
       <button type="button" class="close-btn" (click)="closeCreateForm()">
@@ -234,13 +234,13 @@
     <form (ngSubmit)="createAdjustment()">
 
       <div class="form-group">
-        <label>Select Contribution *</label>
+        <label>{{ i18n.t('finance.adjustments.selectContributionRequired') }}</label>
         <select
           name="contribution_id"
           [(ngModel)]="createData.contribution_id"
           required
         >
-          <option value="">Choose contribution</option>
+          <option value="">{{ i18n.t('finance.adjustments.chooseContribution') }}</option>
 
           <option
             *ngFor="let contribution of contributions"
@@ -253,38 +253,38 @@
         </select>
 
         <small *ngIf="loadingContributions">
-          Loading contribution records...
+          {{ i18n.t('finance.adjustments.loadingContributions') }}
         </small>
       </div>
 
       <div class="selected-contribution" *ngIf="selectedContribution">
-        <span>Selected contribution</span>
+        <span>{{ i18n.t('finance.adjustments.selectedContribution') }}</span>
         <strong>{{ selectedContribution.member_name }}</strong>
         <p>
           {{ selectedContribution.category_name }} ·
           {{ formatAmount(selectedContribution.amount) }}
         </p>
         <small>
-          Current status: {{ selectedContribution.payment_status }}
+          {{ currentStatusLabel(selectedContribution.payment_status) }}
         </small>
       </div>
 
       <div class="form-group">
-        <label>Adjustment Type *</label>
+        <label>{{ i18n.t('finance.adjustments.adjustmentTypeRequired') }}</label>
         <select
           name="adjustment_type"
           [(ngModel)]="createData.adjustment_type"
           required
         >
-          <option value="refund">Refund</option>
-          <option value="reversal">Reversal</option>
-          <option value="correction">Correction</option>
+          <option value="refund">{{ i18n.t('finance.adjustments.refund') }}</option>
+          <option value="reversal">{{ i18n.t('finance.adjustments.reversal') }}</option>
+          <option value="correction">{{ i18n.t('finance.adjustments.correction') }}</option>
         </select>
       </div>
 
       <div class="form-group">
         <label>
-          {{ createData.adjustment_type === 'correction' ? 'Corrected Total Amount *' : 'Adjustment Amount *' }}
+          {{ createData.adjustment_type === 'correction' ? i18n.t('finance.adjustments.correctedTotalRequired') : i18n.t('finance.adjustments.adjustmentAmountRequired') }}
         </label>
 
         <input
@@ -297,13 +297,12 @@
         />
 
         <small *ngIf="createData.adjustment_type === 'correction'">
-          For a correction, enter the new corrected total, not the difference.
-          The backend preserves the previous amount.
+          {{ i18n.t('finance.adjustments.correctionNote') }}
         </small>
       </div>
 
       <div class="form-group">
-        <label>Reason *</label>
+        <label>{{ i18n.t('finance.adjustments.reasonRequired') }}</label>
         <textarea
           name="reason"
           [(ngModel)]="createData.reason"
@@ -311,14 +310,12 @@
           minlength="5"
           maxlength="2000"
           required
-          placeholder="Explain why this adjustment is necessary..."
+          [placeholder]="i18n.t('finance.adjustments.reasonPlaceholder')"
         ></textarea>
       </div>
 
       <div class="form-note">
-        Submitting this request does not immediately change the original
-        contribution. It must be reviewed and decided through the approval
-        workflow.
+        {{ i18n.t('finance.adjustments.formNote') }}
       </div>
 
       <div class="modal-actions">
@@ -328,7 +325,7 @@
           (click)="closeCreateForm()"
           [disabled]="saving"
         >
-          Cancel
+          {{ i18n.t('finance.common.cancel') }}
         </button>
 
         <button
@@ -336,7 +333,7 @@
           type="submit"
           [disabled]="saving || loadingContributions"
         >
-          {{ saving ? 'Submitting...' : 'Submit Request' }}
+          {{ saving ? i18n.t('finance.adjustments.submitting') : i18n.t('finance.adjustments.submitRequest') }}
         </button>
       </div>
 

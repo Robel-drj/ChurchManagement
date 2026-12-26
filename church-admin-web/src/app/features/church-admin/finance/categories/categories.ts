@@ -3,6 +3,7 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { AuthService } from '../../../../core/service/auth.service';
+import { LanguageService } from '../../../../core/i18n/language.service';
 import {
   FinanceService,
   FinanceCategory,
@@ -18,6 +19,7 @@ import {
   styleUrl: './categories.scss',
 })
 export class Categories implements OnInit {
+  readonly i18n = inject(LanguageService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   churchId = '';
@@ -27,7 +29,9 @@ export class Categories implements OnInit {
   saving = false;
 
   errorMessage = '';
+  errorMessageKey = '';
   successMessage = '';
+  successMessageKey = '';
 
   searchTerm = '';
   statusFilter = 'all';
@@ -49,7 +53,7 @@ export class Categories implements OnInit {
     const membership = this.authService.getActiveMembership();
 
     if (!membership?.churchId) {
-      this.errorMessage = 'No active church membership was found.';
+      this.setLocalError('finance.common.noActiveMembership');
       return;
     }
 
@@ -59,7 +63,7 @@ export class Categories implements OnInit {
 
   loadCategories(): void {
     this.loading = true;
-    this.errorMessage = '';
+    this.clearError();
     this.cdr.markForCheck();
 
     this.financeService.getCategories(this.churchId).subscribe({
@@ -70,10 +74,7 @@ export class Categories implements OnInit {
       },
       error: (error) => {
         this.loading = false;
-        this.errorMessage = this.getErrorMessage(
-          error,
-          'Unable to load contribution categories.'
-        );
+        this.setError(error, 'finance.categories.loadFailed');
         this.cdr.markForCheck();
       },
     });
@@ -108,7 +109,7 @@ export class Categories implements OnInit {
   openCreateForm(): void {
     this.editingCategory = null;
     this.form = { name: '', description: '' };
-    this.errorMessage = '';
+    this.clearError();
     this.showForm = true;
   }
 
@@ -118,7 +119,7 @@ export class Categories implements OnInit {
       name: category.name,
       description: category.description || '',
     };
-    this.errorMessage = '';
+    this.clearError();
     this.showForm = true;
   }
 
@@ -132,19 +133,17 @@ export class Categories implements OnInit {
     const name = this.form.name.trim();
 
     if (name.length < 2 || name.length > 100) {
-      this.errorMessage =
-        'Category name must contain between 2 and 100 characters.';
+      this.setLocalError('finance.categories.nameLength');
       return;
     }
 
     if (this.form.description.trim().length > 1000) {
-      this.errorMessage =
-        'Description cannot exceed 1000 characters.';
+      this.setLocalError('finance.categories.descriptionTooLong');
       return;
     }
 
     this.saving = true;
-    this.errorMessage = '';
+    this.clearError();
 
     if (this.editingCategory) {
       const payload: UpdateCategoryRequest = {
@@ -163,17 +162,13 @@ export class Categories implements OnInit {
           next: (response) => {
             this.saving = false;
             this.showForm = false;
-            this.successMessage =
-              response.message || 'Category updated successfully.';
+            this.setSuccess(response.message, 'finance.categories.updated');
             this.cdr.markForCheck();
             this.loadCategories();
           },
           error: (error) => {
             this.saving = false;
-            this.errorMessage = this.getErrorMessage(
-              error,
-              'Unable to update category.'
-            );
+            this.setError(error, 'finance.categories.updateFailed');
             this.cdr.markForCheck();
           },
         });
@@ -192,17 +187,13 @@ export class Categories implements OnInit {
         next: (response) => {
           this.saving = false;
           this.showForm = false;
-          this.successMessage =
-            response.message || 'Category created successfully.';
+          this.setSuccess(response.message, 'finance.categories.created');
           this.cdr.markForCheck();
           this.loadCategories();
         },
         error: (error) => {
           this.saving = false;
-          this.errorMessage = this.getErrorMessage(
-            error,
-            'Unable to create category.'
-          );
+          this.setError(error, 'finance.categories.createFailed');
           this.cdr.markForCheck();
         },
       });
@@ -210,18 +201,22 @@ export class Categories implements OnInit {
 
   toggleCategory(category: FinanceCategory): void {
     const nextState = !category.is_active;
-    const action = nextState ? 'activate' : 'deactivate';
 
     if (
       !window.confirm(
-        `Are you sure you want to ${action} "${category.name}"?`
+        this.i18n.t(
+          nextState
+            ? 'finance.categories.confirmActivate'
+            : 'finance.categories.confirmDeactivate',
+          { name: category.name }
+        )
       )
     ) {
       return;
     }
 
-    this.errorMessage = '';
-    this.successMessage = '';
+    this.clearError();
+    this.clearSuccess();
 
     this.financeService
       .updateCategory(this.churchId, category.id, {
@@ -229,27 +224,60 @@ export class Categories implements OnInit {
       })
       .subscribe({
         next: (response) => {
-          this.successMessage =
-            response.message || `Category ${action}d successfully.`;
+          this.setSuccess(
+            response.message,
+            nextState
+              ? 'finance.categories.activated'
+              : 'finance.categories.deactivated'
+          );
           this.cdr.markForCheck();
           this.loadCategories();
         },
         error: (error) => {
-          this.errorMessage = this.getErrorMessage(
+          this.setError(
             error,
-            `Unable to ${action} category.`
+            nextState
+              ? 'finance.categories.activateFailed'
+              : 'finance.categories.deactivateFailed'
           );
           this.cdr.markForCheck();
         },
       });
   }
 
-  private getErrorMessage(error: any, fallback: string): string {
+  // Local messages are translation keys so they follow the language;
+  // server messages are shown as the server sent them.
+  private setLocalError(key: string): void {
+    this.errorMessage = '';
+    this.errorMessageKey = key;
+  }
+
+  private setError(error: any, fallbackKey: string): void {
+    this.errorMessage = this.serverError(error);
+    this.errorMessageKey = this.errorMessage ? '' : fallbackKey;
+  }
+
+  private setSuccess(message: string | null | undefined, key: string): void {
+    this.successMessage = message || '';
+    this.successMessageKey = message ? '' : key;
+  }
+
+  private clearError(): void {
+    this.errorMessage = '';
+    this.errorMessageKey = '';
+  }
+
+  private clearSuccess(): void {
+    this.successMessage = '';
+    this.successMessageKey = '';
+  }
+
+  private serverError(error: any): string {
     return (
       error?.error?.message ||
       error?.error?.error?.message ||
       error?.message ||
-      fallback
+      ''
     );
   }
 }

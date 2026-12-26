@@ -1,49 +1,48 @@
 <header class="topbar">
   <div>
-    <h1>Platform overview</h1>
-    <p>Monitor and manage all registered churches.</p>
+    <h1>{{ i18n.t('platform.overview.title') }}</h1>
+    <p>{{ i18n.t('platform.overview.subtitle') }}</p>
   </div>
   <button class="primary-button" (click)="registerChurch()">
-    + Register church
+    {{ i18n.t('platform.shared.registerChurchPlus') }}
   </button>
 </header>
 
 <section class="content">
-  @if (errorMessage) {
-    <div class="alert error-alert">{{ errorMessage }}</div>
+  @if (errorMessage || errorMessageKey) {
+    <div class="alert error-alert">{{ errorMessage ? errorMessage : i18n.t(errorMessageKey, errorMessageParams) }}</div>
   }
-  @if (successMessage) {
-    <div class="alert success-alert">{{ successMessage }}</div>
+  @if (successMessage || successMessageKey) {
+    <div class="alert success-alert">{{ successMessage ? successMessage : i18n.t(successMessageKey, successMessageParams) }}</div>
   }
   @if (summary.migrationRequired) {
     <div class="alert warning-alert">
-      Platform operations are not fully ready yet: a database migration still
-      needs to be run. Some new sections may be unavailable until then.
+      {{ i18n.t('platform.overview.migrationWarning') }}
     </div>
   }
 
   <div class="section-heading">
     <div>
-      <h2>Church statistics</h2>
-      <p>Overview of churches registered on the platform.</p>
+      <h2>{{ i18n.t('platform.overview.churchStatistics') }}</h2>
+      <p>{{ i18n.t('platform.overview.churchStatisticsSubtitle') }}</p>
     </div>
     <button
       class="secondary-button"
       (click)="loadDashboard()"
       [disabled]="loadingSummary || loadingChurches"
     >
-      Refresh
+      {{ i18n.t('platform.shared.refresh') }}
     </button>
   </div>
 
-  <section class="overview-stats" aria-label="Church statistics">
+  <section class="overview-stats" [attr.aria-label]="i18n.t('platform.overview.churchStatistics')">
     <a class="stat-card overview-stat" routerLink="/platform-admin/churches">
       <div class="stat-top">
-        <span class="stat-label">Total churches</span>
+        <span class="stat-label">{{ i18n.t('platform.overview.totalChurches') }}</span>
         <span class="stat-icon blue">⌂</span>
       </div>
       <strong class="stat-value">{{ loadingSummary ? '...' : summary.totalChurches }}</strong>
-      <span class="stat-description">Registered on the platform</span>
+      <span class="stat-description">{{ i18n.t('platform.overview.registeredOnPlatform') }}</span>
       @if (summary.registrationSeries.length > 0) {
         <svg class="sparkline" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
           <path class="sparkline-area blue" [attr.d]="sparklineArea(cumulativeRegistrations)" />
@@ -58,12 +57,12 @@
       [queryParams]="{ status: 'active' }"
     >
       <div class="stat-top">
-        <span class="stat-label">Active churches</span>
+        <span class="stat-label">{{ i18n.t('platform.overview.activeChurches') }}</span>
         <span class="stat-icon green">✓</span>
       </div>
       <strong class="stat-value">{{ loadingSummary ? '...' : summary.activeChurches }}</strong>
       <span class="stat-description">
-        {{ sharePercent(summary.activeChurches, summary.totalChurches) }}% of all churches
+        {{ i18n.t('platform.overview.percentOfAllChurches', { percent: sharePercent(summary.activeChurches, summary.totalChurches) + '' }) }}
       </span>
       <span class="proportion-bar" aria-hidden="true">
         <span
@@ -79,13 +78,12 @@
       [queryParams]="{ status: 'pending' }"
     >
       <div class="stat-top">
-        <span class="stat-label">Pending invitations</span>
+        <span class="stat-label">{{ i18n.t('platform.overview.pendingInvitations') }}</span>
         <span class="stat-icon orange">✉</span>
       </div>
       <strong class="stat-value">{{ loadingSummary ? '...' : summary.pendingInvitations }}</strong>
       <span class="stat-description">
-        {{ summary.expiringSoonInvitations }} expiring soon ·
-        {{ summary.expiredInvitations }} expired
+        {{ i18n.t('platform.overview.expiringExpiredLine', { expiring: summary.expiringSoonInvitations + '', expired: summary.expiredInvitations + '' }) }}
       </span>
       <span class="proportion-bar" aria-hidden="true">
         <span
@@ -97,7 +95,7 @@
 
     <article class="stat-card overview-stat">
       <div class="stat-top">
-        <span class="stat-label">New this month</span>
+        <span class="stat-label">{{ i18n.t('platform.overview.newThisMonth') }}</span>
         <span class="stat-icon green">+</span>
       </div>
       <strong class="stat-value">
@@ -114,24 +112,24 @@
   </section>
 
   <div class="overview-main-grid">
-    <section class="card overview-chart-card" aria-label="Church registrations by month">
+    <section class="card overview-chart-card" [attr.aria-label]="i18n.t('platform.overview.registrationsAria')">
       <div class="section-heading">
         <div>
-          <h2>Registrations by month</h2>
-          <p>New churches registered on the platform.</p>
+          <h2>{{ i18n.t('platform.overview.registrationsByMonth') }}</h2>
+          <p>{{ i18n.t('platform.overview.registrationsSubtitle') }}</p>
         </div>
       </div>
 
       @if (loadingSummary) {
-        <div class="empty-state">Loading registrations...</div>
+        <div class="empty-state">{{ i18n.t('platform.overview.loadingRegistrations') }}</div>
       } @else if (summary.registrationSeries.length === 0) {
-        <div class="empty-state">No registration history yet.</div>
+        <div class="empty-state">{{ i18n.t('platform.overview.noRegistrationHistory') }}</div>
       } @else {
         <svg
           class="line-chart"
           viewBox="0 0 640 280"
           role="img"
-          aria-label="Line chart of church registrations per month. The same data is in the table below."
+          [attr.aria-label]="i18n.t('platform.overview.lineChartAria')"
         >
           @for (gridline of lineChartGridlines; track gridline.value) {
             <line class="gridline" x1="44" x2="624" [attr.y1]="gridline.y" [attr.y2]="gridline.y" />
@@ -155,11 +153,11 @@
         </svg>
 
         <details>
-          <summary>Registration data as a table</summary>
+          <summary>{{ i18n.t('platform.overview.registrationTable') }}</summary>
           <div class="table-wrapper">
             <table>
               <thead>
-                <tr><th>Month</th><th>New churches</th></tr>
+                <tr><th>{{ i18n.t('platform.overview.month') }}</th><th>{{ i18n.t('platform.overview.newChurches') }}</th></tr>
               </thead>
               <tbody>
                 @for (point of summary.registrationSeries; track point.month) {
@@ -176,23 +174,23 @@
     </section>
 
     <div class="overview-side">
-      <section class="card" aria-label="Church status distribution">
+      <section class="card" [attr.aria-label]="i18n.t('platform.overview.churchStatusAria')">
         <div class="section-heading">
           <div>
-            <h2>Church status</h2>
-            <p>Share of registered churches.</p>
+            <h2>{{ i18n.t('platform.overview.churchStatus') }}</h2>
+            <p>{{ i18n.t('platform.overview.churchStatusSubtitle') }}</p>
           </div>
         </div>
 
         @if (loadingSummary) {
-          <div class="empty-state">Loading status...</div>
+          <div class="empty-state">{{ i18n.t('platform.overview.loadingStatus') }}</div>
         } @else {
           <div class="donut-wrap">
             <svg
               class="donut"
               viewBox="0 0 180 180"
               role="img"
-              aria-label="Donut chart of church status distribution. The same data is in the legend beside it."
+              [attr.aria-label]="i18n.t('platform.overview.donutAria')"
             >
               <circle class="donut-track" cx="90" cy="90" r="70" />
               @for (segment of statusDistribution; track segment.status) {
@@ -213,7 +211,7 @@
               <text class="donut-total" x="90" y="88" text-anchor="middle">
                 {{ summary.totalChurches }}
               </text>
-              <text class="donut-total-label" x="90" y="108" text-anchor="middle">churches</text>
+              <text class="donut-total-label" x="90" y="108" text-anchor="middle">{{ i18n.t('platform.overview.churchesCenter') }}</text>
             </svg>
 
             <ul class="donut-legend">
@@ -233,16 +231,16 @@
             </ul>
           </div>
           @if (statusTotal === 0) {
-            <div class="empty-state">No churches registered yet.</div>
+            <div class="empty-state">{{ i18n.t('platform.overview.noChurchesYet') }}</div>
           }
         }
       </section>
 
-      <section class="card" aria-label="Needs attention">
+      <section class="card" [attr.aria-label]="i18n.t('platform.overview.needsAttention')">
         <div class="section-heading">
           <div>
-            <h2>Needs attention</h2>
-            <p>Open a row to see the filtered list.</p>
+            <h2>{{ i18n.t('platform.overview.needsAttention') }}</h2>
+            <p>{{ i18n.t('platform.overview.needsAttentionSubtitle') }}</p>
           </div>
         </div>
 
@@ -267,28 +265,28 @@
     </div>
   </div>
 
-  <section class="card" aria-label="Recent platform activity">
+  <section class="card" [attr.aria-label]="i18n.t('platform.overview.recentActivityAria')">
     <div class="section-heading">
       <div>
-        <h2>Recent platform activity</h2>
-        <p>Latest platform administration actions.</p>
+        <h2>{{ i18n.t('platform.overview.recentActivity') }}</h2>
+        <p>{{ i18n.t('platform.overview.recentActivitySubtitle') }}</p>
       </div>
       <a class="secondary-button" routerLink="/platform-admin/audit-logs">
-        View audit logs
+        {{ i18n.t('platform.overview.viewAuditLogs') }}
       </a>
     </div>
 
     @if (loadingSummary) {
-      <div class="empty-state">Loading activity...</div>
+      <div class="empty-state">{{ i18n.t('platform.overview.loadingActivity') }}</div>
     } @else if (summary.recentPlatformActivity.length === 0) {
-      <div class="empty-state">No platform activity yet.</div>
+      <div class="empty-state">{{ i18n.t('platform.overview.noActivityYet') }}</div>
     } @else {
       <div class="activity-list">
         @for (activity of summary.recentPlatformActivity; track activity.id) {
           <div class="activity-item">
             <span class="activity-badge">{{ formatAction(activity.action) }}</span>
             <span>{{ activityChurch(activity) }}</span>
-            <span class="muted">{{ activity.actorLabel || 'Platform administrator' }}</span>
+            <span class="muted">{{ activity.actorLabel || i18n.t('platform.shared.platformAdministratorFallback') }}</span>
             <time>{{ activityDate(activity) | date: 'medium' }}</time>
           </div>
         }
@@ -299,8 +297,8 @@
   <section class="church-panel">
     <div class="panel-heading">
       <div>
-        <h2>Registered churches</h2>
-        <p>Search and manage church registrations.</p>
+        <h2>{{ i18n.t('platform.overview.registeredChurches') }}</h2>
+        <p>{{ i18n.t('platform.overview.registeredChurchesSubtitle') }}</p>
       </div>
     </div>
 
@@ -308,24 +306,24 @@
       <div class="search-box">
         <input
           type="search"
-          placeholder="Search church name, code or email..."
+          [placeholder]="i18n.t('platform.shared.searchChurchPlaceholder')"
           [(ngModel)]="search"
           (keyup.enter)="searchChurches()"
-          aria-label="Search churches"
+          [attr.aria-label]="i18n.t('platform.shared.searchChurchesAria')"
         />
-        <button class="secondary-button" (click)="searchChurches()">Search</button>
+        <button class="secondary-button" (click)="searchChurches()">{{ i18n.t('platform.shared.search') }}</button>
       </div>
 
       <select
         [(ngModel)]="selectedStatus"
         (ngModelChange)="filterByStatus()"
-        aria-label="Filter churches by status"
+        [attr.aria-label]="i18n.t('platform.shared.filterChurchesByStatusAria')"
       >
-        <option value="">All statuses</option>
-        <option value="pending">Pending</option>
-        <option value="active">Active</option>
-        <option value="suspended">Suspended</option>
-        <option value="archived">Archived</option>
+        <option value="">{{ i18n.t('platform.shared.allStatuses') }}</option>
+        <option value="pending">{{ i18n.t('platform.shared.statusPending') }}</option>
+        <option value="active">{{ i18n.t('platform.shared.statusActive') }}</option>
+        <option value="suspended">{{ i18n.t('platform.shared.statusSuspended') }}</option>
+        <option value="archived">{{ i18n.t('platform.shared.statusArchived') }}</option>
       </select>
     </div>
 
@@ -333,20 +331,20 @@
       <table>
         <thead>
           <tr>
-            <th>Church</th>
-            <th>Church code</th>
-            <th>Email</th>
-            <th>Phone</th>
-            <th>Status</th>
-            <th>Registered</th>
+            <th>{{ i18n.t('platform.shared.church') }}</th>
+            <th>{{ i18n.t('platform.shared.churchCode') }}</th>
+            <th>{{ i18n.t('platform.shared.email') }}</th>
+            <th>{{ i18n.t('platform.shared.phone') }}</th>
+            <th>{{ i18n.t('platform.shared.status') }}</th>
+            <th>{{ i18n.t('platform.shared.registered') }}</th>
             <th></th>
           </tr>
         </thead>
         <tbody>
           @if (loadingChurches) {
-            <tr><td colspan="7" class="empty-state">Loading churches...</td></tr>
+            <tr><td colspan="7" class="empty-state">{{ i18n.t('platform.shared.loadingChurches') }}</td></tr>
           } @else if (churches.length === 0) {
-            <tr><td colspan="7" class="empty-state">No churches found.</td></tr>
+            <tr><td colspan="7" class="empty-state">{{ i18n.t('platform.overview.noChurchesFound') }}</td></tr>
           } @else {
             @for (church of churches; track church.id) {
               <tr>
@@ -355,11 +353,11 @@
                 <td>{{ church.email || '—' }}</td>
                 <td>{{ church.phone || '—' }}</td>
                 <td>
-                  <span class="status" [ngClass]="church.status">{{ church.status }}</span>
+                  <span class="status" [ngClass]="church.status">{{ statusLabel(church.status) }}</span>
                 </td>
                 <td>{{ church.created_at | date: 'mediumDate' }}</td>
                 <td>
-                  <button class="view-button" (click)="openChurch(church)">View</button>
+                  <button class="view-button" (click)="openChurch(church)">{{ i18n.t('platform.shared.view') }}</button>
                 </td>
               </tr>
             }
@@ -370,8 +368,8 @@
 
     <div class="pagination">
       <span>
-        Page {{ currentPage }} of {{ totalPages }}
-        <span class="muted"> · {{ total }} churches</span>
+        {{ i18n.t('platform.shared.pageOf', { page: currentPage + '', totalPages: totalPages + '' }) }}
+        <span class="muted">{{ i18n.t('platform.shared.churchesCountDot', { count: total + '' }) }}</span>
       </span>
       <div class="pagination-actions">
         <button
@@ -379,14 +377,14 @@
           (click)="previousPage()"
           [disabled]="offset === 0 || loadingChurches"
         >
-          Previous
+          {{ i18n.t('platform.shared.previous') }}
         </button>
         <button
           class="secondary-button"
           (click)="nextPage()"
           [disabled]="offset + limit >= total || loadingChurches"
         >
-          Next
+          {{ i18n.t('platform.shared.next') }}
         </button>
       </div>
     </div>

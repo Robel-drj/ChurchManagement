@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { LanguageService } from '../../../core/i18n/language.service';
 
 import { AuthService } from '../../../core/service/auth.service';
 import {
@@ -21,6 +22,7 @@ import {
   styleUrl: './members.scss',
 })
 export class Members implements OnInit {
+  readonly i18n = inject(LanguageService);
     private readonly cdr = inject(ChangeDetectorRef);
   private readonly route = inject(ActivatedRoute);
   churchId = '';
@@ -33,8 +35,11 @@ export class Members implements OnInit {
   detailsLoading = false;
   statusUpdatingMembershipId: string | null = null;
 
+  // Local messages are translation keys; server messages pass through.
   errorMessage = '';
+  errorMessageKey = '';
   successMessage = '';
+  successMessageKey = '';
 
   searchTerm = '';
   currentPage = 1;
@@ -70,6 +75,7 @@ passwordUpdating = false;
 newPassword = '';
 confirmPassword = '';
 passwordError = '';
+passwordErrorKey = '';
 passwordSuccess = '';
 
 get canUpdateMemberPassword(): boolean {
@@ -87,21 +93,23 @@ closePasswordForm(): void {
   this.newPassword = '';
   this.confirmPassword = '';
   this.passwordError = '';
+  this.passwordErrorKey = '';
 }
 
 updateMemberPassword(): void {
   if (!this.selectedMember || !this.canUpdateMemberPassword || this.passwordUpdating) return;
 
   this.passwordError = '';
+  this.passwordErrorKey = '';
   this.passwordSuccess = '';
 
   if (this.newPassword.length < 8 || new TextEncoder().encode(this.newPassword).length > 72) {
-    this.passwordError = 'Enter a password with at least 8 characters and at most 72 bytes.';
+    this.passwordErrorKey = 'churchAdmin.members.passwordLengthError';
     return;
   }
 
   if (this.newPassword !== this.confirmPassword) {
-    this.passwordError = 'The passwords must match.';
+    this.passwordErrorKey = 'churchAdmin.members.passwordsMustMatch';
     return;
   }
 
@@ -118,7 +126,7 @@ updateMemberPassword(): void {
       },
       error: (error) => {
         this.passwordUpdating = false;
-        this.passwordError = this.getErrorMessage(error, 'Unable to update member password.');
+        this.setPasswordErrorMessage(error, 'churchAdmin.members.passwordUpdateFailed');
         this.cdr.markForCheck();
       },
     });
@@ -133,7 +141,7 @@ updateMemberPassword(): void {
 
     this.cdr.markForCheck();
     if (!membership?.churchId) {
-      this.errorMessage = 'No active church membership was found.';
+      this.errorMessageKey = 'churchAdmin.shared.noActiveMembershipFound';
       return;
     }
 
@@ -151,6 +159,7 @@ updateMemberPassword(): void {
     this.cdr.markForCheck();
     this.loading = true;
     this.errorMessage = '';
+    this.errorMessageKey = '';
 
     this.memberService
       .getMembers(
@@ -171,10 +180,7 @@ updateMemberPassword(): void {
         },
         error: (error) => {
           this.loading = false;
-          this.errorMessage = this.getErrorMessage(
-            error,
-            'Unable to load church members.'
-          );
+          this.setErrorMessage(error, 'churchAdmin.members.loadFailed');
         },
       });
   }
@@ -208,7 +214,9 @@ updateMemberPassword(): void {
   openRegisterForm(): void {
     this.resetRegisterForm();
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
     this.showRegisterForm = true;
     
     this.cdr.markForCheck();
@@ -238,7 +246,9 @@ updateMemberPassword(): void {
 
   registerMember(): void {
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
 
     this.cdr.markForCheck();
     if (
@@ -246,19 +256,19 @@ updateMemberPassword(): void {
       !this.registerData.phone.trim() ||
       !this.registerData.password
     ) {
-      this.errorMessage = 'Full name, phone number, and password are required.';
+      this.errorMessageKey = 'churchAdmin.members.registerRequired';
       return;
     }
 
     if (this.registerData.password.length < 8) {
-      this.errorMessage = 'Password must contain at least 8 characters.';
+      this.errorMessageKey = 'churchAdmin.members.passwordMinLength';
       return;
     }
 
     if (
       this.registerData.password !== this.registerData.confirmPassword
     ) {
-      this.errorMessage = 'Passwords do not match.';
+      this.errorMessageKey = 'churchAdmin.members.passwordsDoNotMatch';
       return;
     }
 
@@ -291,24 +301,24 @@ updateMemberPassword(): void {
         this.showRegisterForm = false;
         this.resetRegisterForm();
 
-        this.successMessage =
-          response.message || 'Member registered successfully.';
+        this.successMessage = response.message || '';
+        this.successMessageKey = response.message
+          ? ''
+          : 'churchAdmin.members.registered';
 
         this.currentPage = 1;
         this.loadMembers();
       },
       error: (error) => {
         this.saving = false;
-        this.errorMessage = this.getErrorMessage(
-          error,
-          'Unable to register member.'
-        );
+        this.setErrorMessage(error, 'churchAdmin.members.registerFailed');
       },
     });
   }
 
   openMemberDetails(member: ChurchMember): void {
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.selectedMember = null;
     this.showDetailsModal = true;
     this.detailsLoading = true;
@@ -323,10 +333,7 @@ updateMemberPassword(): void {
         },
         error: (error) => {
           this.detailsLoading = false;
-          this.errorMessage = this.getErrorMessage(
-            error,
-            'Unable to retrieve member details.'
-          );
+          this.setErrorMessage(error, 'churchAdmin.members.detailsFailed');
         },
       });
   }
@@ -366,6 +373,7 @@ this.passwordSuccess = '';
     if (!this.selectedMember) return;
 
     this.errorMessage = '';
+    this.errorMessageKey = '';
 const phone = this.editData.phone.trim();
 const phoneChanged =
   this.canUpdateMemberPassword && phone !== this.selectedMember.phone;
@@ -374,7 +382,7 @@ if (
   phoneChanged &&
   (phone.replace(/\D/g, '').length < 7 || phone.length > 20)
 ) {
-  this.errorMessage = 'Enter a phone number with at least 7 digits and at most 20 characters.';
+  this.errorMessageKey = 'churchAdmin.members.phoneValidation';
   return;
 }
     const payload: UpdateMemberProfileRequest = {
@@ -399,8 +407,10 @@ if (
           this.saving = false;
           this.cdr.markForCheck();
           this.showEditForm = false;
-          this.successMessage =
-            response.message || 'Member profile updated successfully.';
+          this.successMessage = response.message || '';
+          this.successMessageKey = response.message
+            ? ''
+            : 'churchAdmin.members.profileUpdated';
 
           this.openMemberDetails({
             ...this.selectedMember!,
@@ -410,10 +420,7 @@ if (
         },
         error: (error) => {
           this.saving = false;
-          this.errorMessage = this.getErrorMessage(
-            error,
-            'Unable to update member profile.'
-          );
+          this.setErrorMessage(error, 'churchAdmin.members.profileUpdateFailed');
         },
       });
   }
@@ -426,17 +433,21 @@ if (
     const nextStatus =
       member.membership_status === 'active' ? 'suspended' : 'active';
 
-    const action =
-      nextStatus === 'suspended' ? 'suspend' : 'activate';
-
     const confirmed = window.confirm(
-      `Are you sure you want to ${action} ${member.full_name}'s membership?`
+      this.i18n.t(
+        nextStatus === 'suspended'
+          ? 'churchAdmin.members.suspendConfirm'
+          : 'churchAdmin.members.activateConfirm',
+        { name: member.full_name }
+      )
     );
 
     if (!confirmed) return;
 
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
     this.statusUpdatingMembershipId = member.membership_id;
 
     this.cdr.markForCheck();
@@ -448,8 +459,12 @@ if (
         next: (response) => {
           this.statusUpdatingMembershipId = null;
           member.membership_status = nextStatus;
-          this.successMessage =
-            response.message || `Membership ${action}d successfully.`;
+          this.successMessage = response.message || '';
+          this.successMessageKey = response.message
+            ? ''
+            : nextStatus === 'suspended'
+              ? 'churchAdmin.members.suspendedSuccess'
+              : 'churchAdmin.members.activatedSuccess';
 
           if (
             this.selectedMember?.membership_id === member.membership_id
@@ -462,9 +477,11 @@ if (
         },
         error: (error) => {
           this.statusUpdatingMembershipId = null;
-          this.errorMessage = this.getErrorMessage(
+          this.setErrorMessage(
             error,
-            `Unable to ${action} this membership.`
+            nextStatus === 'suspended'
+              ? 'churchAdmin.members.suspendFailed'
+              : 'churchAdmin.members.activateFailed'
           );
           this.cdr.markForCheck();
         },
@@ -504,12 +521,59 @@ if (
     return value.substring(0, 10);
   }
 
-  private getErrorMessage(error: any, fallback: string): string {
+  statusLabel(status: string): string {
+    const keys: Record<string, string> = {
+      active: 'churchAdmin.shared.statusActive',
+      pending: 'churchAdmin.shared.statusPending',
+      suspended: 'churchAdmin.shared.statusSuspended',
+    };
+    const key = keys[status];
+    return key ? this.i18n.t(key) : status;
+  }
+
+  roleLabel(role: string): string {
+    const keys: Record<string, string> = {
+      church_admin: 'churchAdmin.shared.roleChurchAdmin',
+      secretary: 'churchAdmin.shared.roleSecretary',
+      money_collector: 'churchAdmin.shared.roleMoneyCollector',
+      content_creator: 'churchAdmin.shared.roleContentCreator',
+      member: 'churchAdmin.shared.roleMember',
+    };
+    const key = keys[role];
+    return key ? this.i18n.t(key) : role;
+  }
+
+  rolesLabel(roles: string[]): string {
+    return roles.length
+      ? roles.map((role) => this.roleLabel(role)).join(', ')
+      : this.i18n.t('churchAdmin.shared.member');
+  }
+
+  genderLabel(gender: string): string {
+    const keys: Record<string, string> = {
+      Male: 'churchAdmin.shared.male',
+      Female: 'churchAdmin.shared.female',
+      Other: 'churchAdmin.shared.other',
+    };
+    const key = keys[gender];
+    return key ? this.i18n.t(key) : gender;
+  }
+
+  private serverMessage(error: any): string {
     return (
-      error?.error?.message ||
-      error?.error?.error?.message ||
-      error?.message ||
-      fallback
+      error?.error?.message || error?.error?.error?.message || error?.message || ''
     );
+  }
+
+  private setErrorMessage(error: any, fallbackKey: string): void {
+    const message = this.serverMessage(error);
+    this.errorMessage = message;
+    this.errorMessageKey = message ? '' : fallbackKey;
+  }
+
+  private setPasswordErrorMessage(error: any, fallbackKey: string): void {
+    const message = this.serverMessage(error);
+    this.passwordError = message;
+    this.passwordErrorKey = message ? '' : fallbackKey;
   }
 }

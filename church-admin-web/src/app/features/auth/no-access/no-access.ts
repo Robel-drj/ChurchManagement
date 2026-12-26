@@ -1,19 +1,24 @@
 
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+
+import { LanguageService } from '../../../core/i18n/language.service';
+import { LanguageToggle } from '../../../core/i18n/language-toggle';
 
 @Component({
   selector: 'app-no-access',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, LanguageToggle],
   template: `
+    <div
+      style="position: fixed; top: 16px; right: 16px; color: #0f172a"
+    >
+      <app-language-toggle></app-language-toggle>
+    </div>
     <main class="no-access">
-      <h1>No dashboard access</h1>
-      <p>
-        Your account does not currently have an active dashboard role.
-        Please contact your church administrator.
-      </p>
-      <a routerLink="/login">Return to login</a>
+      <h1>{{ i18n.t('auth.noAccess.title') }}</h1>
+      <p>{{ i18n.t('auth.noAccess.text') }}</p>
+      <a routerLink="/login">{{ i18n.t('auth.noAccess.returnToLogin') }}</a>
     </main>
   `,
   styles: [`
@@ -37,4 +42,6 @@ import { RouterLink } from '@angular/router';
     }
   `],
 })
-export class NoAccess {}
+export class NoAccess {
+  readonly i18n = inject(LanguageService);
+}

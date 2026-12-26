@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
 import { AuthService } from '../../core/service/auth.service';
+import { LanguageService } from '../../core/i18n/language.service';
 import {
   ChurchPost,
   ContentService,
@@ -17,9 +18,12 @@ import {
   styleUrl: './dashboard.scss',
 })
 export class ContentCreatorDashboard implements OnInit {
+  readonly i18n = inject(LanguageService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   loading = true;
+  // Local messages are translation keys; server messages pass through.
+  errorKey = '';
   error = '';
 
   churchId = '';
@@ -40,7 +44,7 @@ export class ContentCreatorDashboard implements OnInit {
     const membership = this.authService.getActiveMembership();
 
     if (!membership?.churchId) {
-      this.error = 'No active church selected.';
+      this.errorKey = 'roles.contentDashboard.noChurchSelected';
       this.loading = false;
       return;
     }
@@ -51,6 +55,7 @@ export class ContentCreatorDashboard implements OnInit {
 
   loadDashboard(): void {
     this.loading = true;
+    this.errorKey = '';
     this.error = '';
 
     forkJoin({
@@ -90,11 +95,41 @@ export class ContentCreatorDashboard implements OnInit {
         this.cdr.markForCheck();
       },
       error: (error) => {
-        this.error =
-          error?.error?.message ?? 'Unable to load content dashboard.';
+        this.error = error?.error?.message ?? '';
+        this.errorKey = this.error
+          ? ''
+          : 'roles.contentDashboard.loadFailed';
         this.loading = false;
         this.cdr.markForCheck();
       },
     });
+  }
+
+  statusLabel(status: string): string {
+    switch (status) {
+      case 'published':
+        return this.i18n.t('roles.contentDashboard.statusPublished');
+      case 'draft':
+        return this.i18n.t('roles.contentDashboard.statusDraft');
+      case 'archived':
+        return this.i18n.t('roles.contentDashboard.statusArchived');
+      default:
+        return status;
+    }
+  }
+
+  typeLabel(type: string): string {
+    switch (type) {
+      case 'announcement':
+        return this.i18n.t('roles.contentDashboard.typeAnnouncement');
+      case 'event':
+        return this.i18n.t('roles.contentDashboard.typeEvent');
+      case 'news':
+        return this.i18n.t('roles.contentDashboard.typeNews');
+      case 'teaching':
+        return this.i18n.t('roles.contentDashboard.typeTeaching');
+      default:
+        return type;
+    }
   }
 }

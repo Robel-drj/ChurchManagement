@@ -12,6 +12,7 @@ import {
   InvoiceStatus,
   listItems,
 } from '../../../core/service/platform.service';
+import { LanguageService } from '../../../core/i18n/language.service';
 
 type Tab = 'subscriptions' | 'plans' | 'invoices';
 
@@ -23,6 +24,7 @@ type Tab = 'subscriptions' | 'plans' | 'invoices';
   styleUrls: ['../shared/platform-page.scss', './subscriptions.scss'],
 })
 export class Subscriptions implements OnInit {
+  readonly i18n = inject(LanguageService);
   private readonly platformService = inject(PlatformService);
   private readonly route = inject(ActivatedRoute);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -83,6 +85,27 @@ export class Subscriptions implements OnInit {
   errorMessage = '';
   successMessage = '';
 
+  // Local messages are translation keys so they follow the language;
+  // server messages are shown as the server sent them.
+  errorMessageKey = '';
+  errorMessageParams: Record<string, string> | undefined;
+  successMessageKey = '';
+  successMessageParams: Record<string, string> | undefined;
+
+  setErrorKey(key: string, params?: Record<string, string>): void {
+    this.errorMessage = '';
+    this.errorMessageKey = '';
+    this.errorMessageKey = key;
+    this.errorMessageParams = params;
+  }
+
+  setSuccessKey(key: string, params?: Record<string, string>): void {
+    this.successMessage = '';
+    this.successMessageKey = '';
+    this.successMessageKey = key;
+    this.successMessageParams = params;
+  }
+
   ngOnInit(): void {
     const params = this.route.snapshot.queryParamMap;
     const churchId = params.get('churchId') ?? '';
@@ -129,7 +152,7 @@ export class Subscriptions implements OnInit {
         this.plans = listItems(response.data);
         this.cdr.markForCheck();
       },
-      error: (error) => this.fail(error, 'Unable to load subscription plans.'),
+      error: (error) => this.fail(error, this.i18n.t('platform.subscriptions.unableLoadPlans')),
     });
   }
 
@@ -149,7 +172,7 @@ export class Subscriptions implements OnInit {
           this.loading = false;
           this.cdr.markForCheck();
         },
-        error: (error) => this.fail(error, 'Unable to load subscriptions.'),
+        error: (error) => this.fail(error, this.i18n.t('platform.subscriptions.unableLoadSubscriptions')),
       });
   }
 
@@ -167,7 +190,7 @@ export class Subscriptions implements OnInit {
           this.invoices = listItems(response.data);
           this.cdr.markForCheck();
         },
-        error: (error) => this.fail(error, 'Unable to load invoices.'),
+        error: (error) => this.fail(error, this.i18n.t('platform.subscriptions.unableLoadInvoices')),
       });
   }
 
@@ -202,13 +225,15 @@ export class Subscriptions implements OnInit {
 
   savePlan(): void {
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
     if (this.planForm.name.trim().length < 2) {
-      this.errorMessage = 'Please enter a plan name.';
+      this.setErrorKey('platform.subscriptions.enterPlanName');
       return;
     }
     if (this.planForm.price === null || this.planForm.price < 0) {
-      this.errorMessage = 'Plan price cannot be negative.';
+      this.setErrorKey('platform.subscriptions.priceNegative');
       return;
     }
     const payload = {
@@ -229,12 +254,14 @@ export class Subscriptions implements OnInit {
         this.saving = false;
         this.successMessage =
           response.message ||
-          (this.editingPlanId ? 'Plan updated.' : 'Plan created.');
+          (this.editingPlanId
+            ? this.i18n.t('platform.subscriptions.planUpdated')
+            : this.i18n.t('platform.subscriptions.planCreated'));
         this.cancelPlanEdit();
         this.loadPlans();
         this.cdr.markForCheck();
       },
-      error: (error) => this.fail(error, 'Unable to save plan.'),
+      error: (error) => this.fail(error, this.i18n.t('platform.subscriptions.unableSavePlan')),
     });
   }
 
@@ -271,13 +298,15 @@ export class Subscriptions implements OnInit {
 
   saveSubscription(): void {
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
     if (!this.editingSubscriptionId && !this.subscriptionForm.churchId) {
-      this.errorMessage = 'Please select a church.';
+      this.setErrorKey('platform.shared.selectChurch');
       return;
     }
     if (!this.subscriptionForm.planId) {
-      this.errorMessage = 'Please select a plan.';
+      this.setErrorKey('platform.subscriptions.selectPlan');
       return;
     }
     const dates = {
@@ -307,13 +336,13 @@ export class Subscriptions implements OnInit {
         this.successMessage =
           response.message ||
           (this.editingSubscriptionId
-            ? 'Subscription updated.'
-            : 'Subscription assigned.');
+            ? this.i18n.t('platform.subscriptions.subscriptionUpdated')
+            : this.i18n.t('platform.subscriptions.subscriptionAssigned'));
         this.cancelSubscriptionEdit();
         this.loadSubscriptions();
         this.cdr.markForCheck();
       },
-      error: (error) => this.fail(error, 'Unable to save subscription.'),
+      error: (error) => this.fail(error, this.i18n.t('platform.subscriptions.unableSaveSubscription')),
     });
   }
 
@@ -321,13 +350,15 @@ export class Subscriptions implements OnInit {
 
   createInvoice(): void {
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
     if (!this.invoiceForm.subscriptionId) {
-      this.errorMessage = 'Please select a subscription to invoice.';
+      this.setErrorKey('platform.subscriptions.selectSubscriptionToInvoice');
       return;
     }
     if (this.invoiceForm.amount !== null && this.invoiceForm.amount < 0) {
-      this.errorMessage = 'Invoice amount cannot be negative.';
+      this.setErrorKey('platform.subscriptions.amountNegative');
       return;
     }
     const subscription = this.subscriptions.find(
@@ -350,7 +381,9 @@ export class Subscriptions implements OnInit {
       .subscribe({
         next: (response) => {
           this.saving = false;
-          this.successMessage = response.message || 'Invoice created.';
+          this.successMessage =
+          response.message ||
+          this.i18n.t('platform.subscriptions.invoiceCreated');
           this.invoiceForm = {
             subscriptionId: '',
             invoiceNumber: '',
@@ -362,14 +395,21 @@ export class Subscriptions implements OnInit {
           this.loadInvoices();
           this.cdr.markForCheck();
         },
-        error: (error) => this.fail(error, 'Unable to create invoice.'),
+        error: (error) => this.fail(error, this.i18n.t('platform.subscriptions.unableCreateInvoice')),
       });
   }
 
   generateInvoice(subscription: ChurchSubscription): void {
     if (
       !window.confirm(
-        `Generate an invoice for ${subscription.church_name || 'this church'} (${subscription.plan_name || 'plan'})?`,
+        this.i18n.t('platform.subscriptions.generateInvoiceConfirm', {
+          church:
+            subscription.church_name ||
+            this.i18n.t('platform.subscriptions.thisChurch'),
+          plan:
+            subscription.plan_name ||
+            this.i18n.t('platform.subscriptions.planFallback'),
+        }),
       )
     ) {
       return;
@@ -384,37 +424,87 @@ export class Subscriptions implements OnInit {
       .subscribe({
         next: (response) => {
           this.busyId = null;
-          this.successMessage = response.message || 'Invoice generated.';
+          this.successMessage =
+          response.message ||
+          this.i18n.t('platform.subscriptions.invoiceGenerated');
           this.loadInvoices();
           this.tab = 'invoices';
           this.cdr.markForCheck();
         },
-        error: (error) => this.fail(error, 'Unable to generate invoice.'),
+        error: (error) => this.fail(error, this.i18n.t('platform.subscriptions.unableGenerateInvoice')),
       });
   }
 
   setInvoiceStatus(invoice: SubscriptionInvoice, status: InvoiceStatus): void {
-    const label =
-      status === 'paid' ? 'mark as paid' : status === 'void' ? 'void' : 'mark as unpaid';
-    if (!window.confirm(`Are you sure you want to ${label} invoice ${invoice.invoice_number}?`)) {
+    const label = this.i18n.t(
+      status === 'paid'
+        ? 'platform.subscriptions.markPaidLabel'
+        : status === 'void'
+          ? 'platform.subscriptions.voidLabel'
+          : 'platform.subscriptions.markUnpaidLabel',
+    );
+    if (
+      !window.confirm(
+        this.i18n.t('platform.subscriptions.invoiceStatusConfirm', {
+          label,
+          number: invoice.invoice_number,
+        }),
+      )
+    ) {
       return;
     }
     this.busyId = invoice.id;
     this.platformService.updateInvoiceStatus(invoice.id, status).subscribe({
       next: (response) => {
         this.busyId = null;
-        this.successMessage = response.message || 'Invoice updated.';
+        this.successMessage =
+          response.message ||
+          this.i18n.t('platform.subscriptions.invoiceUpdated');
         this.loadInvoices();
         this.cdr.markForCheck();
       },
-      error: (error) => this.fail(error, 'Unable to update invoice.'),
+      error: (error) => this.fail(error, this.i18n.t('platform.subscriptions.unableUpdateInvoice')),
     });
+  }
+
+
+  statusLabel(status: string | null | undefined): string {
+    const keys: Record<string, string> = {
+      pending: 'platform.shared.badgePending',
+      active: 'platform.shared.badgeActive',
+      suspended: 'platform.shared.badgeSuspended',
+      archived: 'platform.shared.badgeArchived',
+      accepted: 'platform.shared.badgeAccepted',
+      expired: 'platform.shared.badgeExpired',
+      revoked: 'platform.shared.badgeRevoked',
+      trial: 'platform.shared.badgeTrial',
+      past_due: 'platform.shared.badgePastDue',
+      cancelled: 'platform.shared.badgeCancelled',
+      scheduled: 'platform.shared.badgeScheduled',
+      ended: 'platform.shared.badgeEnded',
+      unpaid: 'platform.shared.badgeUnpaid',
+      paid: 'platform.shared.badgePaid',
+      void: 'platform.shared.badgeVoid',
+    };
+    const key = status ? keys[status] : undefined;
+    return key ? this.i18n.t(key) : (status ?? '');
+  }
+
+  periodLabel(period: string | null | undefined): string {
+    const keys: Record<string, string> = {
+      monthly: 'platform.shared.badgeMonthly',
+      quarterly: 'platform.shared.badgeQuarterly',
+      yearly: 'platform.shared.badgeYearly',
+    };
+    const key = period ? keys[period] : undefined;
+    return key ? this.i18n.t(key) : (period ?? '');
   }
 
   subscriptionLabel(subscription: ChurchSubscription): string {
     return `${subscription.church_name || subscription.church_id} — ${
-      subscription.plan_name || 'Plan'
-    } (${subscription.effective_status || subscription.status})`;
+      subscription.plan_name ||
+      this.i18n.t('platform.subscriptions.planFallbackTitle')
+    } (${this.statusLabel(subscription.effective_status || subscription.status)})`;
   }
 
   private toDateInput(value: string | null): string {

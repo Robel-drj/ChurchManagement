@@ -1,63 +1,66 @@
 
 <div class="login-page">
   <div class="login-card">
+    <div style="display: flex; justify-content: flex-end; margin-bottom: 12px">
+      <app-language-toggle></app-language-toggle>
+    </div>
 
     <div class="brand">
       <div class="brand-logo">C</div>
-      <h1>Church Management</h1>
-      <p>Administration Portal</p>
+      <h1>{{ i18n.t('auth.shared.churchManagement') }}</h1>
+      <p>{{ i18n.t('auth.login.administrationPortal') }}</p>
     </div>
 
     <div class="welcome">
-      <h2>Welcome back</h2>
-      <p>Sign in to access your administration dashboard.</p>
+      <h2>{{ i18n.t('auth.login.welcomeBack') }}</h2>
+      <p>{{ i18n.t('auth.login.subtitle') }}</p>
     </div>
 
     <form [formGroup]="loginForm" (ngSubmit)="submit()">
 
       <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Email, phone, or member number</mat-label>
+        <mat-label>{{ i18n.t('auth.login.identifierLabel') }}</mat-label>
         <input
           matInput
           type="text"
           formControlName="identifier"
           autocomplete="username"
-          placeholder="Enter your email, phone, or member number"
+          [placeholder]="i18n.t('auth.login.identifierPlaceholder')"
         />
 
         @if (loginForm.controls.identifier.hasError('required')
           && loginForm.controls.identifier.touched) {
-          <mat-error>Email, phone, or member number is required.</mat-error>
+          <mat-error>{{ i18n.t('auth.login.identifierRequired') }}</mat-error>
         }
       </mat-form-field>
 
       <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Password</mat-label>
+        <mat-label>{{ i18n.t('auth.shared.password') }}</mat-label>
         <input
           matInput
           type="password"
           formControlName="password"
           autocomplete="current-password"
-          placeholder="Enter your password"
+          [placeholder]="i18n.t('auth.shared.enterPassword')"
         />
 
         @if (loginForm.controls.password.hasError('required')
           && loginForm.controls.password.touched) {
-          <mat-error>Password is required.</mat-error>
+          <mat-error>{{ i18n.t('auth.login.passwordRequired') }}</mat-error>
         }
       </mat-form-field>
 
-      @if (errorMessage) {
+      @if (errorMessage || errorMessageKey) {
         <div class="message error">
-          {{ errorMessage }}
+          {{ errorMessageKey ? i18n.t(errorMessageKey) : errorMessage }}
         </div>
       }
 
       @if (successMessage) {
         <div class="message success">
           {{ successMessage }}
-          <p>Your authentication tokens have been stored for this session.</p>
-          Dashboard routing will be configured in the next step.
+          <p>{{ i18n.t('auth.login.tokensStored') }}</p>
+          {{ i18n.t('auth.login.dashboardRoutingNext') }}
         </div>
       }
 
@@ -71,14 +74,14 @@
         @if (loading) {
           <mat-spinner diameter="22"></mat-spinner>
         } @else {
-          Sign In
+          {{ i18n.t('auth.shared.signIn') }}
         }
       </button>
 
     </form>
 
     <div class="footer">
-      Church Management System
+      {{ i18n.t('auth.login.footer') }}
     </div>
 
   </div>

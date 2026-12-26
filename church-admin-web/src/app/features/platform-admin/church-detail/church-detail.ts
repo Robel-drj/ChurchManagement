@@ -10,6 +10,7 @@ import {
   InvitationSummary,
   ChurchSubscription,
 } from '../../../core/service/platform.service';
+import { LanguageService } from '../../../core/i18n/language.service';
 
 @Component({
   selector: 'app-church-details',
@@ -19,6 +20,7 @@ import {
   styleUrls: ['../shared/platform-page.scss', './church-detail.scss'],
 })
 export class ChurchDetailPage implements OnInit {
+  readonly i18n = inject(LanguageService);
   private readonly platformService = inject(PlatformService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -41,10 +43,31 @@ export class ChurchDetailPage implements OnInit {
   errorMessage = '';
   successMessage = '';
 
+  // Local messages are translation keys so they follow the language;
+  // server messages are shown as the server sent them.
+  errorMessageKey = '';
+  errorMessageParams: Record<string, string> | undefined;
+  successMessageKey = '';
+  successMessageParams: Record<string, string> | undefined;
+
+  setErrorKey(key: string, params?: Record<string, string>): void {
+    this.errorMessage = '';
+    this.errorMessageKey = '';
+    this.errorMessageKey = key;
+    this.errorMessageParams = params;
+  }
+
+  setSuccessKey(key: string, params?: Record<string, string>): void {
+    this.successMessage = '';
+    this.successMessageKey = '';
+    this.successMessageKey = key;
+    this.successMessageParams = params;
+  }
+
   ngOnInit(): void {
     this.churchId = this.route.snapshot.paramMap.get('churchId') || '';
     if (!this.churchId) {
-      this.errorMessage = 'Church ID was not provided.';
+      this.setErrorKey('platform.churchDetail.churchIdMissing');
       return;
     }
     this.loadChurch();
@@ -57,6 +80,7 @@ export class ChurchDetailPage implements OnInit {
   loadChurch(): void {
     this.loading = true;
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.platformService
       .getChurch(this.churchId)
       .pipe(
@@ -68,7 +92,7 @@ export class ChurchDetailPage implements OnInit {
       .subscribe({
         next: (response) => {
           if (!response.success) {
-            this.errorMessage = 'Unable to load church information.';
+            this.setErrorKey('platform.churchDetail.unableLoad');
             return;
           }
           // Supports { data: church } and { data: { church, ... } }.
@@ -77,7 +101,7 @@ export class ChurchDetailPage implements OnInit {
           };
           const church = result?.church ?? result;
           if (!church?.id) {
-            this.errorMessage = 'The server returned invalid church information.';
+            this.setErrorKey('platform.churchDetail.invalidInfo');
             return;
           }
           this.church = church;
@@ -139,7 +163,8 @@ export class ChurchDetailPage implements OnInit {
         },
         error: (error) => {
           this.errorMessage =
-            error.error?.message || 'Unable to load church information.';
+            error.error?.message ||
+            this.i18n.t('platform.churchDetail.unableLoad');
         },
       });
   }
@@ -147,16 +172,18 @@ export class ChurchDetailPage implements OnInit {
   saveChanges(): void {
     if (!this.church || this.isArchived) return;
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
     if (!this.form.churchName.trim()) {
-      this.errorMessage = 'Church name is required.';
+      this.setErrorKey('platform.churchDetail.churchNameRequired');
       return;
     }
     if (
       this.form.email.trim() &&
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.form.email.trim())
     ) {
-      this.errorMessage = 'Please enter a valid email address.';
+      this.setErrorKey('platform.shared.validEmail');
       return;
     }
     this.saving = true;
@@ -177,15 +204,18 @@ export class ChurchDetailPage implements OnInit {
       .subscribe({
         next: (response) => {
           if (!response.success) {
-            this.errorMessage = response.message || 'Unable to update church.';
+            this.errorMessage =
+              response.message ||
+              this.i18n.t('platform.churchDetail.unableUpdate');
             return;
           }
-          this.successMessage = 'Church information updated successfully.';
+          this.setSuccessKey('platform.churchDetail.updatedSuccess');
           this.loadChurch();
         },
         error: (error) => {
           this.errorMessage =
-            error.error?.message || 'Unable to update church information.';
+            error.error?.message ||
+            this.i18n.t('platform.churchDetail.unableUpdateInfo');
         },
       });
   }
@@ -193,11 +223,22 @@ export class ChurchDetailPage implements OnInit {
   changeStatus(status: 'active' | 'suspended'): void {
     if (!this.church || this.changingStatus || this.isArchived) return;
     const action = status === 'active' ? 'activate' : 'suspend';
-    if (!window.confirm(`Are you sure you want to ${action} ${this.church.church_name}?`)) {
+    if (
+      !window.confirm(
+        this.i18n.t(
+          action === 'activate'
+            ? 'platform.shared.confirmActivateChurch'
+            : 'platform.shared.confirmSuspendChurch',
+          { name: this.church.church_name },
+        ),
+      )
+    ) {
       return;
     }
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
     this.changingStatus = true;
     this.platformService
       .changeChurchStatus(this.churchId, status)
@@ -210,17 +251,30 @@ export class ChurchDetailPage implements OnInit {
       .subscribe({
         next: (response) => {
           if (!response.success) {
-            this.errorMessage = response.message || `Unable to ${action} church.`;
+            this.errorMessage =
+              response.message ||
+              this.i18n.t(
+                action === 'activate'
+                  ? 'platform.shared.unableActivateChurch'
+                  : 'platform.shared.unableSuspendChurch',
+              );
             return;
           }
-          this.successMessage =
+          this.setSuccessKey(
             status === 'active'
-              ? 'Church activated successfully.'
-              : 'Church suspended successfully.';
+              ? 'platform.shared.churchActivatedSuccess'
+              : 'platform.shared.churchSuspendedSuccess',
+          );
           this.loadChurch();
         },
         error: (error) => {
-          this.errorMessage = error.error?.message || `Unable to ${action} church.`;
+          this.errorMessage =
+            error.error?.message ||
+            this.i18n.t(
+              action === 'activate'
+                ? 'platform.shared.unableActivateChurch'
+                : 'platform.shared.unableSuspendChurch',
+            );
         },
       });
   }
@@ -238,11 +292,13 @@ export class ChurchDetailPage implements OnInit {
   confirmArchive(): void {
     if (!this.church || this.changingStatus) return;
     if (!this.archiveReason.trim()) {
-      this.errorMessage = 'A reason is required to archive a church.';
+      this.setErrorKey('platform.shared.archiveReasonRequired');
       return;
     }
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
     this.changingStatus = true;
     this.platformService
       .archiveChurch(this.churchId, this.archiveReason.trim())
@@ -255,15 +311,19 @@ export class ChurchDetailPage implements OnInit {
       .subscribe({
         next: (response) => {
           if (!response.success) {
-            this.errorMessage = response.message || 'Unable to archive church.';
+            this.errorMessage =
+              response.message ||
+              this.i18n.t('platform.shared.unableArchiveChurch');
             return;
           }
           this.showArchiveForm = false;
-          this.successMessage = 'Church archived successfully.';
+          this.setSuccessKey('platform.shared.churchArchivedSuccess');
           this.loadChurch();
         },
         error: (error) => {
-          this.errorMessage = error.error?.message || 'Unable to archive church.';
+          this.errorMessage =
+            error.error?.message ||
+            this.i18n.t('platform.shared.unableArchiveChurch');
         },
       });
   }
@@ -273,13 +333,18 @@ export class ChurchDetailPage implements OnInit {
     const previous = this.church.previous_status || 'pending';
     if (
       !window.confirm(
-        `Restore ${this.church.church_name} to its previous status (${previous})?`,
+        this.i18n.t('platform.shared.restoreConfirm', {
+          name: this.church.church_name,
+          status: this.statusLabel(previous),
+        }),
       )
     ) {
       return;
     }
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
     this.changingStatus = true;
     this.platformService
       .restoreChurch(this.churchId)
@@ -292,16 +357,58 @@ export class ChurchDetailPage implements OnInit {
       .subscribe({
         next: (response) => {
           if (!response.success) {
-            this.errorMessage = response.message || 'Unable to restore church.';
+            this.errorMessage =
+              response.message ||
+              this.i18n.t('platform.shared.unableRestoreChurch');
             return;
           }
-          this.successMessage = 'Church restored successfully.';
+          this.setSuccessKey('platform.shared.churchRestoredSuccess');
           this.loadChurch();
         },
         error: (error) => {
-          this.errorMessage = error.error?.message || 'Unable to restore church.';
+          this.errorMessage =
+            error.error?.message ||
+            this.i18n.t('platform.shared.unableRestoreChurch');
         },
       });
+  }
+
+
+  statusLabel(status: string | null | undefined): string {
+    const keys: Record<string, string> = {
+      pending: 'platform.shared.badgePending',
+      active: 'platform.shared.badgeActive',
+      suspended: 'platform.shared.badgeSuspended',
+      archived: 'platform.shared.badgeArchived',
+      accepted: 'platform.shared.badgeAccepted',
+      expired: 'platform.shared.badgeExpired',
+      revoked: 'platform.shared.badgeRevoked',
+      trial: 'platform.shared.badgeTrial',
+      past_due: 'platform.shared.badgePastDue',
+      cancelled: 'platform.shared.badgeCancelled',
+      scheduled: 'platform.shared.badgeScheduled',
+      ended: 'platform.shared.badgeEnded',
+      unpaid: 'platform.shared.badgeUnpaid',
+      paid: 'platform.shared.badgePaid',
+      void: 'platform.shared.badgeVoid',
+    };
+    const key = status ? keys[status] : undefined;
+    return key ? this.i18n.t(key) : (status ?? '');
+  }
+
+  statusTitleLabel(status: string | null | undefined): string {
+    const keys: Record<string, string> = {
+      pending: 'platform.shared.statusPending',
+      active: 'platform.shared.statusActive',
+      suspended: 'platform.shared.statusSuspended',
+      archived: 'platform.shared.statusArchived',
+    };
+    const key = status ? keys[status] : undefined;
+    return key
+      ? this.i18n.t(key)
+      : status
+        ? status.charAt(0).toUpperCase() + status.slice(1)
+        : '';
   }
 
   get statusClass(): string {

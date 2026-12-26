@@ -3,8 +3,8 @@
 
   <div class="dashboard-header">
     <div>
-      <h1>Secretary Dashboard</h1>
-      <p>{{ churchName || 'Church' }} — Membership overview</p>
+      <h1>{{ i18n.t('roles.secretaryDashboard.title') }}</h1>
+      <p>{{ i18n.t('roles.secretaryDashboard.subtitle', { church: churchName || i18n.t('roles.shared.church') }) }}</p>
     </div>
 
     <div class="header-actions">
@@ -13,57 +13,57 @@
         routerLink="/secretary/members"
         [queryParams]="{ action: 'register' }"
       >
-        + Register New Member
+        + {{ i18n.t('roles.secretaryDashboard.registerNewMember') }}
       </a>
 
       <button class="refresh-btn"
               (click)="loadMembers()"
               [disabled]="loading">
-        ↻ Refresh
+        ↻ {{ i18n.t('roles.shared.refresh') }}
       </button>
     </div>
   </div>
 
-  <div class="error-message" *ngIf="errorMessage">
-    {{ errorMessage }}
+  <div class="error-message" *ngIf="errorMessageKey || errorMessage">
+    {{ errorMessageKey ? i18n.t(errorMessageKey) : errorMessage }}
   </div>
 
   <div class="summary-grid">
 
     <div class="summary-card total-card">
       <div class="summary-top">
-        <span>Total Members</span>
+        <span>{{ i18n.t('roles.secretaryDashboard.totalMembers') }}</span>
         <span class="card-icon">👥</span>
       </div>
       <h2>{{ totalMembers }}</h2>
-      <p>Registered church memberships</p>
+      <p>{{ i18n.t('roles.secretaryDashboard.registeredMemberships') }}</p>
     </div>
 
     <div class="summary-card active-card">
       <div class="summary-top">
-        <span>Active Members</span>
+        <span>{{ i18n.t('roles.secretaryDashboard.activeMembers') }}</span>
         <span class="card-icon">✓</span>
       </div>
       <h2>{{ activeMembers }}</h2>
-      <p>Currently active</p>
+      <p>{{ i18n.t('roles.secretaryDashboard.currentlyActive') }}</p>
     </div>
 
     <div class="summary-card pending-card">
       <div class="summary-top">
-        <span>Pending Members</span>
+        <span>{{ i18n.t('roles.secretaryDashboard.pendingMembers') }}</span>
         <span class="card-icon">⏳</span>
       </div>
       <h2>{{ pendingMembers }}</h2>
-      <p>Pending membership</p>
+      <p>{{ i18n.t('roles.secretaryDashboard.pendingMembership') }}</p>
     </div>
 
     <div class="summary-card suspended-card">
       <div class="summary-top">
-        <span>Suspended Members</span>
+        <span>{{ i18n.t('roles.secretaryDashboard.suspendedMembers') }}</span>
         <span class="card-icon">⊘</span>
       </div>
       <h2>{{ suspendedMembers }}</h2>
-      <p>Suspended membership</p>
+      <p>{{ i18n.t('roles.secretaryDashboard.suspendedMembership') }}</p>
     </div>
 
   </div>
@@ -72,8 +72,8 @@
 
     <div class="members-header">
       <div>
-        <h2>Recent Member Registrations</h2>
-        <p>Latest registered members in your church</p>
+        <h2>{{ i18n.t('roles.secretaryDashboard.recentRegistrations') }}</h2>
+        <p>{{ i18n.t('roles.secretaryDashboard.latestRegistered') }}</p>
       </div>
     </div>
 
@@ -81,26 +81,26 @@
       <input
         type="text"
         [(ngModel)]="search"
-        placeholder="Search members by name or phone..."
+        [placeholder]="i18n.t('roles.secretaryDashboard.searchPlaceholder')"
         (keyup.enter)="searchMembers()"/>
 
       <button class="primary-btn" (click)="searchMembers()">
-        Search
+        {{ i18n.t('roles.secretaryDashboard.search') }}
       </button>
 
       <button class="secondary-btn" (click)="clearSearch()">
-        Reset
+        {{ i18n.t('roles.secretaryDashboard.reset') }}
       </button>
     </div>
 
     <div class="loading-state" *ngIf="loading">
-      Loading members...
+      {{ i18n.t('roles.secretaryDashboard.loading') }}
     </div>
 
     <div class="empty-state"
          *ngIf="!loading && recentMembers.length === 0">
-      <h3>No members found</h3>
-      <p>Member registrations will appear here.</p>
+      <h3>{{ i18n.t('roles.secretaryDashboard.noMembersFound') }}</h3>
+      <p>{{ i18n.t('roles.secretaryDashboard.registrationsWillAppear') }}</p>
     </div>
 
     <div class="table-wrapper"
@@ -109,11 +109,11 @@
       <table>
         <thead>
           <tr>
-            <th>Member</th>
-            <th>Member Number</th>
-            <th>Phone</th>
-            <th>Joined</th>
-            <th>Status</th>
+            <th>{{ i18n.t('roles.secretaryDashboard.member') }}</th>
+            <th>{{ i18n.t('roles.shared.memberNumber') }}</th>
+            <th>{{ i18n.t('roles.secretaryDashboard.phone') }}</th>
+            <th>{{ i18n.t('roles.secretaryDashboard.joined') }}</th>
+            <th>{{ i18n.t('roles.shared.status') }}</th>
           </tr>
         </thead>
 
@@ -122,7 +122,7 @@
 
             <td>
               <div class="member-name">{{ member.full_name }}</div>
-              <small>{{ member.email || 'No email' }}</small>
+              <small>{{ member.email || i18n.t('roles.secretaryDashboard.noEmail') }}</small>
             </td>
 
             <td>{{ member.member_number || '—' }}</td>
@@ -134,7 +134,7 @@
             <td>
               <span class="status-badge"
                     [ngClass]="'status-' + member.membership_status">
-                {{ member.membership_status }}
+                {{ statusLabel(member.membership_status) }}
               </span>
             </td>
 

@@ -1,29 +1,29 @@
 <header class="topbar">
   <div>
-    <h1>Subscriptions</h1>
-    <p>Platform plans, church subscriptions and manual invoices.</p>
+    <h1>{{ i18n.t('menus.subscriptions') }}</h1>
+    <p>{{ i18n.t('platform.subscriptions.subtitle') }}</p>
   </div>
   <button class="secondary-button" (click)="loadAll()" [disabled]="loading">
-    Refresh
+    {{ i18n.t('platform.shared.refresh') }}
   </button>
 </header>
 
 <main class="content">
-  @if (errorMessage) {
-    <div class="alert error-alert">{{ errorMessage }}</div>
+  @if (errorMessage || errorMessageKey) {
+    <div class="alert error-alert">{{ errorMessage ? errorMessage : i18n.t(errorMessageKey, errorMessageParams) }}</div>
   }
-  @if (successMessage) {
-    <div class="alert success-alert">{{ successMessage }}</div>
+  @if (successMessage || successMessageKey) {
+    <div class="alert success-alert">{{ successMessage ? successMessage : i18n.t(successMessageKey, successMessageParams) }}</div>
   }
 
-  <div class="tabs" role="tablist" aria-label="Subscription sections">
+  <div class="tabs" role="tablist" [attr.aria-label]="i18n.t('platform.subscriptions.sectionsAria')">
     <button
       type="button"
       class="tab-button"
       [class.active]="tab === 'subscriptions'"
       (click)="tab = 'subscriptions'"
     >
-      Church subscriptions
+      {{ i18n.t('platform.subscriptions.churchSubscriptions') }}
     </button>
     <button
       type="button"
@@ -31,7 +31,7 @@
       [class.active]="tab === 'plans'"
       (click)="tab = 'plans'"
     >
-      Plans
+      {{ i18n.t('platform.subscriptions.plans') }}
     </button>
     <button
       type="button"
@@ -39,7 +39,7 @@
       [class.active]="tab === 'invoices'"
       (click)="tab = 'invoices'"
     >
-      Invoices
+      {{ i18n.t('platform.subscriptions.invoices') }}
     </button>
   </div>
 
@@ -47,15 +47,15 @@
     <section class="card">
       <div class="section-heading">
         <div>
-          <h2>{{ editingSubscriptionId ? 'Change subscription' : 'Assign subscription' }}</h2>
-          <p>Give a church a plan, or change its current subscription.</p>
+          <h2>{{ editingSubscriptionId ? i18n.t('platform.subscriptions.changeSubscription') : i18n.t('platform.subscriptions.assignSubscription') }}</h2>
+          <p>{{ i18n.t('platform.subscriptions.assignSubtitle') }}</p>
         </div>
       </div>
 
       <form (ngSubmit)="saveSubscription()">
         <div class="form-grid">
           <div class="form-group">
-            <label for="subscriptionChurch">Church *</label>
+            <label for="subscriptionChurch">{{ i18n.t('platform.subscriptions.churchRequired') }}</label>
             <select
               id="subscriptionChurch"
               name="subscriptionChurch"
@@ -63,46 +63,46 @@
               [disabled]="!!editingSubscriptionId"
               required
             >
-              <option value="">Select a church</option>
+              <option value="">{{ i18n.t('platform.shared.selectAChurch') }}</option>
               @for (church of churches; track church.id) {
                 <option [value]="church.id">
-                  {{ church.church_name }} ({{ church.status }})
+                  {{ church.church_name }} ({{ statusLabel(church.status) }})
                 </option>
               }
             </select>
           </div>
           <div class="form-group">
-            <label for="subscriptionPlan">Plan *</label>
+            <label for="subscriptionPlan">{{ i18n.t('platform.subscriptions.planRequired') }}</label>
             <select
               id="subscriptionPlan"
               name="subscriptionPlan"
               [(ngModel)]="subscriptionForm.planId"
               required
             >
-              <option value="">Select a plan</option>
+              <option value="">{{ i18n.t('platform.subscriptions.selectAPlan') }}</option>
               @for (plan of plans; track plan.id) {
                 <option [value]="plan.id">
-                  {{ plan.name }} — {{ plan.price }} {{ plan.currency }}/{{ plan.billing_period }}
+                  {{ plan.name }} — {{ plan.price }} {{ plan.currency }}/{{ periodLabel(plan.billing_period) }}
                 </option>
               }
             </select>
           </div>
           <div class="form-group">
-            <label for="subscriptionStatus">Status</label>
+            <label for="subscriptionStatus">{{ i18n.t('platform.shared.status') }}</label>
             <select
               id="subscriptionStatus"
               name="subscriptionStatus"
               [(ngModel)]="subscriptionForm.status"
             >
-              <option value="trial">Trial</option>
-              <option value="active">Active</option>
-              <option value="past_due">Past due</option>
-              <option value="cancelled">Cancelled</option>
-              <option value="expired">Expired</option>
+              <option value="trial">{{ i18n.t('platform.shared.statusTrial') }}</option>
+              <option value="active">{{ i18n.t('platform.shared.statusActive') }}</option>
+              <option value="past_due">{{ i18n.t('platform.shared.statusPastDue') }}</option>
+              <option value="cancelled">{{ i18n.t('platform.shared.statusCancelled') }}</option>
+              <option value="expired">{{ i18n.t('platform.shared.statusExpired') }}</option>
             </select>
           </div>
           <div class="form-group">
-            <label for="subscriptionStarts">Starts</label>
+            <label for="subscriptionStarts">{{ i18n.t('platform.shared.starts') }}</label>
             <input
               id="subscriptionStarts"
               type="date"
@@ -111,7 +111,7 @@
             />
           </div>
           <div class="form-group">
-            <label for="subscriptionEnds">Ends</label>
+            <label for="subscriptionEnds">{{ i18n.t('platform.shared.ends') }}</label>
             <input
               id="subscriptionEnds"
               type="date"
@@ -120,7 +120,7 @@
             />
           </div>
           <div class="form-group">
-            <label for="subscriptionRenewal">Renewal date</label>
+            <label for="subscriptionRenewal">{{ i18n.t('platform.subscriptions.renewalDate') }}</label>
             <input
               id="subscriptionRenewal"
               type="date"
@@ -129,7 +129,7 @@
             />
           </div>
           <div class="form-group">
-            <label for="subscriptionTrialEnds">Trial ends</label>
+            <label for="subscriptionTrialEnds">{{ i18n.t('platform.shared.trialEnds') }}</label>
             <input
               id="subscriptionTrialEnds"
               type="date"
@@ -138,12 +138,12 @@
             />
           </div>
           <div class="form-group">
-            <label for="subscriptionNotes">Notes</label>
+            <label for="subscriptionNotes">{{ i18n.t('platform.subscriptions.notes') }}</label>
             <input
               id="subscriptionNotes"
               name="notes"
               [(ngModel)]="subscriptionForm.notes"
-              placeholder="Optional notes"
+              [placeholder]="i18n.t('platform.subscriptions.notesPlaceholder')"
             />
           </div>
         </div>
@@ -151,15 +151,15 @@
           <button type="submit" class="primary-button" [disabled]="saving">
             {{
               saving
-                ? 'Saving...'
+                ? i18n.t('platform.shared.saving')
                 : editingSubscriptionId
-                  ? 'Save Subscription'
-                  : 'Assign Subscription'
+                  ? i18n.t('platform.subscriptions.saveSubscription')
+                  : i18n.t('platform.subscriptions.assignSubscriptionButton')
             }}
           </button>
           @if (editingSubscriptionId) {
             <button type="button" class="secondary-button" (click)="cancelSubscriptionEdit()">
-              Cancel editing
+              {{ i18n.t('platform.subscriptions.cancelEditing') }}
             </button>
           }
         </div>
@@ -169,8 +169,8 @@
     <section class="card">
       <div class="section-heading">
         <div>
-          <h2>Church subscriptions</h2>
-          <p>Current and past platform subscriptions.</p>
+          <h2>{{ i18n.t('platform.subscriptions.churchSubscriptions') }}</h2>
+          <p>{{ i18n.t('platform.subscriptions.listSubtitle') }}</p>
         </div>
       </div>
 
@@ -178,31 +178,31 @@
         <div class="search-box">
           <input
             type="search"
-            placeholder="Search church or plan..."
+            [placeholder]="i18n.t('platform.subscriptions.searchPlaceholder')"
             [(ngModel)]="subscriptionSearch"
             (keyup.enter)="loadSubscriptions()"
-            aria-label="Search subscriptions"
+            [attr.aria-label]="i18n.t('platform.subscriptions.searchAria')"
           />
-          <button class="secondary-button" (click)="loadSubscriptions()">Search</button>
+          <button class="secondary-button" (click)="loadSubscriptions()">{{ i18n.t('platform.shared.search') }}</button>
         </div>
         <select
           [(ngModel)]="subscriptionStatus"
           (ngModelChange)="loadSubscriptions()"
-          aria-label="Filter by subscription status"
+          [attr.aria-label]="i18n.t('platform.subscriptions.filterStatusAria')"
         >
-          <option value="">All statuses</option>
-          <option value="trial">Trial</option>
-          <option value="active">Active</option>
-          <option value="past_due">Past due</option>
-          <option value="cancelled">Cancelled</option>
-          <option value="expired">Expired</option>
+          <option value="">{{ i18n.t('platform.shared.allStatuses') }}</option>
+          <option value="trial">{{ i18n.t('platform.shared.statusTrial') }}</option>
+          <option value="active">{{ i18n.t('platform.shared.statusActive') }}</option>
+          <option value="past_due">{{ i18n.t('platform.shared.statusPastDue') }}</option>
+          <option value="cancelled">{{ i18n.t('platform.shared.statusCancelled') }}</option>
+          <option value="expired">{{ i18n.t('platform.shared.statusExpired') }}</option>
         </select>
         <select
           [(ngModel)]="subscriptionChurchId"
           (ngModelChange)="loadSubscriptions()"
-          aria-label="Filter by church"
+          [attr.aria-label]="i18n.t('platform.shared.filterByChurchAria')"
         >
-          <option value="">All churches</option>
+          <option value="">{{ i18n.t('platform.shared.allChurches') }}</option>
           @for (church of churches; track church.id) {
             <option [value]="church.id">{{ church.church_name }}</option>
           }
@@ -210,21 +210,21 @@
       </div>
 
       @if (loading) {
-        <div class="empty-state">Loading subscriptions...</div>
+        <div class="empty-state">{{ i18n.t('platform.subscriptions.loading') }}</div>
       } @else if (subscriptions.length === 0) {
-        <div class="empty-state">No subscriptions found.</div>
+        <div class="empty-state">{{ i18n.t('platform.subscriptions.noneFound') }}</div>
       } @else {
         <div class="table-wrapper">
           <table>
             <thead>
               <tr>
-                <th>Church</th>
-                <th>Plan</th>
-                <th>Status</th>
-                <th>Starts</th>
-                <th>Ends</th>
-                <th>Renewal</th>
-                <th>Actions</th>
+                <th>{{ i18n.t('platform.shared.church') }}</th>
+                <th>{{ i18n.t('platform.shared.plan') }}</th>
+                <th>{{ i18n.t('platform.shared.status') }}</th>
+                <th>{{ i18n.t('platform.shared.starts') }}</th>
+                <th>{{ i18n.t('platform.shared.ends') }}</th>
+                <th>{{ i18n.t('platform.shared.renewal') }}</th>
+                <th>{{ i18n.t('platform.shared.actions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -237,7 +237,7 @@
                       <div class="muted">
                         {{ subscription.price }} {{ subscription.currency }}
                         @if (subscription.billing_period) {
-                          / {{ subscription.billing_period }}
+                          / {{ periodLabel(subscription.billing_period) }}
                         }
                       </div>
                     }
@@ -247,7 +247,7 @@
                       class="badge"
                       [ngClass]="subscription.effective_status || subscription.status"
                     >
-                      {{ subscription.effective_status || subscription.status }}
+                      {{ statusLabel(subscription.effective_status || subscription.status) }}
                     </span>
                   </td>
                   <td>{{ subscription.starts_at | date: 'mediumDate' }}</td>
@@ -264,7 +264,7 @@
                         class="secondary-button"
                         (click)="editSubscription(subscription)"
                       >
-                        Change
+                        {{ i18n.t('platform.subscriptions.change') }}
                       </button>
                       <button
                         type="button"
@@ -272,7 +272,7 @@
                         [disabled]="busyId === subscription.id"
                         (click)="generateInvoice(subscription)"
                       >
-                        Generate invoice
+                        {{ i18n.t('platform.subscriptions.generateInvoice') }}
                       </button>
                     </div>
                   </td>
@@ -289,19 +289,19 @@
     <section class="card">
       <div class="section-heading">
         <div>
-          <h2>{{ editingPlanId ? 'Edit plan' : 'New plan' }}</h2>
-          <p>Plans churches can subscribe to on the platform.</p>
+          <h2>{{ editingPlanId ? i18n.t('platform.subscriptions.editPlan') : i18n.t('platform.subscriptions.newPlan') }}</h2>
+          <p>{{ i18n.t('platform.subscriptions.plansSubtitle') }}</p>
         </div>
       </div>
 
       <form (ngSubmit)="savePlan()">
         <div class="form-grid">
           <div class="form-group">
-            <label for="planName">Plan name *</label>
+            <label for="planName">{{ i18n.t('platform.subscriptions.planName') }}</label>
             <input id="planName" name="planName" [(ngModel)]="planForm.name" required />
           </div>
           <div class="form-group">
-            <label for="planPrice">Price *</label>
+            <label for="planPrice">{{ i18n.t('platform.subscriptions.price') }}</label>
             <input
               id="planPrice"
               type="number"
@@ -313,7 +313,7 @@
             />
           </div>
           <div class="form-group">
-            <label for="planCurrency">Currency</label>
+            <label for="planCurrency">{{ i18n.t('platform.subscriptions.currency') }}</label>
             <input
               id="planCurrency"
               name="planCurrency"
@@ -322,15 +322,15 @@
             />
           </div>
           <div class="form-group">
-            <label for="planPeriod">Billing period</label>
+            <label for="planPeriod">{{ i18n.t('platform.subscriptions.billingPeriod') }}</label>
             <select id="planPeriod" name="billingPeriod" [(ngModel)]="planForm.billingPeriod">
-              <option value="monthly">Monthly</option>
-              <option value="quarterly">Quarterly</option>
-              <option value="yearly">Yearly</option>
+              <option value="monthly">{{ i18n.t('platform.shared.periodMonthly') }}</option>
+              <option value="quarterly">{{ i18n.t('platform.shared.periodQuarterly') }}</option>
+              <option value="yearly">{{ i18n.t('platform.shared.periodYearly') }}</option>
             </select>
           </div>
           <div class="form-group">
-            <label for="planTrial">Trial days</label>
+            <label for="planTrial">{{ i18n.t('platform.subscriptions.trialDays') }}</label>
             <input
               id="planTrial"
               type="number"
@@ -340,26 +340,26 @@
             />
           </div>
           <div class="form-group">
-            <label for="planDescription">Description</label>
+            <label for="planDescription">{{ i18n.t('platform.subscriptions.description') }}</label>
             <input
               id="planDescription"
               name="planDescription"
               [(ngModel)]="planForm.description"
-              placeholder="Optional description"
+              [placeholder]="i18n.t('platform.subscriptions.descriptionPlaceholder')"
             />
           </div>
         </div>
         <label class="checkbox-row">
           <input type="checkbox" name="planActive" [(ngModel)]="planForm.isActive" />
-          Plan is active
+          {{ i18n.t('platform.subscriptions.planIsActive') }}
         </label>
         <div class="form-actions">
           <button type="submit" class="primary-button" [disabled]="saving">
-            {{ saving ? 'Saving...' : editingPlanId ? 'Save Plan' : 'Create Plan' }}
+            {{ saving ? i18n.t('platform.shared.saving') : editingPlanId ? i18n.t('platform.subscriptions.savePlan') : i18n.t('platform.subscriptions.createPlan') }}
           </button>
           @if (editingPlanId) {
             <button type="button" class="secondary-button" (click)="cancelPlanEdit()">
-              Cancel editing
+              {{ i18n.t('platform.subscriptions.cancelEditing') }}
             </button>
           }
         </div>
@@ -369,23 +369,23 @@
     <section class="card">
       <div class="section-heading">
         <div>
-          <h2>Plans</h2>
-          <p>All platform subscription plans.</p>
+          <h2>{{ i18n.t('platform.subscriptions.plans') }}</h2>
+          <p>{{ i18n.t('platform.subscriptions.allPlansSubtitle') }}</p>
         </div>
       </div>
       @if (plans.length === 0) {
-        <div class="empty-state">No plans yet. Create the first plan above.</div>
+        <div class="empty-state">{{ i18n.t('platform.subscriptions.noPlansYet') }}</div>
       } @else {
         <div class="table-wrapper">
           <table>
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Price</th>
-                <th>Period</th>
-                <th>Trial</th>
-                <th>Active</th>
-                <th>Action</th>
+                <th>{{ i18n.t('platform.subscriptions.name') }}</th>
+                <th>{{ i18n.t('platform.subscriptions.priceCol') }}</th>
+                <th>{{ i18n.t('platform.subscriptions.period') }}</th>
+                <th>{{ i18n.t('platform.subscriptions.trial') }}</th>
+                <th>{{ i18n.t('platform.subscriptions.activeCol') }}</th>
+                <th>{{ i18n.t('platform.shared.action') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -398,16 +398,16 @@
                     }
                   </td>
                   <td>{{ plan.price }} {{ plan.currency }}</td>
-                  <td>{{ plan.billing_period }}</td>
-                  <td>{{ plan.trial_days }} days</td>
+                  <td>{{ periodLabel(plan.billing_period) }}</td>
+                  <td>{{ i18n.t('platform.subscriptions.days', { days: plan.trial_days + '' }) }}</td>
                   <td>
                     <span class="badge" [ngClass]="plan.is_active ? 'active' : 'archived'">
-                      {{ plan.is_active ? 'Active' : 'Inactive' }}
+                      {{ plan.is_active ? i18n.t('platform.shared.statusActive') : i18n.t('platform.shared.statusInactive') }}
                     </span>
                   </td>
                   <td>
                     <button type="button" class="secondary-button" (click)="editPlan(plan)">
-                      Edit
+                      {{ i18n.t('platform.shared.edit') }}
                     </button>
                   </td>
                 </tr>
@@ -423,22 +423,22 @@
     <section class="card">
       <div class="section-heading">
         <div>
-          <h2>New invoice</h2>
-          <p>Create a manual invoice for a church subscription.</p>
+          <h2>{{ i18n.t('platform.subscriptions.newInvoice') }}</h2>
+          <p>{{ i18n.t('platform.subscriptions.newInvoiceSubtitle') }}</p>
         </div>
       </div>
 
       <form (ngSubmit)="createInvoice()">
         <div class="form-grid">
           <div class="form-group">
-            <label for="invoiceSubscription">Subscription *</label>
+            <label for="invoiceSubscription">{{ i18n.t('platform.subscriptions.subscriptionRequired') }}</label>
             <select
               id="invoiceSubscription"
               name="invoiceSubscription"
               [(ngModel)]="invoiceForm.subscriptionId"
               required
             >
-              <option value="">Select a subscription</option>
+              <option value="">{{ i18n.t('platform.subscriptions.selectSubscription') }}</option>
               @for (subscription of subscriptions; track subscription.id) {
                 <option [value]="subscription.id">
                   {{ subscriptionLabel(subscription) }}
@@ -447,16 +447,16 @@
             </select>
           </div>
           <div class="form-group">
-            <label for="invoiceNumber">Invoice number (optional)</label>
+            <label for="invoiceNumber">{{ i18n.t('platform.subscriptions.invoiceNumberOptional') }}</label>
             <input
               id="invoiceNumber"
               name="invoiceNumber"
               [(ngModel)]="invoiceForm.invoiceNumber"
-              placeholder="Generated automatically if empty"
+              [placeholder]="i18n.t('platform.subscriptions.invoiceNumberPlaceholder')"
             />
           </div>
           <div class="form-group">
-            <label for="invoiceAmount">Amount (optional)</label>
+            <label for="invoiceAmount">{{ i18n.t('platform.subscriptions.amountOptional') }}</label>
             <input
               id="invoiceAmount"
               type="number"
@@ -464,11 +464,11 @@
               step="0.01"
               name="invoiceAmount"
               [(ngModel)]="invoiceForm.amount"
-              placeholder="Plan price if empty"
+              [placeholder]="i18n.t('platform.subscriptions.amountPlaceholder')"
             />
           </div>
           <div class="form-group">
-            <label for="invoiceCurrency">Currency</label>
+            <label for="invoiceCurrency">{{ i18n.t('platform.subscriptions.currency') }}</label>
             <input
               id="invoiceCurrency"
               name="invoiceCurrency"
@@ -477,7 +477,7 @@
             />
           </div>
           <div class="form-group">
-            <label for="invoiceDue">Due date</label>
+            <label for="invoiceDue">{{ i18n.t('platform.subscriptions.dueDate') }}</label>
             <input
               id="invoiceDue"
               type="date"
@@ -486,18 +486,18 @@
             />
           </div>
           <div class="form-group">
-            <label for="invoiceNotes">Notes</label>
+            <label for="invoiceNotes">{{ i18n.t('platform.subscriptions.notes') }}</label>
             <input
               id="invoiceNotes"
               name="invoiceNotes"
               [(ngModel)]="invoiceForm.notes"
-              placeholder="Optional notes"
+              [placeholder]="i18n.t('platform.subscriptions.notesPlaceholder')"
             />
           </div>
         </div>
         <div class="form-actions">
           <button type="submit" class="primary-button" [disabled]="saving">
-            {{ saving ? 'Creating...' : 'Create Invoice' }}
+            {{ saving ? i18n.t('platform.subscriptions.creating') : i18n.t('platform.subscriptions.createInvoice') }}
           </button>
         </div>
       </form>
@@ -506,8 +506,8 @@
     <section class="card">
       <div class="section-heading">
         <div>
-          <h2>Invoices</h2>
-          <p>Manual platform invoices for church subscriptions.</p>
+          <h2>{{ i18n.t('platform.subscriptions.invoices') }}</h2>
+          <p>{{ i18n.t('platform.subscriptions.invoicesSubtitle') }}</p>
         </div>
       </div>
 
@@ -515,29 +515,29 @@
         <div class="search-box">
           <input
             type="search"
-            placeholder="Search invoice number or church..."
+            [placeholder]="i18n.t('platform.subscriptions.invoiceSearchPlaceholder')"
             [(ngModel)]="invoiceSearch"
             (keyup.enter)="loadInvoices()"
-            aria-label="Search invoices"
+            [attr.aria-label]="i18n.t('platform.subscriptions.searchInvoicesAria')"
           />
-          <button class="secondary-button" (click)="loadInvoices()">Search</button>
+          <button class="secondary-button" (click)="loadInvoices()">{{ i18n.t('platform.shared.search') }}</button>
         </div>
         <select
           [(ngModel)]="invoiceStatus"
           (ngModelChange)="loadInvoices()"
-          aria-label="Filter by invoice status"
+          [attr.aria-label]="i18n.t('platform.subscriptions.filterInvoiceStatusAria')"
         >
-          <option value="">All statuses</option>
-          <option value="unpaid">Unpaid</option>
-          <option value="paid">Paid</option>
-          <option value="void">Void</option>
+          <option value="">{{ i18n.t('platform.shared.allStatuses') }}</option>
+          <option value="unpaid">{{ i18n.t('platform.shared.statusUnpaid') }}</option>
+          <option value="paid">{{ i18n.t('platform.shared.statusPaid') }}</option>
+          <option value="void">{{ i18n.t('platform.shared.statusVoid') }}</option>
         </select>
         <select
           [(ngModel)]="invoiceChurchId"
           (ngModelChange)="loadInvoices()"
-          aria-label="Filter by church"
+          [attr.aria-label]="i18n.t('platform.shared.filterByChurchAria')"
         >
-          <option value="">All churches</option>
+          <option value="">{{ i18n.t('platform.shared.allChurches') }}</option>
           @for (church of churches; track church.id) {
             <option [value]="church.id">{{ church.church_name }}</option>
           }
@@ -545,20 +545,20 @@
       </div>
 
       @if (invoices.length === 0) {
-        <div class="empty-state">No invoices found.</div>
+        <div class="empty-state">{{ i18n.t('platform.subscriptions.noInvoicesFound') }}</div>
       } @else {
         <div class="table-wrapper">
           <table>
             <thead>
               <tr>
-                <th>Invoice</th>
-                <th>Church</th>
-                <th>Amount</th>
-                <th>Status</th>
-                <th>Issued</th>
-                <th>Due</th>
-                <th>Paid</th>
-                <th>Actions</th>
+                <th>{{ i18n.t('platform.subscriptions.invoice') }}</th>
+                <th>{{ i18n.t('platform.shared.church') }}</th>
+                <th>{{ i18n.t('platform.subscriptions.amount') }}</th>
+                <th>{{ i18n.t('platform.shared.status') }}</th>
+                <th>{{ i18n.t('platform.subscriptions.issued') }}</th>
+                <th>{{ i18n.t('platform.subscriptions.due') }}</th>
+                <th>{{ i18n.t('platform.subscriptions.paidCol') }}</th>
+                <th>{{ i18n.t('platform.shared.actions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -577,7 +577,7 @@
                       class="badge"
                       [ngClass]="invoice.effective_status || invoice.status"
                     >
-                      {{ invoice.effective_status || invoice.status }}
+                      {{ statusLabel(invoice.effective_status || invoice.status) }}
                     </span>
                   </td>
                   <td>{{ invoice.issued_at | date: 'mediumDate' }}</td>
@@ -592,7 +592,7 @@
                           [disabled]="busyId === invoice.id"
                           (click)="setInvoiceStatus(invoice, 'paid')"
                         >
-                          Mark paid
+                          {{ i18n.t('platform.subscriptions.markPaid') }}
                         </button>
                       }
                       @if (invoice.status === 'paid') {
@@ -602,7 +602,7 @@
                           [disabled]="busyId === invoice.id"
                           (click)="setInvoiceStatus(invoice, 'unpaid')"
                         >
-                          Mark unpaid
+                          {{ i18n.t('platform.subscriptions.markUnpaid') }}
                         </button>
                       }
                       @if (invoice.status !== 'void') {
@@ -612,7 +612,7 @@
                           [disabled]="busyId === invoice.id"
                           (click)="setInvoiceStatus(invoice, 'void')"
                         >
-                          Void
+                          {{ i18n.t('platform.subscriptions.voidButton') }}
                         </button>
                       }
                     </div>

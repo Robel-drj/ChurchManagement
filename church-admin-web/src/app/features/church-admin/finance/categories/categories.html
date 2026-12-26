@@ -3,30 +3,30 @@
 
   <div class="page-header">
     <div>
-      <h1>Contribution Categories</h1>
-      <p>Organize the different types of contributions received by your church.</p>
+      <h1>{{ i18n.t('finance.categories.title') }}</h1>
+      <p>{{ i18n.t('finance.categories.subtitle') }}</p>
     </div>
 
     <button class="primary-btn" type="button" (click)="openCreateForm()">
-      + Add Category
+      {{ i18n.t('finance.categories.addCategoryPlus') }}
     </button>
   </div>
 
-  <div *ngIf="errorMessage" class="alert alert-error">
-    <span>{{ errorMessage }}</span>
-    <button type="button" (click)="errorMessage = ''">×</button>
+  <div *ngIf="errorMessage || errorMessageKey" class="alert alert-error">
+    <span>{{ errorMessageKey ? i18n.t(errorMessageKey) : errorMessage }}</span>
+    <button type="button" (click)="errorMessage = ''; errorMessageKey = ''">×</button>
   </div>
 
-  <div *ngIf="successMessage" class="alert alert-success">
-    <span>{{ successMessage }}</span>
-    <button type="button" (click)="successMessage = ''">×</button>
+  <div *ngIf="successMessage || successMessageKey" class="alert alert-success">
+    <span>{{ successMessageKey ? i18n.t(successMessageKey) : successMessage }}</span>
+    <button type="button" (click)="successMessage = ''; successMessageKey = ''">×</button>
   </div>
 
   <div class="summary-grid">
     <div class="summary-card">
       <span class="summary-icon">📂</span>
       <div>
-        <p>Total Categories</p>
+        <p>{{ i18n.t('finance.categories.totalCategories') }}</p>
         <strong>{{ categories.length }}</strong>
       </div>
     </div>
@@ -34,7 +34,7 @@
     <div class="summary-card">
       <span class="summary-icon active-icon">✓</span>
       <div>
-        <p>Active Categories</p>
+        <p>{{ i18n.t('finance.categories.activeCategories') }}</p>
         <strong>{{ activeCount }}</strong>
       </div>
     </div>
@@ -42,7 +42,7 @@
     <div class="summary-card">
       <span class="summary-icon inactive-icon">○</span>
       <div>
-        <p>Inactive Categories</p>
+        <p>{{ i18n.t('finance.categories.inactiveCategories') }}</p>
         <strong>{{ inactiveCount }}</strong>
       </div>
     </div>
@@ -52,8 +52,8 @@
 
     <div class="toolbar">
       <div>
-        <h2>All Categories</h2>
-        <p>Manage your church contribution categories.</p>
+        <h2>{{ i18n.t('finance.categories.allCategoriesTitle') }}</h2>
+        <p>{{ i18n.t('finance.categories.manageSubtitle') }}</p>
       </div>
 
       <div class="filters">
@@ -61,19 +61,19 @@
           type="search"
           name="categorySearch"
           [(ngModel)]="searchTerm"
-          placeholder="Search categories..."
+          [placeholder]="i18n.t('finance.categories.searchPlaceholder')"
         />
 
         <select name="statusFilter" [(ngModel)]="statusFilter">
-          <option value="all">All categories</option>
-          <option value="active">Active only</option>
-          <option value="inactive">Inactive only</option>
+          <option value="all">{{ i18n.t('finance.categories.allCategoriesFilter') }}</option>
+          <option value="active">{{ i18n.t('finance.categories.activeOnly') }}</option>
+          <option value="inactive">{{ i18n.t('finance.categories.inactiveOnly') }}</option>
         </select>
       </div>
     </div>
 
     <div *ngIf="loading" class="loading-state">
-      Loading categories...
+      {{ i18n.t('finance.categories.loading') }}
     </div>
 
     <div
@@ -81,10 +81,10 @@
       class="empty-state"
     >
       <div class="empty-icon">📂</div>
-      <h3>No categories found</h3>
-      <p>Create a category to organize your church contributions.</p>
+      <h3>{{ i18n.t('finance.categories.emptyTitle') }}</h3>
+      <p>{{ i18n.t('finance.categories.emptyText') }}</p>
       <button class="primary-btn" type="button" (click)="openCreateForm()">
-        Add Category
+        {{ i18n.t('finance.categories.addCategory') }}
       </button>
     </div>
 
@@ -95,10 +95,10 @@
       <table>
         <thead>
           <tr>
-            <th>Category Name</th>
-            <th>Description</th>
-            <th>Status</th>
-            <th>Actions</th>
+            <th>{{ i18n.t('finance.categories.categoryName') }}</th>
+            <th>{{ i18n.t('finance.common.description') }}</th>
+            <th>{{ i18n.t('finance.common.status') }}</th>
+            <th>{{ i18n.t('finance.common.actions') }}</th>
           </tr>
         </thead>
 
@@ -109,7 +109,7 @@
             </td>
 
             <td class="description-cell">
-              {{ category.description || 'No description' }}
+              {{ category.description || i18n.t('finance.categories.noDescription') }}
             </td>
 
             <td>
@@ -118,7 +118,7 @@
                 [class.active]="category.is_active"
                 [class.inactive]="!category.is_active"
               >
-                {{ category.is_active ? 'Active' : 'Inactive' }}
+                {{ category.is_active ? i18n.t('finance.common.active') : i18n.t('finance.common.inactive') }}
               </span>
             </td>
 
@@ -129,7 +129,7 @@
                   type="button"
                   (click)="openEditForm(category)"
                 >
-                  Edit
+                  {{ i18n.t('finance.common.edit') }}
                 </button>
 
                 <button
@@ -138,7 +138,7 @@
                   type="button"
                   (click)="toggleCategory(category)"
                 >
-                  Deactivate
+                  {{ i18n.t('finance.common.deactivate') }}
                 </button>
 
                 <button
@@ -147,7 +147,7 @@
                   type="button"
                   (click)="toggleCategory(category)"
                 >
-                  Activate
+                  {{ i18n.t('finance.common.activate') }}
                 </button>
               </div>
             </td>
@@ -169,9 +169,9 @@
 
     <div class="modal-header">
       <div>
-        <h2>{{ editingCategory ? 'Edit Category' : 'Add Category' }}</h2>
+        <h2>{{ editingCategory ? i18n.t('finance.categories.editCategory') : i18n.t('finance.categories.addCategory') }}</h2>
         <p>
-          {{ editingCategory ? 'Update this contribution category.' : 'Create a new contribution category.' }}
+          {{ editingCategory ? i18n.t('finance.categories.editSubtitle') : i18n.t('finance.categories.createSubtitle') }}
         </p>
       </div>
 
@@ -183,7 +183,7 @@
     <form (ngSubmit)="saveCategory()">
 
       <div class="form-group">
-        <label>Category Name *</label>
+        <label>{{ i18n.t('finance.categories.categoryNameRequired') }}</label>
         <input
           type="text"
           name="name"
@@ -191,24 +191,23 @@
           required
           minlength="2"
           maxlength="100"
-          placeholder="Example: Sunday Offering"
+          [placeholder]="i18n.t('finance.categories.namePlaceholder')"
         />
       </div>
 
       <div class="form-group">
-        <label>Description</label>
+        <label>{{ i18n.t('finance.common.description') }}</label>
         <textarea
           name="description"
           [(ngModel)]="form.description"
           rows="4"
           maxlength="1000"
-          placeholder="Describe this contribution category..."
+          [placeholder]="i18n.t('finance.categories.descriptionPlaceholder')"
         ></textarea>
       </div>
 
       <div class="form-note">
-        Categories used by existing contributions should be deactivated
-        rather than deleted.
+        {{ i18n.t('finance.categories.formNote') }}
       </div>
 
       <div class="modal-actions">
@@ -218,11 +217,11 @@
           (click)="closeForm()"
           [disabled]="saving"
         >
-          Cancel
+          {{ i18n.t('finance.common.cancel') }}
         </button>
 
         <button class="primary-btn" type="submit" [disabled]="saving">
-          {{ saving ? 'Saving...' : (editingCategory ? 'Save Changes' : 'Create Category') }}
+          {{ saving ? i18n.t('finance.common.saving') : (editingCategory ? i18n.t('finance.common.saveChanges') : i18n.t('finance.categories.createCategory')) }}
         </button>
       </div>
 

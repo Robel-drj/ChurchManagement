@@ -2,10 +2,10 @@
   <header class="topbar">
     <div>
       <a routerLink="/platform-admin/dashboard" class="back-link">
-        ← Back to Dashboard
+        {{ i18n.t('platform.registerChurch.backToDashboardArrow') }}
       </a>
-      <h1>Register a Church</h1>
-      <p>Add a new church to the platform.</p>
+      <h1>{{ i18n.t('platform.registerChurch.title') }}</h1>
+      <p>{{ i18n.t('platform.registerChurch.subtitle') }}</p>
     </div>
   </header>
 
@@ -14,75 +14,75 @@
       <div class="form-heading">
         <div class="heading-icon">✚</div>
         <div>
-          <h2>Church Information</h2>
-          <p>Enter the church's registration details below.</p>
+          <h2>{{ i18n.t('platform.registerChurch.infoTitle') }}</h2>
+          <p>{{ i18n.t('platform.registerChurch.infoSubtitle') }}</p>
         </div>
       </div>
 
-      @if (errorMessage) {
+      @if (errorMessage || errorMessageKey) {
         <div class="alert error-alert">
-          {{ errorMessage }}
+          {{ errorMessage ? errorMessage : i18n.t(errorMessageKey, errorMessageParams) }}
         </div>
       }
 
-      @if (successMessage) {
+      @if (successMessage || successMessageKey) {
         <div class="alert success-alert">
-          {{ successMessage }}
+          {{ successMessage ? successMessage : i18n.t(successMessageKey, successMessageParams) }}
         </div>
       }
 
       <form #churchForm="ngForm" (ngSubmit)="submitForm()">
 
         <div class="form-group">
-          <label for="churchName">Church Name *</label>
+          <label for="churchName">{{ i18n.t('platform.registerChurch.churchName') }}</label>
           <input
             id="churchName"
             type="text"
             name="churchName"
             [(ngModel)]="form.churchName"
-            placeholder="Enter church name"
+            [placeholder]="i18n.t('platform.registerChurch.churchNamePlaceholder')"
             required
             maxlength="150"
           />
         </div>
 
         <div class="form-group">
-          <label for="address">Church Address</label>
+          <label for="address">{{ i18n.t('platform.registerChurch.churchAddress') }}</label>
           <textarea
             id="address"
             name="address"
             [(ngModel)]="form.address"
-            placeholder="Enter church address"
+            [placeholder]="i18n.t('platform.registerChurch.churchAddressPlaceholder')"
             rows="3"
           ></textarea>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label for="phone">Phone Number</label>
+            <label for="phone">{{ i18n.t('platform.registerChurch.phoneNumber') }}</label>
             <input
               id="phone"
               type="tel"
               name="phone"
               [(ngModel)]="form.phone"
-              placeholder="Enter phone number"
+              [placeholder]="i18n.t('platform.registerChurch.phonePlaceholder')"
             />
           </div>
 
           <div class="form-group">
-            <label for="email">Email Address</label>
+            <label for="email">{{ i18n.t('platform.registerChurch.emailAddress') }}</label>
             <input
               id="email"
               type="email"
               name="email"
               [(ngModel)]="form.email"
-              placeholder="Enter email address"
+              [placeholder]="i18n.t('platform.registerChurch.emailPlaceholder')"
             />
           </div>
         </div>
 
         <div class="form-group">
-          <label for="logoUrl">Church Logo URL</label>
+          <label for="logoUrl">{{ i18n.t('platform.registerChurch.logoUrl') }}</label>
           <input
             id="logoUrl"
             type="url"
@@ -91,17 +91,14 @@
             placeholder="https://example.com/church-logo.png"
           />
           <small>
-            Optional. You can add or update the church logo later.
+            {{ i18n.t('platform.registerChurch.logoHelp') }}
           </small>
         </div>
 
         <div class="registration-note">
-          <strong>Registration status: Pending</strong>
+          <strong>{{ i18n.t('platform.registerChurch.registrationStatus') }}</strong>
           <p>
-            After registration, the church will be created as pending.
-            You can activate it from the church details page. Registration
-            does not give the Platform Administrator access to the church
-            workspace; invite a separate Church Administrator account.
+            {{ i18n.t('platform.registerChurch.registrationNote') }}
           </p>
         </div>
 
@@ -112,7 +109,7 @@
             (click)="cancel()"
             [disabled]="loading"
           >
-            Cancel
+            {{ i18n.t('platform.shared.cancel') }}
           </button>
 
           <button
@@ -121,9 +118,9 @@
             [disabled]="loading || churchForm.invalid"
           >
             @if (loading) {
-              Registering...
+              {{ i18n.t('platform.registerChurch.registering') }}
             } @else {
-              Register Church
+              {{ i18n.t('platform.registerChurch.registerChurch') }}
             }
           </button>
         </div>

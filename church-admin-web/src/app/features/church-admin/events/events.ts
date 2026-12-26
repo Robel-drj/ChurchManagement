@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { EventService, ChurchEvent, EventAction, EventStatus, EventMedia, CreateEventRequest } from '../../../core/service/event.service';
 import { AuthService } from '../../../core/service/auth.service';
+import { LanguageService } from '../../../core/i18n/language.service';
 
 @Component({
   selector: 'app-church-events',
@@ -12,6 +13,7 @@ import { AuthService } from '../../../core/service/auth.service';
   styleUrl: './events.scss',
 })
 export class Events implements OnInit {
+  readonly i18n = inject(LanguageService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   churchId = '';
@@ -23,8 +25,12 @@ export class Events implements OnInit {
   saving = false;
   uploading = false;
 
+  // Local messages are translation keys; server messages pass through.
   errorMessage = '';
+  errorMessageKey = '';
+  errorMessageParams: Record<string, string> = {};
   successMessage = '';
+  successMessageKey = '';
 
   showForm = false;
   showDetails = false;
@@ -60,7 +66,7 @@ export class Events implements OnInit {
     const membership = this.authService.getActiveMembership();
 
     if (!membership?.churchId) {
-      this.errorMessage = 'Please select a church first.';
+      this.errorMessageKey = 'churchAdmin.shared.selectChurchFirst';
       return;
     }
 
@@ -71,6 +77,7 @@ export class Events implements OnInit {
   loadEvents(): void {
     this.loading = true;
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.cdr.markForCheck();
 
     this.eventService.getEvents(
@@ -89,8 +96,7 @@ export class Events implements OnInit {
       },
       error: (error) => {
         this.loading = false;
-        this.errorMessage =
-          error?.error?.message ?? 'Failed to load events.';
+        this.setErrorMessage(error, 'churchAdmin.events.loadFailed');
         this.cdr.markForCheck();
       },
     });
@@ -191,7 +197,9 @@ export class Events implements OnInit {
         file.type.startsWith('video/');
 
       if (!validType) {
-        this.errorMessage = `Unsupported file: ${file.name}`;
+        this.errorMessage = '';
+        this.errorMessageKey = 'churchAdmin.events.unsupportedFile';
+        this.errorMessageParams = { name: file.name };
         continue;
       }
 
@@ -229,17 +237,20 @@ export class Events implements OnInit {
     const title = this.form.title.trim();
 
     if (title.length < 2) {
-      this.errorMessage = 'Event title must be at least 2 characters.';
+      this.errorMessage = '';
+      this.errorMessageKey = 'churchAdmin.events.titleMinLength';
       return;
     }
 
     if (!this.form.start_date) {
-      this.errorMessage = 'Event start date is required.';
+      this.errorMessage = '';
+      this.errorMessageKey = 'churchAdmin.events.startDateRequiredError';
       return;
     }
 
     if (this.form.end_date && this.form.end_date < this.form.start_date) {
-      this.errorMessage = 'End date cannot be earlier than start date.';
+      this.errorMessage = '';
+      this.errorMessageKey = 'churchAdmin.events.endBeforeStart';
       return;
     }
 
@@ -255,7 +266,9 @@ export class Events implements OnInit {
 
     this.saving = true;
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
 
     if (this.editing && this.editingEventId) {
       this.eventService.updateEvent(
@@ -268,8 +281,7 @@ export class Events implements OnInit {
         },
         error: (error) => {
           this.saving = false;
-          this.errorMessage =
-            error?.error?.message ?? 'Failed to update event.';
+          this.setErrorMessage(error, 'churchAdmin.events.updateFailed');
           this.cdr.markForCheck();
         },
       });
@@ -283,8 +295,7 @@ export class Events implements OnInit {
         },
         error: (error) => {
           this.saving = false;
-          this.errorMessage =
-            error?.error?.message ?? 'Failed to create event.';
+          this.setErrorMessage(error, 'churchAdmin.events.createFailed');
           this.cdr.markForCheck();
         },
       });
@@ -305,15 +316,14 @@ export class Events implements OnInit {
           this.uploading = false;
           this.saving = false;
           this.closeForm();
-          this.successMessage = 'Event saved with media successfully.';
+          this.successMessage = '';
+          this.successMessageKey = 'churchAdmin.events.savedWithMedia';
           this.loadEvents();
         },
         error: (error) => {
           this.uploading = false;
           this.saving = false;
-          this.errorMessage =
-            error?.error?.message ??
-            'Event saved, but media upload failed. Edit the event to retry.';
+          this.setErrorMessage(error, 'churchAdmin.events.mediaUploadFailed');
           this.closeForm();
           this.loadEvents();
         },
@@ -321,7 +331,8 @@ export class Events implements OnInit {
     } else {
       this.saving = false;
       this.closeForm();
-      this.successMessage = 'Event saved successfully.';
+      this.successMessage = '';
+      this.successMessageKey = 'churchAdmin.events.saved';
       this.loadEvents();
     }
   }
@@ -335,8 +346,7 @@ export class Events implements OnInit {
         this.cdr.markForCheck();
       },
       error: (error) => {
-        this.errorMessage =
-          error?.error?.message ?? 'Failed to load event details.';
+        this.setErrorMessage(error, 'churchAdmin.events.detailsFailed');
         this.cdr.markForCheck();
       },
     });
@@ -348,9 +358,30 @@ export class Events implements OnInit {
   }
 
   performAction(event: ChurchEvent, action: EventAction): void {
-    const actionLabel = action.replace('-', ' ');
+    const confirmKeys: Record<string, string> = {
+      publish: 'churchAdmin.events.confirmPublish',
+      unpublish: 'churchAdmin.events.confirmUnpublish',
+      complete: 'churchAdmin.events.confirmComplete',
+      cancel: 'churchAdmin.events.confirmCancel',
+    };
+    const successKeys: Record<string, string> = {
+      publish: 'churchAdmin.events.successPublish',
+      unpublish: 'churchAdmin.events.successUnpublish',
+      complete: 'churchAdmin.events.successComplete',
+      cancel: 'churchAdmin.events.successCancel',
+    };
+    const failedKeys: Record<string, string> = {
+      publish: 'churchAdmin.events.failedPublish',
+      unpublish: 'churchAdmin.events.failedUnpublish',
+      complete: 'churchAdmin.events.failedComplete',
+      cancel: 'churchAdmin.events.failedCancel',
+    };
 
-    if (!window.confirm(`Are you sure you want to ${actionLabel} this event?`)) {
+    if (
+      !window.confirm(
+        this.i18n.t(confirmKeys[action] ?? 'churchAdmin.events.confirmPublish')
+      )
+    ) {
       return;
     }
 
@@ -360,21 +391,25 @@ export class Events implements OnInit {
       action
     ).subscribe({
       next: () => {
-        this.successMessage = `Event ${actionLabel} successfully.`;
+        this.successMessage = '';
+        this.successMessageKey = successKeys[action] ?? '';
         this.showDetails = false;
         this.selectedEvent = null;
         this.loadEvents();
       },
       error: (error) => {
-        this.errorMessage =
-          error?.error?.message ?? `Failed to ${actionLabel} event.`;
+        this.setErrorMessage(error, failedKeys[action] ?? 'churchAdmin.events.failedPublish');
         this.cdr.markForCheck();
       },
     });
   }
 
   deleteEvent(event: ChurchEvent): void {
-    if (!window.confirm(`Delete event "${event.title}" permanently?`)) {
+    if (
+      !window.confirm(
+        this.i18n.t('churchAdmin.events.deleteConfirm', { title: event.title })
+      )
+    ) {
       return;
     }
 
@@ -383,14 +418,14 @@ export class Events implements OnInit {
       event.id
     ).subscribe({
       next: () => {
-        this.successMessage = 'Event deleted successfully.';
+        this.successMessage = '';
+        this.successMessageKey = 'churchAdmin.events.deleted';
         this.showDetails = false;
         this.selectedEvent = null;
         this.loadEvents();
       },
       error: (error) => {
-        this.errorMessage =
-          error?.error?.message ?? 'Failed to delete event.';
+        this.setErrorMessage(error, 'churchAdmin.events.deleteFailed');
         this.cdr.markForCheck();
       },
     });
@@ -399,7 +434,7 @@ export class Events implements OnInit {
   deleteMedia(media: EventMedia): void {
     if (!this.selectedEvent) return;
 
-    if (!window.confirm('Remove this media file from the event?')) {
+    if (!window.confirm(this.i18n.t('churchAdmin.events.removeMediaConfirm'))) {
       return;
     }
 
@@ -414,11 +449,27 @@ export class Events implements OnInit {
         this.loadEvents();
       },
       error: (error) => {
-        this.errorMessage =
-          error?.error?.message ?? 'Failed to remove event media.';
+        this.setErrorMessage(error, 'churchAdmin.events.removeMediaFailed');
         this.cdr.markForCheck();
       },
     });
+  }
+
+  statusLabel(status: string): string {
+    const keys: Record<string, string> = {
+      draft: 'churchAdmin.shared.statusDraft',
+      published: 'churchAdmin.shared.statusPublished',
+      cancelled: 'churchAdmin.shared.statusCancelled',
+      completed: 'churchAdmin.shared.statusCompleted',
+    };
+    const key = keys[status];
+    return key ? this.i18n.t(key) : status;
+  }
+
+  private setErrorMessage(error: any, fallbackKey: string): void {
+    this.errorMessage = error?.error?.message ?? '';
+    this.errorMessageKey =
+      error?.error?.message != null ? '' : fallbackKey;
   }
 
   getStatusClass(status: EventStatus): string {

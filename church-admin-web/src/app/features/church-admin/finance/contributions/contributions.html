@@ -3,8 +3,8 @@
 
   <div class="page-header">
     <div>
-      <h1>Contributions</h1>
-      <p>Record, review, and manage church contributions.</p>
+      <h1>{{ i18n.t('menus.contributions') }}</h1>
+      <p>{{ i18n.t('finance.contributions.subtitle') }}</p>
     </div>
 
     <button
@@ -12,56 +12,56 @@
       type="button"
       (click)="openCreateForm()"
     >
-      + Record Contribution
+      {{ i18n.t('finance.contributions.recordContributionPlus') }}
     </button>
   </div>
 
-  <div *ngIf="errorMessage" class="alert alert-error">
-    <span>{{ errorMessage }}</span>
-    <button type="button" (click)="errorMessage = ''">×</button>
+  <div *ngIf="errorMessage || errorMessageKey" class="alert alert-error">
+    <span>{{ errorMessageKey ? i18n.t(errorMessageKey) : errorMessage }}</span>
+    <button type="button" (click)="errorMessage = ''; errorMessageKey = ''">×</button>
   </div>
 
-  <div *ngIf="successMessage" class="alert alert-success">
-    <span>{{ successMessage }}</span>
-    <button type="button" (click)="successMessage = ''">×</button>
+  <div *ngIf="successMessage || successMessageKey" class="alert alert-success">
+    <span>{{ successMessageKey ? i18n.t(successMessageKey) : successMessage }}</span>
+    <button type="button" (click)="successMessage = ''; successMessageKey = ''">×</button>
   </div>
 
   <section class="filter-card">
     <div class="filter-header">
       <div>
-        <h2>Find Contributions</h2>
-        <p>Search and filter contribution records.</p>
+        <h2>{{ i18n.t('finance.contributions.findTitle') }}</h2>
+        <p>{{ i18n.t('finance.contributions.findSubtitle') }}</p>
       </div>
     </div>
 
     <div class="filters-grid">
 
       <div class="filter-group search-filter">
-        <label>Search</label>
+        <label>{{ i18n.t('finance.contributions.search') }}</label>
         <input
           type="search"
           name="search"
           [(ngModel)]="searchTerm"
-          placeholder="Member name, phone, or reference"
+          [placeholder]="i18n.t('finance.contributions.searchPlaceholder')"
           (keyup.enter)="applyFilters()"
         />
       </div>
 
       <div class="filter-group">
-        <label>Status</label>
+        <label>{{ i18n.t('finance.common.status') }}</label>
         <select name="statusFilter" [(ngModel)]="statusFilter">
-          <option value="">All statuses</option>
-          <option value="pending">Pending</option>
-          <option value="confirmed">Confirmed</option>
-          <option value="rejected">Rejected</option>
-          <option value="reversed">Reversed</option>
+          <option value="">{{ i18n.t('finance.common.allStatuses') }}</option>
+          <option value="pending">{{ i18n.t('finance.common.pending') }}</option>
+          <option value="confirmed">{{ i18n.t('finance.common.confirmed') }}</option>
+          <option value="rejected">{{ i18n.t('finance.common.rejected') }}</option>
+          <option value="reversed">{{ i18n.t('finance.common.reversed') }}</option>
         </select>
       </div>
 
       <div class="filter-group">
-        <label>Category</label>
+        <label>{{ i18n.t('finance.common.category') }}</label>
         <select name="categoryFilter" [(ngModel)]="categoryFilter">
-          <option value="">All categories</option>
+          <option value="">{{ i18n.t('finance.contributions.allCategories') }}</option>
           <option *ngFor="let category of categories" [value]="category.id">
             {{ category.name }}
           </option>
@@ -69,12 +69,12 @@
       </div>
 
       <div class="filter-group">
-        <label>Payment Method</label>
+        <label>{{ i18n.t('finance.common.paymentMethod') }}</label>
         <select
           name="paymentMethodFilter"
           [(ngModel)]="paymentMethodFilter"
         >
-          <option value="">All payment methods</option>
+          <option value="">{{ i18n.t('finance.contributions.allPaymentMethods') }}</option>
           <option
             *ngFor="let method of paymentMethods"
             [value]="method.id"
@@ -85,12 +85,12 @@
       </div>
 
       <div class="filter-group">
-        <label>From Date</label>
+        <label>{{ i18n.t('finance.common.fromDate') }}</label>
         <input type="date" name="dateFrom" [(ngModel)]="dateFrom" />
       </div>
 
       <div class="filter-group">
-        <label>To Date</label>
+        <label>{{ i18n.t('finance.common.toDate') }}</label>
         <input type="date" name="dateTo" [(ngModel)]="dateTo" />
       </div>
 
@@ -102,7 +102,7 @@
         type="button"
         (click)="clearFilters()"
       >
-        Clear Filters
+        {{ i18n.t('finance.contributions.clearFilters') }}
       </button>
 
       <button
@@ -110,7 +110,7 @@
         type="button"
         (click)="applyFilters()"
       >
-        Apply Filters
+        {{ i18n.t('finance.contributions.applyFilters') }}
       </button>
     </div>
   </section>
@@ -119,13 +119,13 @@
 
     <div class="section-header">
       <div>
-        <h2>Contribution Records</h2>
-        <p>{{ total }} record(s) found</p>
+        <h2>{{ i18n.t('finance.contributions.recordsTitle') }}</h2>
+        <p>{{ i18n.t('finance.contributions.recordsFound', { total: total.toString() }) }}</p>
       </div>
     </div>
 
     <div *ngIf="loading" class="loading-state">
-      Loading contribution records...
+      {{ i18n.t('finance.contributions.loading') }}
     </div>
 
     <div
@@ -133,15 +133,15 @@
       class="empty-state"
     >
       <div class="empty-icon">💰</div>
-      <h3>No contributions found</h3>
-      <p>There are no records matching the selected filters.</p>
+      <h3>{{ i18n.t('finance.contributions.emptyTitle') }}</h3>
+      <p>{{ i18n.t('finance.contributions.emptyText') }}</p>
 
       <button
         class="primary-btn"
         type="button"
         (click)="openCreateForm()"
       >
-        Record Contribution
+        {{ i18n.t('finance.contributions.recordContribution') }}
       </button>
     </div>
 
@@ -152,14 +152,14 @@
       <table>
         <thead>
           <tr>
-            <th>Member</th>
-            <th>Category</th>
-            <th>Payment Method</th>
-            <th>Amount</th>
-            <th>Date</th>
-            <th>Status</th>
-            <th>Received By</th>
-            <th>Action</th>
+            <th>{{ i18n.t('finance.common.member') }}</th>
+            <th>{{ i18n.t('finance.common.category') }}</th>
+            <th>{{ i18n.t('finance.common.paymentMethod') }}</th>
+            <th>{{ i18n.t('finance.common.amount') }}</th>
+            <th>{{ i18n.t('finance.common.date') }}</th>
+            <th>{{ i18n.t('finance.common.status') }}</th>
+            <th>{{ i18n.t('finance.contributions.receivedBy') }}</th>
+            <th>{{ i18n.t('finance.common.action') }}</th>
           </tr>
         </thead>
 
@@ -198,7 +198,7 @@
                 type="button"
                 (click)="openDetails(item)"
               >
-                View
+                {{ i18n.t('finance.contributions.view') }}
               </button>
             </td>
           </tr>
@@ -210,7 +210,7 @@
       *ngIf="!loading && totalPages > 1"
       class="pagination"
     >
-      <span>Page {{ currentPage }} of {{ totalPages }}</span>
+      <span>{{ i18n.t('finance.common.pageOf', { current: currentPage.toString(), total: totalPages.toString() }) }}</span>
 
       <div class="pagination-buttons">
         <button
@@ -218,7 +218,7 @@
           [disabled]="currentPage === 1"
           (click)="goToPage(currentPage - 1)"
         >
-          Previous
+          {{ i18n.t('finance.common.previous') }}
         </button>
 
         <button
@@ -235,7 +235,7 @@
           [disabled]="currentPage === totalPages"
           (click)="goToPage(currentPage + 1)"
         >
-          Next
+          {{ i18n.t('finance.common.next') }}
         </button>
       </div>
     </div>
@@ -253,8 +253,8 @@
 
     <div class="modal-header">
       <div>
-        <h2>Record Contribution</h2>
-        <p>Enter the contribution information.</p>
+        <h2>{{ i18n.t('finance.contributions.recordContribution') }}</h2>
+        <p>{{ i18n.t('finance.contributions.formSubtitle') }}</p>
       </div>
 
       <button type="button" class="close-btn" (click)="closeCreateForm()">
@@ -267,13 +267,13 @@
       <div class="form-grid">
 
         <div class="form-group">
-          <label>Church Member *</label>
+          <label>{{ i18n.t('finance.contributions.churchMemberRequired') }}</label>
           <select
             name="membership_id"
             [(ngModel)]="createData.membership_id"
             required
           >
-            <option value="">Select member</option>
+            <option value="">{{ i18n.t('finance.contributions.selectMember') }}</option>
             <option *ngFor="let member of members" [value]="member.membership_id">
               {{ member.full_name }} — {{ member.member_number || member.phone }}
             </option>
@@ -281,13 +281,13 @@
         </div>
 
         <div class="form-group">
-          <label>Contribution Category *</label>
+          <label>{{ i18n.t('finance.contributions.contributionCategoryRequired') }}</label>
           <select
             name="category_id"
             [(ngModel)]="createData.category_id"
             required
           >
-            <option value="">Select category</option>
+            <option value="">{{ i18n.t('finance.contributions.selectCategory') }}</option>
             <option *ngFor="let category of categories" [value]="category.id">
               {{ category.name }}
             </option>
@@ -295,13 +295,13 @@
         </div>
 
         <div class="form-group">
-          <label>Payment Method *</label>
+          <label>{{ i18n.t('finance.contributions.paymentMethodRequired') }}</label>
           <select
             name="payment_method_id"
             [(ngModel)]="createData.payment_method_id"
             required
           >
-            <option value="">Select payment method</option>
+            <option value="">{{ i18n.t('finance.contributions.selectPaymentMethod') }}</option>
             <option *ngFor="let method of paymentMethods" [value]="method.id">
               {{ method.method_name }}
             </option>
@@ -309,7 +309,7 @@
         </div>
 
         <div class="form-group">
-          <label>Amount *</label>
+          <label>{{ i18n.t('finance.contributions.amountRequired') }}</label>
           <input
             type="number"
             name="amount"
@@ -321,7 +321,7 @@
         </div>
 
         <div class="form-group">
-          <label>Contribution Date</label>
+          <label>{{ i18n.t('finance.contributions.contributionDate') }}</label>
           <input
             type="datetime-local"
             name="contribution_date"
@@ -330,18 +330,18 @@
         </div>
 
         <div class="form-group">
-          <label>Payment Status</label>
+          <label>{{ i18n.t('finance.contributions.paymentStatus') }}</label>
           <select
             name="payment_status"
             [(ngModel)]="createData.payment_status"
           >
-            <option value="confirmed">Confirmed</option>
-            <option value="pending">Pending</option>
+            <option value="confirmed">{{ i18n.t('finance.common.confirmed') }}</option>
+            <option value="pending">{{ i18n.t('finance.common.pending') }}</option>
           </select>
         </div>
 
         <div class="form-group full-width">
-          <label>Transaction Reference</label>
+          <label>{{ i18n.t('finance.contributions.transactionReference') }}</label>
           <input
             type="text"
             name="transaction_reference"
@@ -351,7 +351,7 @@
         </div>
 
         <div class="form-group full-width">
-          <label>Notes</label>
+          <label>{{ i18n.t('finance.contributions.notes') }}</label>
           <textarea
             name="notes"
             [(ngModel)]="createData.notes"
@@ -362,8 +362,7 @@
       </div>
 
       <div class="form-note">
-        Verify the member, amount, category, and payment method before
-        recording. The receiving staff member is recorded by the backend.
+        {{ i18n.t('finance.contributions.formNote') }}
       </div>
 
       <div class="modal-actions">
@@ -373,7 +372,7 @@
           (click)="closeCreateForm()"
           [disabled]="saving"
         >
-          Cancel
+          {{ i18n.t('finance.common.cancel') }}
         </button>
 
         <button
@@ -381,7 +380,7 @@
           type="submit"
           [disabled]="saving"
         >
-          {{ saving ? 'Recording...' : 'Record Contribution' }}
+          {{ saving ? i18n.t('finance.contributions.recording') : i18n.t('finance.contributions.recordContribution') }}
         </button>
       </div>
 
@@ -399,8 +398,8 @@
 
     <div class="modal-header">
       <div>
-        <h2>Contribution Details</h2>
-        <p>Review the complete transaction record.</p>
+        <h2>{{ i18n.t('finance.contributions.detailsTitle') }}</h2>
+        <p>{{ i18n.t('finance.contributions.detailsSubtitle') }}</p>
       </div>
 
       <button type="button" class="close-btn" (click)="closeDetails()">
@@ -409,7 +408,7 @@
     </div>
 
     <div *ngIf="detailsLoading" class="loading-state">
-      Loading contribution details...
+      {{ i18n.t('finance.contributions.detailsLoading') }}
     </div>
 
     <ng-container *ngIf="selectedContribution && !detailsLoading">
@@ -417,54 +416,54 @@
       <div class="details-grid">
 
         <div>
-          <span>Member</span>
+          <span>{{ i18n.t('finance.common.member') }}</span>
           <strong>{{ selectedContribution.member_name }}</strong>
         </div>
 
         <div>
-          <span>Member Number</span>
+          <span>{{ i18n.t('finance.contributions.memberNumber') }}</span>
           <strong>{{ selectedContribution.member_number || '—' }}</strong>
         </div>
 
         <div>
-          <span>Phone</span>
+          <span>{{ i18n.t('finance.contributions.phone') }}</span>
           <strong>{{ selectedContribution.member_phone }}</strong>
         </div>
 
         <div>
-          <span>Email</span>
+          <span>{{ i18n.t('finance.contributions.email') }}</span>
           <strong>{{ selectedContribution.member_email || '—' }}</strong>
         </div>
 
         <div>
-          <span>Category</span>
+          <span>{{ i18n.t('finance.common.category') }}</span>
           <strong>{{ selectedContribution.category_name }}</strong>
         </div>
 
         <div>
-          <span>Payment Method</span>
+          <span>{{ i18n.t('finance.common.paymentMethod') }}</span>
           <strong>{{ selectedContribution.payment_method }}</strong>
         </div>
 
         <div>
-          <span>Payment Provider</span>
+          <span>{{ i18n.t('finance.contributions.paymentProvider') }}</span>
           <strong>{{ selectedContribution.payment_provider || '—' }}</strong>
         </div>
 
         <div>
-          <span>Amount</span>
+          <span>{{ i18n.t('finance.common.amount') }}</span>
           <strong class="amount-cell">
             {{ formatAmount(selectedContribution.amount) }}
           </strong>
         </div>
 
         <div>
-          <span>Contribution Date</span>
+          <span>{{ i18n.t('finance.contributions.contributionDate') }}</span>
           <strong>{{ selectedContribution.contribution_date | date:'medium' }}</strong>
         </div>
 
         <div>
-          <span>Status</span>
+          <span>{{ i18n.t('finance.common.status') }}</span>
           <strong>
             <span
               class="status-badge"
@@ -476,18 +475,18 @@
         </div>
 
         <div>
-          <span>Transaction Reference</span>
+          <span>{{ i18n.t('finance.contributions.transactionReference') }}</span>
           <strong>{{ selectedContribution.transaction_reference || '—' }}</strong>
         </div>
 
         <div>
-          <span>Received By</span>
+          <span>{{ i18n.t('finance.contributions.receivedBy') }}</span>
           <strong>{{ selectedContribution.received_by_name || '—' }}</strong>
         </div>
 
         <div class="full-width">
-          <span>Notes</span>
-          <strong>{{ selectedContribution.notes || 'No notes' }}</strong>
+          <span>{{ i18n.t('finance.contributions.notes') }}</span>
+          <strong>{{ selectedContribution.notes || i18n.t('finance.contributions.noNotes') }}</strong>
         </div>
 
       </div>
@@ -498,7 +497,7 @@
           type="button"
           (click)="closeDetails()"
         >
-          Close
+          {{ i18n.t('finance.common.close') }}
         </button>
 
         <button
@@ -510,31 +509,31 @@
           type="button"
           (click)="openEditForm()"
         >
-          Update Record
+          {{ i18n.t('finance.contributions.updateRecord') }}
         </button>
       </div>
 
       <div *ngIf="showEditForm" class="edit-section">
 
-        <h3>Update Contribution</h3>
+        <h3>{{ i18n.t('finance.contributions.updateTitle') }}</h3>
 
         <div
           *ngIf="selectedContribution.payment_status === 'pending'"
           class="form-group"
         >
-          <label>Payment Status</label>
+          <label>{{ i18n.t('finance.contributions.paymentStatus') }}</label>
           <select
             name="editPaymentStatus"
             [(ngModel)]="editData.payment_status"
           >
-            <option value="">Keep pending</option>
-            <option value="confirmed">Confirmed</option>
-            <option value="rejected">Rejected</option>
+            <option value="">{{ i18n.t('finance.contributions.keepPending') }}</option>
+            <option value="confirmed">{{ i18n.t('finance.common.confirmed') }}</option>
+            <option value="rejected">{{ i18n.t('finance.common.rejected') }}</option>
           </select>
         </div>
 
         <div class="form-group">
-          <label>Transaction Reference</label>
+          <label>{{ i18n.t('finance.contributions.transactionReference') }}</label>
           <input
             type="text"
             name="editReference"
@@ -544,7 +543,7 @@
         </div>
 
         <div class="form-group">
-          <label>Notes</label>
+          <label>{{ i18n.t('finance.contributions.notes') }}</label>
           <textarea
             name="editNotes"
             [(ngModel)]="editData.notes"
@@ -554,12 +553,9 @@
 
         <div class="form-note">
           <ng-container *ngIf="selectedContribution.payment_status === 'pending'">
-            Choose a new status only when confirming or rejecting this pending
-            payment.
+            {{ i18n.t('finance.contributions.editNotePending') }}
           </ng-container>
-          The amount, member, category, and payment method cannot be changed
-          after the contribution is recorded. Confirmed payment statuses are
-          locked.
+          {{ i18n.t('finance.contributions.editNote') }}
         </div>
 
         <div class="modal-actions">
@@ -569,7 +565,7 @@
             (click)="closeEditForm()"
             [disabled]="saving"
           >
-            Cancel
+            {{ i18n.t('finance.common.cancel') }}
           </button>
 
           <button
@@ -578,7 +574,7 @@
             (click)="updateContribution()"
             [disabled]="saving"
           >
-            {{ saving ? 'Saving...' : 'Save Changes' }}
+            {{ saving ? i18n.t('finance.common.saving') : i18n.t('finance.common.saveChanges') }}
           </button>
         </div>
 

@@ -3,68 +3,68 @@
 
   <div class="page-header">
     <div>
-      <h1>Posts & Content</h1>
-      <p>Create announcements, news, teaching materials, and church notices.</p>
+      <h1>{{ i18n.t('menus.postsContent') }}</h1>
+      <p>{{ i18n.t('churchAdmin.content.subtitle') }}</p>
     </div>
 
     <button class="primary-btn" type="button" (click)="openCreateForm()">
-      + Create Post
+      {{ i18n.t('churchAdmin.content.createPostPlus') }}
     </button>
   </div>
 
-  <div *ngIf="errorMessage" class="alert alert-error">
-    <span>{{ errorMessage }}</span>
-    <button type="button" (click)="errorMessage = ''">×</button>
+  <div *ngIf="errorMessage || errorMessageKey" class="alert alert-error">
+    <span>{{ errorMessageKey ? i18n.t(errorMessageKey, errorMessageParams) : errorMessage }}</span>
+    <button type="button" (click)="errorMessage = ''; errorMessageKey = ''">×</button>
   </div>
 
-  <div *ngIf="successMessage" class="alert alert-success">
-    <span>{{ successMessage }}</span>
-    <button type="button" (click)="successMessage = ''">×</button>
+  <div *ngIf="successMessage || successMessageKey" class="alert alert-success">
+    <span>{{ successMessageKey ? i18n.t(successMessageKey) : successMessage }}</span>
+    <button type="button" (click)="successMessage = ''; successMessageKey = ''">×</button>
   </div>
 
   <section class="filter-card">
     <div class="filters-grid">
 
       <div class="form-group search-group">
-        <label>Search Posts</label>
+        <label>{{ i18n.t('churchAdmin.content.searchPosts') }}</label>
         <input
           type="search"
           name="searchTerm"
           [(ngModel)]="searchTerm"
-          placeholder="Search title or content..."
+          [placeholder]="i18n.t('churchAdmin.content.searchPlaceholder')"
           (keyup.enter)="applyFilters()"
         />
       </div>
 
       <div class="form-group">
-        <label>Post Type</label>
+        <label>{{ i18n.t('churchAdmin.content.postType') }}</label>
         <select name="postTypeFilter" [(ngModel)]="postTypeFilter">
-          <option value="">All types</option>
-          <option value="announcement">Announcement</option>
-          <option value="news">News</option>
-          <option value="teaching">Teaching</option>
-          <option value="notice">Notice</option>
-          <option value="other">Other</option>
+          <option value="">{{ i18n.t('churchAdmin.content.allTypes') }}</option>
+          <option value="announcement">{{ i18n.t('churchAdmin.content.announcement') }}</option>
+          <option value="news">{{ i18n.t('churchAdmin.content.news') }}</option>
+          <option value="teaching">{{ i18n.t('churchAdmin.content.teaching') }}</option>
+          <option value="notice">{{ i18n.t('churchAdmin.content.notice') }}</option>
+          <option value="other">{{ i18n.t('churchAdmin.shared.other') }}</option>
         </select>
       </div>
 
       <div class="form-group">
-        <label>Status</label>
+        <label>{{ i18n.t('churchAdmin.shared.status') }}</label>
         <select name="statusFilter" [(ngModel)]="statusFilter">
-          <option value="">All statuses</option>
-          <option value="draft">Draft</option>
-          <option value="published">Published</option>
-          <option value="archived">Archived</option>
+          <option value="">{{ i18n.t('churchAdmin.shared.allStatuses') }}</option>
+          <option value="draft">{{ i18n.t('churchAdmin.shared.statusDraft') }}</option>
+          <option value="published">{{ i18n.t('churchAdmin.shared.statusPublished') }}</option>
+          <option value="archived">{{ i18n.t('churchAdmin.shared.statusArchived') }}</option>
         </select>
       </div>
 
       <div class="filter-actions">
         <button class="secondary-btn" type="button" (click)="clearFilters()">
-          Clear
+          {{ i18n.t('churchAdmin.shared.clear') }}
         </button>
 
         <button class="primary-btn" type="button" (click)="applyFilters()">
-          Apply
+          {{ i18n.t('churchAdmin.shared.apply') }}
         </button>
       </div>
 
@@ -75,22 +75,22 @@
 
     <div class="section-header">
       <div>
-        <h2>Church Posts</h2>
-        <p>{{ total }} post(s) found</p>
+        <h2>{{ i18n.t('churchAdmin.content.churchPosts') }}</h2>
+        <p>{{ i18n.t('churchAdmin.content.postsFound', { count: '' + total }) }}</p>
       </div>
     </div>
 
     <div *ngIf="loading" class="loading-state">
-      Loading posts...
+      {{ i18n.t('churchAdmin.content.loading') }}
     </div>
 
     <div *ngIf="!loading && posts.length === 0" class="empty-state">
       <div class="empty-icon">📝</div>
-      <h3>No posts found</h3>
-      <p>Create your first church post to share information with members.</p>
+      <h3>{{ i18n.t('churchAdmin.content.noPostsFound') }}</h3>
+      <p>{{ i18n.t('churchAdmin.content.noPostsText') }}</p>
 
       <button class="primary-btn" type="button" (click)="openCreateForm()">
-        Create Post
+        {{ i18n.t('churchAdmin.content.createPost') }}
       </button>
     </div>
 
@@ -106,7 +106,7 @@
               class="status-badge"
               [ngClass]="getStatusClass(post.status)"
             >
-              {{ post.status }}
+              {{ statusLabel(post.status) }}
             </span>
           </div>
 
@@ -118,10 +118,10 @@
           </p>
 
           <div class="post-footer">
-            <span>By {{ post.creator_name || 'Church Staff' }}</span>
-            <span>Created {{ post.created_at | date:'mediumDate' }}</span>
+            <span>{{ i18n.t('churchAdmin.content.byCreator', { name: post.creator_name || i18n.t('churchAdmin.shared.churchStaff') }) }}</span>
+            <span>{{ i18n.t('churchAdmin.content.created') }} {{ post.created_at | date:'mediumDate' }}</span>
             <span *ngIf="post.published_at">
-              Published {{ post.published_at | date:'mediumDate' }}
+              {{ i18n.t('churchAdmin.shared.statusPublished') }} {{ post.published_at | date:'mediumDate' }}
             </span>
           </div>
         </div>
@@ -132,7 +132,7 @@
             type="button"
             (click)="openPostDetails(post)"
           >
-            View
+            {{ i18n.t('churchAdmin.shared.view') }}
           </button>
 
           <button
@@ -141,7 +141,7 @@
             *ngIf="post.status !== 'archived'"
             (click)="openEditForm(post)"
           >
-            Edit
+            {{ i18n.t('churchAdmin.shared.edit') }}
           </button>
 
           <button
@@ -150,7 +150,7 @@
             *ngIf="post.status === 'draft'"
             (click)="changePostStatus(post, 'publish')"
           >
-            Publish
+            {{ i18n.t('churchAdmin.shared.publish') }}
           </button>
 
           <button
@@ -159,7 +159,7 @@
             *ngIf="post.status === 'published'"
             (click)="changePostStatus(post, 'unpublish')"
           >
-            Unpublish
+            {{ i18n.t('churchAdmin.shared.unpublish') }}
           </button>
 
           <button
@@ -168,7 +168,7 @@
             *ngIf="post.status !== 'archived'"
             (click)="changePostStatus(post, 'archive')"
           >
-            Archive
+            {{ i18n.t('churchAdmin.shared.archive') }}
           </button>
 
           <button
@@ -176,7 +176,7 @@
             type="button"
             (click)="deletePost(post)"
           >
-            Delete
+            {{ i18n.t('churchAdmin.shared.delete') }}
           </button>
         </div>
 
@@ -185,7 +185,7 @@
     </div>
 
     <div *ngIf="!loading && totalPages > 1" class="pagination">
-      <span>Page {{ currentPage }} of {{ totalPages }}</span>
+      <span>{{ i18n.t('churchAdmin.shared.pageOf', { page: '' + currentPage, total: '' + totalPages }) }}</span>
 
       <div class="pagination-buttons">
         <button
@@ -193,7 +193,7 @@
           [disabled]="currentPage === 1"
           (click)="goToPage(currentPage - 1)"
         >
-          Previous
+          {{ i18n.t('churchAdmin.shared.previous') }}
         </button>
 
         <button
@@ -210,7 +210,7 @@
           [disabled]="currentPage === totalPages"
           (click)="goToPage(currentPage + 1)"
         >
-          Next
+          {{ i18n.t('churchAdmin.shared.next') }}
         </button>
       </div>
     </div>
@@ -228,8 +228,8 @@
 
     <div class="modal-header">
       <div>
-        <h2>{{ editingPost ? 'Edit Post' : 'Create Post' }}</h2>
-        <p>Enter the content you want to share with church members.</p>
+        <h2>{{ editingPost ? i18n.t('churchAdmin.content.editPost') : i18n.t('churchAdmin.content.createPost') }}</h2>
+        <p>{{ i18n.t('churchAdmin.content.enterContent') }}</p>
       </div>
 
       <button type="button" class="close-btn" (click)="closeForm()">
@@ -240,7 +240,7 @@
     <form (ngSubmit)="savePost()">
 
       <div class="form-group">
-        <label>Post Title *</label>
+        <label>{{ i18n.t('churchAdmin.content.postTitleRequired') }}</label>
         <input
           type="text"
           name="title"
@@ -248,32 +248,32 @@
           minlength="2"
           maxlength="200"
           required
-          placeholder="Enter post title"
+          [placeholder]="i18n.t('churchAdmin.content.postTitlePlaceholder')"
         />
       </div>
 
       <div class="form-group">
-        <label>Post Type *</label>
+        <label>{{ i18n.t('churchAdmin.content.postTypeRequired') }}</label>
         <select name="post_type" [(ngModel)]="form.post_type" required>
-          <option value="announcement">Announcement</option>
-          <option value="news">News</option>
-          <option value="teaching">Teaching</option>
-          <option value="notice">Notice</option>
-          <option value="other">Other</option>
+          <option value="announcement">{{ i18n.t('churchAdmin.content.announcement') }}</option>
+          <option value="news">{{ i18n.t('churchAdmin.content.news') }}</option>
+          <option value="teaching">{{ i18n.t('churchAdmin.content.teaching') }}</option>
+          <option value="notice">{{ i18n.t('churchAdmin.content.notice') }}</option>
+          <option value="other">{{ i18n.t('churchAdmin.shared.other') }}</option>
         </select>
       </div>
 
       <div class="form-group">
-        <label>Post Content *</label>
+        <label>{{ i18n.t('churchAdmin.content.postContentRequired') }}</label>
         <textarea
           name="content"
           [(ngModel)]="form.content"
           rows="10"
           maxlength="20000"
           required
-          placeholder="Write your church post..."
+          [placeholder]="i18n.t('churchAdmin.content.postContentPlaceholder')"
         ></textarea>
-        <small>{{ form.content.length }} / 20,000 characters</small>
+        <small>{{ i18n.t('churchAdmin.content.charactersCount', { count: '' + form.content.length }) }}</small>
       </div>
 
 <!-- PHOTO AND VIDEO UPLOAD -->
@@ -281,16 +281,16 @@
 
   <div class="upload-heading">
     <div>
-      <label>Photos and Videos</label>
-      <p>Attach images and videos to your church post.</p>
+      <label>{{ i18n.t('churchAdmin.content.photosVideos') }}</label>
+      <p>{{ i18n.t('churchAdmin.content.attachText') }}</p>
     </div>
 
-    <span>{{ selectedFiles.length }} selected</span>
+    <span>{{ i18n.t('churchAdmin.content.selectedCount', { count: '' + selectedFiles.length }) }}</span>
   </div>
 
   <label class="file-picker" for="createPostMedia">
     <span class="upload-icon">＋</span>
-    <strong>Select Photos or Videos</strong>
+    <strong>{{ i18n.t('churchAdmin.content.selectPhotosVideos') }}</strong>
     <small>JPG, PNG, WebP, GIF, MP4, WebM, MOV</small>
   </label>
 
@@ -336,7 +336,7 @@
         (click)="removeCreateFile(i)"
         [disabled]="saving"
       >
-        Remove
+        {{ i18n.t('churchAdmin.shared.remove') }}
       </button>
 
     </div>
@@ -344,15 +344,13 @@
   </div>
 
   <small class="upload-help">
-    Maximum 10 files per post upload. Images must be 10 MB or smaller.
-    Total selected file size cannot exceed 100 MB.
+    {{ i18n.t('churchAdmin.content.uploadHelp') }}
   </small>
 
 </div>
 
       <div class="form-note">
-        Media is attached after the post is created. You can upload images
-        and videos from the post details page.
+        {{ i18n.t('churchAdmin.content.formNote') }}
       </div>
 
       <div class="modal-actions">
@@ -362,11 +360,11 @@
           (click)="closeForm()"
           [disabled]="saving"
         >
-          Cancel
+          {{ i18n.t('churchAdmin.shared.cancel') }}
         </button>
 
         <button class="primary-btn" type="submit" [disabled]="saving">
-          {{ saving ? 'Saving...' : (editingPost ? 'Save Changes' : 'Create Draft') }}
+          {{ saving ? i18n.t('churchAdmin.shared.saving') : (editingPost ? i18n.t('churchAdmin.shared.saveChanges') : i18n.t('churchAdmin.content.createDraft')) }}
         </button>
       </div>
 
@@ -384,8 +382,8 @@
 
     <div class="modal-header">
       <div>
-        <h2>Post Details</h2>
-        <p>View post content and manage attached media.</p>
+        <h2>{{ i18n.t('churchAdmin.content.postDetails') }}</h2>
+        <p>{{ i18n.t('churchAdmin.content.detailsSubtitle') }}</p>
       </div>
 
       <button type="button" class="close-btn" (click)="closeDetails()">
@@ -394,7 +392,7 @@
     </div>
 
     <div *ngIf="detailsLoading" class="loading-state">
-      Loading post details...
+      {{ i18n.t('churchAdmin.content.loadingDetails') }}
     </div>
 
     <ng-container *ngIf="selectedPost && !detailsLoading">
@@ -408,7 +406,7 @@
           class="status-badge"
           [ngClass]="getStatusClass(selectedPost.status)"
         >
-          {{ selectedPost.status }}
+          {{ statusLabel(selectedPost.status) }}
         </span>
       </div>
 
@@ -419,7 +417,7 @@
       </div>
 
       <div class="details-author">
-        Created by {{ selectedPost.creator_name || 'Church Staff' }}
+        {{ i18n.t('churchAdmin.content.createdBy', { name: selectedPost.creator_name || i18n.t('churchAdmin.shared.churchStaff') }) }}
         · {{ selectedPost.created_at | date:'medium' }}
       </div>
 
@@ -429,7 +427,7 @@
           type="button"
           (click)="closeDetails()"
         >
-          Close
+          {{ i18n.t('churchAdmin.shared.close') }}
         </button>
 
         <button
@@ -438,15 +436,15 @@
           *ngIf="selectedPost.status !== 'archived'"
          (click)="editSelectedPost()"
         >
-          Edit Post
+          {{ i18n.t('churchAdmin.content.editPost') }}
         </button>
       </div>
 
       <section class="media-section">
         <div class="media-section-header">
           <div>
-            <h3>Attached Media</h3>
-            <p>Images and videos stored in Cloudinary.</p>
+            <h3>{{ i18n.t('churchAdmin.content.attachedMedia') }}</h3>
+            <p>{{ i18n.t('churchAdmin.content.attachedMediaSubtitle') }}</p>
           </div>
         </div>
 
@@ -454,7 +452,7 @@
           *ngIf="!selectedPost.media || selectedPost.media.length === 0"
           class="empty-media"
         >
-          No media attached to this post.
+          {{ i18n.t('churchAdmin.content.noMediaAttached') }}
         </div>
 
         <div
@@ -488,14 +486,14 @@
               type="button"
               (click)="removeMedia(media)"
             >
-              Remove Media
+              {{ i18n.t('churchAdmin.content.removeMedia') }}
             </button>
 
           </div>
         </div>
 
         <div class="upload-area" *ngIf="selectedPost.status !== 'archived'">
-          <label for="postMediaInput">Upload Images or Videos</label>
+          <label for="postMediaInput">{{ i18n.t('churchAdmin.content.uploadImagesVideos') }}</label>
 
           <input
             id="postMediaInput"
@@ -506,12 +504,11 @@
           />
 
           <small>
-            Up to 10 files per upload. Images must be 10 MB or smaller;
-            total upload size is limited to 100 MB.
+            {{ i18n.t('churchAdmin.content.uploadLimitHelp') }}
           </small>
 
           <div *ngIf="selectedFiles.length > 0" class="selected-files">
-            <strong>{{ selectedFiles.length }} file(s) selected</strong>
+            <strong>{{ i18n.t('churchAdmin.content.filesSelected', { count: '' + selectedFiles.length }) }}</strong>
 
             <ul>
               <li *ngFor="let file of selectedFiles">
@@ -525,7 +522,7 @@
               (click)="uploadMedia()"
               [disabled]="uploading"
             >
-              {{ uploading ? 'Uploading...' : 'Upload to Cloudinary' }}
+              {{ uploading ? i18n.t('churchAdmin.content.uploading') : i18n.t('churchAdmin.content.uploadToCloudinary') }}
             </button>
           </div>
         </div>

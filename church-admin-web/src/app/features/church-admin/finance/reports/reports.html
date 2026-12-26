@@ -3,32 +3,32 @@
 
   <div class="page-header">
     <div>
-      <h1>Financial Reports</h1>
-      <p>Review contribution performance and financial activity.</p>
+      <h1>{{ i18n.t('menus.financialReports') }}</h1>
+      <p>{{ i18n.t('finance.reports.subtitle') }}</p>
     </div>
   </div>
 
-  <div *ngIf="errorMessage" class="alert alert-error">
-    <span>{{ errorMessage }}</span>
-    <button type="button" (click)="errorMessage = ''">×</button>
+  <div *ngIf="errorMessage || errorMessageKey" class="alert alert-error">
+    <span>{{ errorMessageKey ? i18n.t(errorMessageKey) : errorMessage }}</span>
+    <button type="button" (click)="errorMessage = ''; errorMessageKey = ''">×</button>
   </div>
 
   <section class="filter-card">
     <div class="filter-heading">
       <div>
-        <h2>Report Period</h2>
-        <p>Select a date range to generate your financial report.</p>
+        <h2>{{ i18n.t('finance.reports.periodTitle') }}</h2>
+        <p>{{ i18n.t('finance.reports.periodSubtitle') }}</p>
       </div>
     </div>
 
     <div class="filter-controls">
       <div class="form-group">
-        <label>From Date</label>
+        <label>{{ i18n.t('finance.common.fromDate') }}</label>
         <input type="date" name="dateFrom" [(ngModel)]="dateFrom" />
       </div>
 
       <div class="form-group">
-        <label>To Date</label>
+        <label>{{ i18n.t('finance.common.toDate') }}</label>
         <input type="date" name="dateTo" [(ngModel)]="dateTo" />
       </div>
 
@@ -38,7 +38,7 @@
         (click)="loadReport()"
         [disabled]="loading"
       >
-        {{ loading ? 'Generating...' : 'Generate Report' }}
+        {{ loading ? i18n.t('finance.reports.generating') : i18n.t('finance.reports.generateReport') }}
       </button>
 
       <button
@@ -47,23 +47,23 @@
         (click)="clearDateFilter()"
         [disabled]="loading"
       >
-        Clear Dates
+        {{ i18n.t('finance.reports.clearDates') }}
       </button>
     </div>
   </section>
 
   <div *ngIf="loading" class="loading-state">
-    Generating financial report...
+    {{ i18n.t('finance.reports.loading') }}
   </div>
 
   <ng-container *ngIf="report && !loading">
 
     <div class="report-period">
-      <span>Report period:</span>
+      <span>{{ i18n.t('finance.reports.periodLabel') }}</span>
       <strong>
-        {{ report.period.date_from ? (report.period.date_from | date:'mediumDate') : 'All dates' }}
+        {{ report.period.date_from ? (report.period.date_from | date:'mediumDate') : i18n.t('finance.reports.allDates') }}
         –
-        {{ report.period.date_to ? (report.period.date_to | date:'mediumDate') : 'Current records' }}
+        {{ report.period.date_to ? (report.period.date_to | date:'mediumDate') : i18n.t('finance.reports.currentRecords') }}
       </strong>
     </div>
 
@@ -73,45 +73,45 @@
       <div class="summary-card">
         <div class="summary-icon total-icon">📊</div>
         <div>
-          <span>Total Contributions</span>
+          <span>{{ i18n.t('finance.reports.totalContributions') }}</span>
           <strong>{{ report.totals.total_contributions }}</strong>
-          <small>All recorded contribution statuses</small>
+          <small>{{ i18n.t('finance.reports.allStatusesNote') }}</small>
         </div>
       </div>
 
       <div class="summary-card">
         <div class="summary-icon confirmed-icon">✓</div>
         <div>
-          <span>Confirmed Amount</span>
+          <span>{{ i18n.t('finance.reports.confirmedAmount') }}</span>
           <strong>{{ formatAmount(report.totals.confirmed_amount) }}</strong>
-          <small>{{ report.totals.confirmed_count }} confirmed records</small>
+          <small>{{ i18n.t('finance.reports.confirmedRecords', { count: report.totals.confirmed_count.toString() }) }}</small>
         </div>
       </div>
 
       <div class="summary-card">
         <div class="summary-icon pending-icon">◷</div>
         <div>
-          <span>Pending Amount</span>
+          <span>{{ i18n.t('finance.reports.pendingAmount') }}</span>
           <strong>{{ formatAmount(report.totals.pending_amount) }}</strong>
-          <small>{{ report.totals.pending_count }} pending records</small>
+          <small>{{ i18n.t('finance.reports.pendingRecords', { count: report.totals.pending_count.toString() }) }}</small>
         </div>
       </div>
 
       <div class="summary-card">
         <div class="summary-icon rejected-icon">×</div>
         <div>
-          <span>Rejected Amount</span>
+          <span>{{ i18n.t('finance.reports.rejectedAmount') }}</span>
           <strong>{{ formatAmount(report.totals.rejected_amount) }}</strong>
-          <small>{{ report.totals.rejected_count }} rejected records</small>
+          <small>{{ i18n.t('finance.reports.rejectedRecords', { count: report.totals.rejected_count.toString() }) }}</small>
         </div>
       </div>
 
       <div class="summary-card">
         <div class="summary-icon reversed-icon">↶</div>
         <div>
-          <span>Reversed Amount</span>
+          <span>{{ i18n.t('finance.reports.reversedAmount') }}</span>
           <strong>{{ formatAmount(report.totals.reversed_amount) }}</strong>
-          <small>{{ report.totals.reversed_count }} reversed records</small>
+          <small>{{ i18n.t('finance.reports.reversedRecords', { count: report.totals.reversed_count.toString() }) }}</small>
         </div>
       </div>
 
@@ -121,8 +121,8 @@
     <section class="report-card">
       <div class="section-header">
         <div>
-          <h2>Contributions by Category</h2>
-          <p>Confirmed and pending amounts for each category.</p>
+          <h2>{{ i18n.t('finance.reports.byCategoryTitle') }}</h2>
+          <p>{{ i18n.t('finance.reports.byCategorySubtitle') }}</p>
         </div>
       </div>
 
@@ -130,7 +130,7 @@
         *ngIf="report.by_category.length === 0"
         class="empty-state"
       >
-        No category data is available for this period.
+        {{ i18n.t('finance.reports.noCategoryData') }}
       </div>
 
       <div
@@ -143,8 +143,7 @@
             <div>
               <strong>{{ item.category_name }}</strong>
               <small>
-                {{ item.contribution_count }} contributions ·
-                {{ item.confirmed_count }} confirmed
+                {{ i18n.t('finance.reports.breakdownCount', { count: item.contribution_count.toString(), confirmed: item.confirmed_count.toString() }) }}
               </small>
             </div>
 
@@ -159,8 +158,8 @@
           </div>
 
           <div class="breakdown-footer">
-            <span>Pending: {{ formatAmount(item.pending_amount) }}</span>
-            <span>Confirmed: {{ formatAmount(item.confirmed_amount) }}</span>
+            <span>{{ i18n.t('finance.reports.pendingAmountLabel', { amount: formatAmount(item.pending_amount) }) }}</span>
+            <span>{{ i18n.t('finance.reports.confirmedAmountLabel', { amount: formatAmount(item.confirmed_amount) }) }}</span>
           </div>
 
         </div>
@@ -171,8 +170,8 @@
     <section class="report-card">
       <div class="section-header">
         <div>
-          <h2>Contributions by Payment Method</h2>
-          <p>Compare contribution activity across payment methods.</p>
+          <h2>{{ i18n.t('finance.reports.byPaymentMethodTitle') }}</h2>
+          <p>{{ i18n.t('finance.reports.byPaymentMethodSubtitle') }}</p>
         </div>
       </div>
 
@@ -180,7 +179,7 @@
         *ngIf="report.by_payment_method.length === 0"
         class="empty-state"
       >
-        No payment method data is available for this period.
+        {{ i18n.t('finance.reports.noPaymentMethodData') }}
       </div>
 
       <div
@@ -196,8 +195,7 @@
             <div>
               <strong>{{ item.method_name }}</strong>
               <small>
-                {{ item.contribution_count }} contributions ·
-                {{ item.confirmed_count }} confirmed
+                {{ i18n.t('finance.reports.breakdownCount', { count: item.contribution_count.toString(), confirmed: item.confirmed_count.toString() }) }}
               </small>
             </div>
 
@@ -212,8 +210,8 @@
           </div>
 
           <div class="breakdown-footer">
-            <span>Pending: {{ formatAmount(item.pending_amount) }}</span>
-            <span>Confirmed: {{ formatAmount(item.confirmed_amount) }}</span>
+            <span>{{ i18n.t('finance.reports.pendingAmountLabel', { amount: formatAmount(item.pending_amount) }) }}</span>
+            <span>{{ i18n.t('finance.reports.confirmedAmountLabel', { amount: formatAmount(item.confirmed_amount) }) }}</span>
           </div>
 
         </div>
@@ -224,8 +222,8 @@
     <section class="report-card">
       <div class="section-header">
         <div>
-          <h2>Daily Contribution Activity</h2>
-          <p>Contribution amounts recorded on each day.</p>
+          <h2>{{ i18n.t('finance.reports.dailyTitle') }}</h2>
+          <p>{{ i18n.t('finance.reports.dailySubtitle') }}</p>
         </div>
       </div>
 
@@ -233,7 +231,7 @@
         *ngIf="report.daily_activity.length === 0"
         class="empty-state"
       >
-        No daily activity is available for this period.
+        {{ i18n.t('finance.reports.noDailyData') }}
       </div>
 
       <div
@@ -243,11 +241,11 @@
         <table>
           <thead>
             <tr>
-              <th>Date</th>
-              <th>Contribution Count</th>
-              <th>Confirmed Amount</th>
-              <th>Pending Amount</th>
-              <th>Activity</th>
+              <th>{{ i18n.t('finance.common.date') }}</th>
+              <th>{{ i18n.t('finance.reports.contributionCount') }}</th>
+              <th>{{ i18n.t('finance.reports.confirmedAmount') }}</th>
+              <th>{{ i18n.t('finance.reports.pendingAmount') }}</th>
+              <th>{{ i18n.t('finance.reports.activity') }}</th>
             </tr>
           </thead>
 

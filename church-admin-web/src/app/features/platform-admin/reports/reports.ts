@@ -8,6 +8,7 @@ import {
   ReportKind,
   saveBlob,
 } from '../../../core/service/platform.service';
+import { LanguageService } from '../../../core/i18n/language.service';
 
 @Component({
   selector: 'app-reports',
@@ -17,6 +18,7 @@ import {
   styleUrls: ['../shared/platform-page.scss', './reports.scss'],
 })
 export class Reports implements OnInit {
+  readonly i18n = inject(LanguageService);
   private readonly platformService = inject(PlatformService);
   private readonly cdr = inject(ChangeDetectorRef);
 
@@ -38,6 +40,27 @@ export class Reports implements OnInit {
   errorMessage = '';
   successMessage = '';
 
+  // Local messages are translation keys so they follow the language;
+  // server messages are shown as the server sent them.
+  errorMessageKey = '';
+  errorMessageParams: Record<string, string> | undefined;
+  successMessageKey = '';
+  successMessageParams: Record<string, string> | undefined;
+
+  setErrorKey(key: string, params?: Record<string, string>): void {
+    this.errorMessage = '';
+    this.errorMessageKey = '';
+    this.errorMessageKey = key;
+    this.errorMessageParams = params;
+  }
+
+  setSuccessKey(key: string, params?: Record<string, string>): void {
+    this.successMessage = '';
+    this.successMessageKey = '';
+    this.successMessageKey = key;
+    this.successMessageParams = params;
+  }
+
   ngOnInit(): void {
     this.loadSummary();
   }
@@ -54,7 +77,8 @@ export class Reports implements OnInit {
       error: (error) => {
         this.loadingSummary = false;
         this.errorMessage =
-          error.error?.message || 'Unable to load the report summary.';
+          error.error?.message ||
+          this.i18n.t('platform.reports.unableLoadSummary');
         this.cdr.markForCheck();
       },
     });
@@ -69,7 +93,9 @@ export class Reports implements OnInit {
 
   download(kind: ReportKind): void {
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
     const filters: Record<string, string> = {};
     if (kind === 'churches') {
       if (this.churchStatus) filters['status'] = this.churchStatus;
@@ -91,7 +117,7 @@ export class Reports implements OnInit {
       next: (blob) => {
         this.downloading = null;
         saveBlob(blob, `platform-${kind}.csv`);
-        this.successMessage = 'Report downloaded.';
+        this.setSuccessKey('platform.reports.reportDownloaded');
         this.cdr.markForCheck();
       },
       error: async (error) => {
@@ -121,6 +147,6 @@ export class Reports implements OnInit {
     } else if (body?.message) {
       return body.message;
     }
-    return 'Unable to download the report. Please try again.';
+    return this.i18n.t('platform.reports.unableDownload');
   }
 }

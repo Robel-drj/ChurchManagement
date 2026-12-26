@@ -3,8 +3,8 @@
 
   <div class="page-header">
     <div>
-      <h1>Church Reports</h1>
-      <p>{{ churchName || 'Church' }} — Membership and financial reporting</p>
+      <h1>{{ i18n.t('churchAdmin.reports.title') }}</h1>
+      <p>{{ i18n.t('churchAdmin.reports.subtitle', { church: churchName || i18n.t('churchAdmin.reports.churchFallback') }) }}</p>
     </div>
 
     <button
@@ -12,7 +12,7 @@
       *ngIf="activeTab === 'membership'"
       (click)="exportCsv()"
       [disabled]="loadingMembers || members.length === 0">
-      ↓ Export Members CSV
+      {{ i18n.t('churchAdmin.reports.exportCsv') }}
     </button>
   </div>
 
@@ -22,13 +22,13 @@
     <button
       [class.active]="activeTab === 'membership'"
       (click)="setTab('membership')">
-      <span>👥</span> Membership Report
+      <span>👥</span> {{ i18n.t('churchAdmin.reports.membershipReport') }}
     </button>
 
     <button
       [class.active]="activeTab === 'financial'"
       (click)="setTab('financial')">
-      <span>💰</span> Financial Report
+      <span>💰</span> {{ i18n.t('churchAdmin.reports.financialReport') }}
     </button>
   </div>
 
@@ -36,34 +36,34 @@
 
   <section *ngIf="activeTab === 'membership'">
 
-    <div class="error-message" *ngIf="errorMessage">
-      {{ errorMessage }}
+    <div class="error-message" *ngIf="errorMessage || errorMessageKey">
+      {{ errorMessageKey ? i18n.t(errorMessageKey) : errorMessage }}
     </div>
 
     <div class="summary-grid">
 
       <div class="summary-card total-card">
-        <div class="card-label">Total Members</div>
+        <div class="card-label">{{ i18n.t('churchAdmin.shared.totalMembers') }}</div>
         <h2>{{ totalMembers }}</h2>
-        <p>Membership records</p>
+        <p>{{ i18n.t('churchAdmin.reports.membershipRecords') }}</p>
       </div>
 
       <div class="summary-card active-card">
-        <div class="card-label">Active Members</div>
+        <div class="card-label">{{ i18n.t('churchAdmin.shared.activeMembers') }}</div>
         <h2>{{ activeMembers }}</h2>
-        <p>Active memberships</p>
+        <p>{{ i18n.t('churchAdmin.reports.activeMemberships') }}</p>
       </div>
 
       <div class="summary-card pending-card">
-        <div class="card-label">Pending Members</div>
+        <div class="card-label">{{ i18n.t('churchAdmin.shared.pendingMembers') }}</div>
         <h2>{{ pendingMembers }}</h2>
-        <p>Awaiting membership status</p>
+        <p>{{ i18n.t('churchAdmin.reports.awaitingStatus') }}</p>
       </div>
 
       <div class="summary-card suspended-card">
-        <div class="card-label">Suspended Members</div>
+        <div class="card-label">{{ i18n.t('churchAdmin.shared.suspendedMembers') }}</div>
         <h2>{{ suspendedMembers }}</h2>
-        <p>Suspended memberships</p>
+        <p>{{ i18n.t('churchAdmin.reports.suspendedMemberships') }}</p>
       </div>
 
     </div>
@@ -72,8 +72,8 @@
 
       <div class="report-header">
         <div>
-          <h2>Membership Register</h2>
-          <p>Church membership records</p>
+          <h2>{{ i18n.t('churchAdmin.reports.membershipRegister') }}</h2>
+          <p>{{ i18n.t('churchAdmin.reports.membershipRegisterSubtitle') }}</p>
         </div>
       </div>
 
@@ -82,27 +82,27 @@
         <input
           type="text"
           [(ngModel)]="search"
-          placeholder="Search name, phone or member number..."
+          [placeholder]="i18n.t('churchAdmin.reports.searchPlaceholder')"
           (keyup.enter)="loadMembershipReport()"/>
 
         <button class="primary-btn" (click)="loadMembershipReport()">
-          Search
+          {{ i18n.t('churchAdmin.shared.search') }}
         </button>
 
         <button class="secondary-btn" (click)="resetMemberSearch()">
-          Reset
+          {{ i18n.t('churchAdmin.shared.reset') }}
         </button>
 
       </div>
 
       <div class="loading-state" *ngIf="loadingMembers">
-        Loading membership report...
+        {{ i18n.t('churchAdmin.reports.loadingMembership') }}
       </div>
 
       <div class="empty-state"
            *ngIf="!loadingMembers && members.length === 0">
-        <h3>No membership records found</h3>
-        <p>Try changing your search.</p>
+        <h3>{{ i18n.t('churchAdmin.reports.noRecordsFound') }}</h3>
+        <p>{{ i18n.t('churchAdmin.reports.tryChangingSearch') }}</p>
       </div>
 
       <div class="table-wrapper"
@@ -111,12 +111,12 @@
         <table>
           <thead>
             <tr>
-              <th>Member Number</th>
-              <th>Name</th>
-              <th>Phone</th>
-              <th>Email</th>
-              <th>Status</th>
-              <th>Joined</th>
+              <th>{{ i18n.t('churchAdmin.shared.memberNumber') }}</th>
+              <th>{{ i18n.t('churchAdmin.shared.name') }}</th>
+              <th>{{ i18n.t('churchAdmin.shared.phone') }}</th>
+              <th>{{ i18n.t('churchAdmin.shared.email') }}</th>
+              <th>{{ i18n.t('churchAdmin.shared.status') }}</th>
+              <th>{{ i18n.t('churchAdmin.shared.joined') }}</th>
             </tr>
           </thead>
 
@@ -132,7 +132,7 @@
                 <span
                   class="status-badge"
                   [ngClass]="'status-' + member.membership_status">
-                  {{ member.membership_status }}
+                  {{ statusLabel(member.membership_status) }}
                 </span>
               </td>
 
@@ -146,7 +146,7 @@
 
       <div class="report-footer"
            *ngIf="!loadingMembers && members.length > 0">
-        Showing {{ members.length }} membership records.
+        {{ i18n.t('churchAdmin.reports.showingRecords', { count: '' + members.length }) }}
       </div>
 
     </div>
@@ -157,19 +157,19 @@
 
   <section *ngIf="activeTab === 'financial'">
 
-    <div class="error-message" *ngIf="financeErrorMessage">
-      {{ financeErrorMessage }}
+    <div class="error-message" *ngIf="financeErrorMessage || financeErrorMessageKey">
+      {{ financeErrorMessageKey ? i18n.t(financeErrorMessageKey) : financeErrorMessage }}
     </div>
 
     <div class="date-filter">
 
       <div class="date-field">
-        <label>From</label>
+        <label>{{ i18n.t('churchAdmin.reports.from') }}</label>
         <input type="date" [(ngModel)]="dateFrom"/>
       </div>
 
       <div class="date-field">
-        <label>To</label>
+        <label>{{ i18n.t('churchAdmin.reports.to') }}</label>
         <input type="date" [(ngModel)]="dateTo"/>
       </div>
 
@@ -177,20 +177,20 @@
         class="primary-btn"
         (click)="loadFinancialReport()"
         [disabled]="loadingFinance">
-        Generate Report
+        {{ i18n.t('churchAdmin.reports.generateReport') }}
       </button>
 
       <button
         class="secondary-btn"
         (click)="resetFinanceDates()"
         [disabled]="loadingFinance">
-        This Month
+        {{ i18n.t('churchAdmin.reports.thisMonth') }}
       </button>
 
     </div>
 
     <div class="loading-state" *ngIf="loadingFinance">
-      Generating financial report...
+      {{ i18n.t('churchAdmin.reports.generatingReport') }}
     </div>
 
     <div *ngIf="!loadingFinance && financialReport">
@@ -198,27 +198,27 @@
       <div class="summary-grid">
 
         <div class="summary-card collected-card">
-          <div class="card-label">Confirmed Contributions</div>
+          <div class="card-label">{{ i18n.t('churchAdmin.reports.confirmedContributions') }}</div>
           <h2>{{ formatAmount(financialReport.totals.confirmed_amount) }}</h2>
-          <p>{{ financialReport.totals.confirmed_count }} confirmed</p>
+          <p>{{ i18n.t('churchAdmin.reports.confirmedCount', { count: '' + financialReport.totals.confirmed_count }) }}</p>
         </div>
 
         <div class="summary-card pending-card">
-          <div class="card-label">Pending Contributions</div>
+          <div class="card-label">{{ i18n.t('churchAdmin.reports.pendingContributions') }}</div>
           <h2>{{ formatAmount(financialReport.totals.pending_amount) }}</h2>
-          <p>{{ financialReport.totals.pending_count }} pending</p>
+          <p>{{ i18n.t('churchAdmin.reports.pendingCount', { count: '' + financialReport.totals.pending_count }) }}</p>
         </div>
 
         <div class="summary-card rejected-card">
-          <div class="card-label">Rejected</div>
+          <div class="card-label">{{ i18n.t('churchAdmin.reports.rejected') }}</div>
           <h2>{{ formatAmount(financialReport.totals.rejected_amount) }}</h2>
-          <p>{{ financialReport.totals.rejected_count }} rejected</p>
+          <p>{{ i18n.t('churchAdmin.reports.rejectedCount', { count: '' + financialReport.totals.rejected_count }) }}</p>
         </div>
 
         <div class="summary-card reversed-card">
-          <div class="card-label">Reversed</div>
+          <div class="card-label">{{ i18n.t('churchAdmin.reports.reversed') }}</div>
           <h2>{{ formatAmount(financialReport.totals.reversed_amount) }}</h2>
-          <p>{{ financialReport.totals.reversed_count }} reversed</p>
+          <p>{{ i18n.t('churchAdmin.reports.reversedCount', { count: '' + financialReport.totals.reversed_count }) }}</p>
         </div>
 
       </div>
@@ -231,8 +231,8 @@
 
           <div class="report-header">
             <div>
-              <h2>Contributions by Category</h2>
-              <p>Collection breakdown by contribution category</p>
+              <h2>{{ i18n.t('churchAdmin.reports.contributionsByCategory') }}</h2>
+              <p>{{ i18n.t('churchAdmin.reports.byCategorySubtitle') }}</p>
             </div>
           </div>
 
@@ -242,10 +242,10 @@
             <table>
               <thead>
                 <tr>
-                  <th>Category</th>
-                  <th>Transactions</th>
-                  <th>Confirmed</th>
-                  <th>Pending</th>
+                  <th>{{ i18n.t('churchAdmin.reports.category') }}</th>
+                  <th>{{ i18n.t('churchAdmin.reports.transactions') }}</th>
+                  <th>{{ i18n.t('churchAdmin.reports.confirmed') }}</th>
+                  <th>{{ i18n.t('churchAdmin.shared.statusPending') }}</th>
                 </tr>
               </thead>
 
@@ -267,7 +267,7 @@
 
           <div class="empty-report"
                *ngIf="!financialReport.by_category.length">
-            No category data for this period.
+            {{ i18n.t('churchAdmin.reports.noCategoryData') }}
           </div>
 
         </div>
@@ -278,8 +278,8 @@
 
           <div class="report-header">
             <div>
-              <h2>Payment Methods</h2>
-              <p>Collections grouped by payment method</p>
+              <h2>{{ i18n.t('menus.paymentMethods') }}</h2>
+              <p>{{ i18n.t('churchAdmin.reports.byMethodSubtitle') }}</p>
             </div>
           </div>
 
@@ -289,9 +289,9 @@
             <table>
               <thead>
                 <tr>
-                  <th>Method</th>
-                  <th>Transactions</th>
-                  <th>Confirmed</th>
+                  <th>{{ i18n.t('churchAdmin.reports.method') }}</th>
+                  <th>{{ i18n.t('churchAdmin.reports.transactions') }}</th>
+                  <th>{{ i18n.t('churchAdmin.reports.confirmed') }}</th>
                 </tr>
               </thead>
 
@@ -310,7 +310,7 @@
 
           <div class="empty-report"
                *ngIf="!financialReport.by_payment_method.length">
-            No payment method data for this period.
+            {{ i18n.t('churchAdmin.reports.noMethodData') }}
           </div>
 
         </div>
@@ -323,8 +323,8 @@
 
         <div class="report-header">
           <div>
-            <h2>Daily Collection Activity</h2>
-            <p>Daily contributions within the selected period</p>
+            <h2>{{ i18n.t('churchAdmin.reports.dailyActivity') }}</h2>
+            <p>{{ i18n.t('churchAdmin.reports.dailyActivitySubtitle') }}</p>
           </div>
         </div>
 
@@ -334,10 +334,10 @@
           <table>
             <thead>
               <tr>
-                <th>Date</th>
-                <th>Transactions</th>
-                <th>Confirmed Amount</th>
-                <th>Pending Amount</th>
+                <th>{{ i18n.t('churchAdmin.notifications.date') }}</th>
+                <th>{{ i18n.t('churchAdmin.reports.transactions') }}</th>
+                <th>{{ i18n.t('churchAdmin.reports.confirmedAmount') }}</th>
+                <th>{{ i18n.t('churchAdmin.reports.pendingAmount') }}</th>
               </tr>
             </thead>
 
@@ -359,7 +359,7 @@
 
         <div class="empty-report"
              *ngIf="!financialReport.daily_activity.length">
-          No daily collection activity.
+          {{ i18n.t('churchAdmin.reports.noDailyActivity') }}
         </div>
 
       </div>

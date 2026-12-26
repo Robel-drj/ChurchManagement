@@ -1,6 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+
+import { LanguageService } from '../../../core/i18n/language.service';
 
 @Component({
   selector: 'app-money-collector-sidebar',
@@ -9,4 +11,6 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
   templateUrl: './money-collector-sidebar.html',
   styleUrl: './money-collector-sidebar.scss',
 })
-export class MoneyCollectorSidebar {}
+export class MoneyCollectorSidebar {
+  readonly i18n = inject(LanguageService);
+}

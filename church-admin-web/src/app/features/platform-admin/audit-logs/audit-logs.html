@@ -1,36 +1,36 @@
 <header class="topbar">
   <div>
-    <h1>Audit Logs</h1>
-    <p>Platform administration activity only.</p>
+    <h1>{{ i18n.t('menus.auditLogs') }}</h1>
+    <p>{{ i18n.t('platform.auditLogs.subtitle') }}</p>
   </div>
   <div class="row-actions">
     <button class="secondary-button" (click)="exportCsv()" [disabled]="exporting">
-      {{ exporting ? 'Exporting...' : 'Export CSV' }}
+      {{ exporting ? i18n.t('platform.shared.exporting') : i18n.t('platform.shared.exportCsv') }}
     </button>
     <button class="secondary-button" (click)="loadAuditLogs()" [disabled]="loading">
-      ↻ Refresh
+      {{ i18n.t('platform.auditLogs.refreshArrow') }}
     </button>
   </div>
 </header>
 
 <main class="content">
-  @if (errorMessage) {
+  @if (errorMessage || errorMessageKey) {
     <div class="alert error-alert">
-      {{ errorMessage }}
+      {{ errorMessage ? errorMessage : i18n.t(errorMessageKey, errorMessageParams) }}
       <button type="button" class="secondary-button" (click)="loadAuditLogs()">
-        Try again
+        {{ i18n.t('platform.shared.tryAgain') }}
       </button>
     </div>
   }
-  @if (successMessage) {
-    <div class="alert success-alert">{{ successMessage }}</div>
+  @if (successMessage || successMessageKey) {
+    <div class="alert success-alert">{{ successMessage ? successMessage : i18n.t(successMessageKey, successMessageParams) }}</div>
   }
 
-  <section class="stats-grid" aria-label="Audit summary">
+  <section class="stats-grid" [attr.aria-label]="i18n.t('platform.auditLogs.auditSummaryAria')">
     <article class="stat-card">
-      <span class="stat-label">Total activities</span>
+      <span class="stat-label">{{ i18n.t('platform.auditLogs.totalActivities') }}</span>
       <strong class="stat-value">{{ total }}</strong>
-      <span class="stat-description">Matching the current filters</span>
+      <span class="stat-description">{{ i18n.t('platform.auditLogs.matchingFilters') }}</span>
     </article>
   </section>
 
@@ -41,36 +41,36 @@
           type="search"
           [(ngModel)]="search"
           (keyup.enter)="onFilterChange()"
-          placeholder="Search action or church..."
-          aria-label="Search audit logs"
+          [placeholder]="i18n.t('platform.auditLogs.searchPlaceholder')"
+          [attr.aria-label]="i18n.t('platform.auditLogs.searchAria')"
         />
-        <button class="secondary-button" (click)="onFilterChange()">Search</button>
+        <button class="secondary-button" (click)="onFilterChange()">{{ i18n.t('platform.shared.search') }}</button>
       </div>
 
       <select
         [(ngModel)]="selectedAction"
         (ngModelChange)="onFilterChange()"
-        aria-label="Filter by action"
+        [attr.aria-label]="i18n.t('platform.auditLogs.filterActionAria')"
       >
-        <option value="">All actions</option>
+        <option value="">{{ i18n.t('platform.shared.allActions') }}</option>
         @for (action of actions; track action.value) {
-          <option [value]="action.value">{{ action.label }}</option>
+          <option [value]="action.value">{{ i18n.t(action.labelKey) }}</option>
         }
       </select>
 
       <select
         [(ngModel)]="selectedChurchId"
         (ngModelChange)="onFilterChange()"
-        aria-label="Filter by church"
+        [attr.aria-label]="i18n.t('platform.shared.filterByChurchAria')"
       >
-        <option value="">All churches</option>
+        <option value="">{{ i18n.t('platform.shared.allChurches') }}</option>
         @for (church of churches; track church.id) {
           <option [value]="church.id">{{ church.church_name }}</option>
         }
       </select>
 
       <div class="form-group">
-        <label for="auditDateFrom">From</label>
+        <label for="auditDateFrom">{{ i18n.t('platform.shared.dateFrom') }}</label>
         <input
           id="auditDateFrom"
           type="date"
@@ -79,7 +79,7 @@
         />
       </div>
       <div class="form-group">
-        <label for="auditDateTo">To</label>
+        <label for="auditDateTo">{{ i18n.t('platform.shared.dateTo') }}</label>
         <input
           id="auditDateTo"
           type="date"
@@ -88,26 +88,26 @@
         />
       </div>
 
-      <button class="secondary-button" (click)="clearFilters()">Clear filters</button>
+      <button class="secondary-button" (click)="clearFilters()">{{ i18n.t('platform.shared.clearFilters') }}</button>
     </div>
 
     <div class="table-wrapper">
       <table>
         <thead>
           <tr>
-            <th>Activity</th>
-            <th>Actor</th>
-            <th>Church</th>
-            <th>IP address</th>
-            <th>Date &amp; time</th>
-            <th>Details</th>
+            <th>{{ i18n.t('platform.auditLogs.activity') }}</th>
+            <th>{{ i18n.t('platform.auditLogs.actor') }}</th>
+            <th>{{ i18n.t('platform.shared.church') }}</th>
+            <th>{{ i18n.t('platform.auditLogs.ipAddress') }}</th>
+            <th>{{ i18n.t('platform.auditLogs.dateTime') }}</th>
+            <th>{{ i18n.t('platform.auditLogs.details') }}</th>
           </tr>
         </thead>
         <tbody>
           @if (loading) {
-            <tr><td colspan="6" class="empty-state">Loading audit logs...</td></tr>
+            <tr><td colspan="6" class="empty-state">{{ i18n.t('platform.auditLogs.loading') }}</td></tr>
           } @else if (logs.length === 0) {
-            <tr><td colspan="6" class="empty-state">No audit logs found.</td></tr>
+            <tr><td colspan="6" class="empty-state">{{ i18n.t('platform.auditLogs.noneFound') }}</td></tr>
           } @else {
             @for (log of logs; track log.id) {
               <tr>
@@ -120,7 +120,7 @@
                 <td>{{ createdAt(log) | date: 'medium' }}</td>
                 <td>
                   <details>
-                    <summary>View details</summary>
+                    <summary>{{ i18n.t('platform.auditLogs.viewDetails') }}</summary>
                     <pre>{{ formatDetails(log.details) }}</pre>
                   </details>
                 </td>
@@ -133,8 +133,7 @@
 
     <div class="pagination">
       <span>
-        Showing {{ total === 0 ? 0 : offset + 1 }}–{{ offset + logs.length }} of
-        {{ total }} activities
+        {{ i18n.t('platform.auditLogs.showing', { from: (total === 0 ? 0 : offset + 1) + '', to: (offset + logs.length) + '', total: total + '' }) }}
       </span>
       <div class="pagination-actions">
         <button
@@ -142,15 +141,15 @@
           (click)="previousPage()"
           [disabled]="loading || offset === 0"
         >
-          Previous
+          {{ i18n.t('platform.shared.previous') }}
         </button>
-        <span>Page {{ currentPage }} of {{ totalPages }}</span>
+        <span>{{ i18n.t('platform.shared.pageOf', { page: currentPage + '', totalPages: totalPages + '' }) }}</span>
         <button
           class="secondary-button"
           (click)="nextPage()"
           [disabled]="loading || offset + limit >= total"
         >
-          Next
+          {{ i18n.t('platform.shared.next') }}
         </button>
       </div>
     </div>
@@ -158,7 +157,7 @@
 
   <div class="bottom-actions">
     <button type="button" class="secondary-button" (click)="goBack()">
-      Back to Overview
+      {{ i18n.t('platform.shared.backToOverview') }}
     </button>
   </div>
 </main>

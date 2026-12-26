@@ -10,6 +10,7 @@ import { FormsModule } from '@angular/forms';
 import { of, switchMap, tap } from 'rxjs';
 
 import { AuthService } from '../../../core/service/auth.service';
+import { LanguageService } from '../../../core/i18n/language.service';
 import {
   ChurchProfileService,
   ChurchProfile,
@@ -24,6 +25,7 @@ import {
   styleUrl: './profile.scss',
 })
 export class Profile implements OnInit, OnDestroy {
+  readonly i18n = inject(LanguageService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   churchId = '';
@@ -33,8 +35,11 @@ export class Profile implements OnInit, OnDestroy {
   saving = false;
   editing = false;
 
+  // Local messages are translation keys; server messages pass through.
   errorMessage = '';
+  errorMessageKey = '';
   successMessage = '';
+  successMessageKey = '';
 
   selectedLogoFile: File | null = null;
   localLogoPreviewUrl = '';
@@ -56,7 +61,7 @@ export class Profile implements OnInit, OnDestroy {
     const membership = this.authService.getActiveMembership();
 
     if (!membership?.churchId) {
-      this.errorMessage = 'No active church membership was found.';
+      this.errorMessageKey = 'churchAdmin.shared.noActiveMembershipFound';
       return;
     }
 
@@ -71,6 +76,7 @@ export class Profile implements OnInit, OnDestroy {
   loadProfile(): void {
     this.loading = true;
     this.errorMessage = '';
+    this.errorMessageKey = '';
 
     this.profileService.getProfile(this.churchId).subscribe({
       next: (response) => {
@@ -81,10 +87,7 @@ export class Profile implements OnInit, OnDestroy {
       },
       error: (error) => {
         this.loading = false;
-        this.errorMessage = this.getErrorMessage(
-          error,
-          'Unable to load church profile.'
-        );
+        this.setErrorMessage(error, 'churchAdmin.profile.loadFailed');
         this.cdr.markForCheck();
       },
     });
@@ -97,7 +100,9 @@ export class Profile implements OnInit, OnDestroy {
     this.copyProfileToForm();
     this.editing = true;
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
     this.cdr.markForCheck();
   }
 
@@ -125,13 +130,15 @@ export class Profile implements OnInit, OnDestroy {
     ]);
 
     if (!allowedTypes.has(file.type)) {
-      this.errorMessage = 'Select a JPEG, PNG, or WebP profile photo.';
+      this.errorMessage = '';
+      this.errorMessageKey = 'churchAdmin.profile.invalidPhotoType';
       input.value = '';
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      this.errorMessage = 'The profile photo cannot exceed 5 MB.';
+      this.errorMessage = '';
+      this.errorMessageKey = 'churchAdmin.profile.photoTooLarge';
       input.value = '';
       return;
     }
@@ -140,6 +147,7 @@ export class Profile implements OnInit, OnDestroy {
     this.selectedLogoFile = file;
     this.localLogoPreviewUrl = URL.createObjectURL(file);
     this.errorMessage = '';
+    this.errorMessageKey = '';
   }
 
   removeLogo(): void {
@@ -149,12 +157,14 @@ export class Profile implements OnInit, OnDestroy {
 
   saveProfile(): void {
     if (!this.form.church_name.trim()) {
-      this.errorMessage = 'Church name is required.';
+      this.errorMessage = '';
+      this.errorMessageKey = 'churchAdmin.profile.churchNameRequiredError';
       return;
     }
 
     if (this.form.church_name.trim().length < 2) {
-      this.errorMessage = 'Church name must contain at least 2 characters.';
+      this.errorMessage = '';
+      this.errorMessageKey = 'churchAdmin.profile.churchNameMinLength';
       return;
     }
 
@@ -170,7 +180,9 @@ export class Profile implements OnInit, OnDestroy {
 
     this.saving = true;
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
 
     this.profileService
       .updateProfile(this.churchId, payload)
@@ -192,17 +204,22 @@ export class Profile implements OnInit, OnDestroy {
           this.editing = false;
           this.saving = false;
           this.successMessage = selectedLogoFile
-            ? 'Church profile and photo updated successfully.'
-            : response.message || 'Church profile updated successfully.';
+            ? ''
+            : response.message || '';
+          this.successMessageKey = selectedLogoFile
+            ? 'churchAdmin.profile.updatedWithPhoto'
+            : response.message
+              ? ''
+              : 'churchAdmin.profile.updated';
           this.cdr.markForCheck();
         },
         error: (error) => {
           this.saving = false;
-          this.errorMessage = this.getErrorMessage(
+          this.setErrorMessage(
             error,
             detailsSaved && selectedLogoFile
-              ? 'Church details were saved, but the profile photo upload failed.'
-              : 'Unable to update church profile.'
+              ? 'churchAdmin.profile.photoUploadFailed'
+              : 'churchAdmin.profile.updateFailed'
           );
           this.cdr.markForCheck();
         },
@@ -235,12 +252,20 @@ export class Profile implements OnInit, OnDestroy {
     }
   }
 
-  private getErrorMessage(error: any, fallback: string): string {
-    return (
-      error?.error?.message ||
-      error?.error?.error?.message ||
-      error?.message ||
-      fallback
-    );
+  statusLabel(status: string): string {
+    const keys: Record<string, string> = {
+      active: 'churchAdmin.shared.statusActive',
+      pending: 'churchAdmin.shared.statusPending',
+      suspended: 'churchAdmin.shared.statusSuspended',
+    };
+    const key = keys[status];
+    return key ? this.i18n.t(key) : status;
+  }
+
+  private setErrorMessage(error: any, fallbackKey: string): void {
+    const message =
+      error?.error?.message || error?.error?.error?.message || error?.message;
+    this.errorMessage = message || '';
+    this.errorMessageKey = message ? '' : fallbackKey;
   }
 }

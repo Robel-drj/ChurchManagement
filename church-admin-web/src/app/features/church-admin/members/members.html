@@ -3,29 +3,29 @@
 
   <div class="page-header">
     <div>
-      <h1>Members Management</h1>
-      <p>Manage your church members and their membership records.</p>
+      <h1>{{ i18n.t('churchAdmin.members.title') }}</h1>
+      <p>{{ i18n.t('churchAdmin.members.subtitle') }}</p>
     </div>
 
     <button class="primary-btn" type="button" (click)="openRegisterForm()">
-      <span>＋</span> Register Member
+      <span>＋</span> {{ i18n.t('churchAdmin.members.registerMember') }}
     </button>
   </div>
 
-  <div *ngIf="errorMessage" class="alert alert-error">
-    {{ errorMessage }}
-    <button type="button" (click)="errorMessage = ''">×</button>
+  <div *ngIf="errorMessage || errorMessageKey" class="alert alert-error">
+    {{ errorMessageKey ? i18n.t(errorMessageKey) : errorMessage }}
+    <button type="button" (click)="errorMessage = ''; errorMessageKey = ''">×</button>
   </div>
 
-  <div *ngIf="successMessage" class="alert alert-success">
-    {{ successMessage }}
-    <button type="button" (click)="successMessage = ''">×</button>
+  <div *ngIf="successMessage || successMessageKey" class="alert alert-success">
+    {{ successMessageKey ? i18n.t(successMessageKey) : successMessage }}
+    <button type="button" (click)="successMessage = ''; successMessageKey = ''">×</button>
   </div>
 
   <div class="summary-card">
     <div class="summary-icon">👥</div>
     <div>
-      <span>Total members</span>
+      <span>{{ i18n.t('churchAdmin.members.totalMembers') }}</span>
       <strong>{{ totalMembers }}</strong>
     </div>
   </div>
@@ -34,8 +34,8 @@
 
     <div class="table-toolbar">
       <div>
-        <h2>Church Members</h2>
-        <p>Search and manage registered members.</p>
+        <h2>{{ i18n.t('churchAdmin.members.churchMembers') }}</h2>
+        <p>{{ i18n.t('churchAdmin.members.searchManageSubtitle') }}</p>
       </div>
 
       <div class="search-box">
@@ -43,11 +43,11 @@
           type="text"
           name="memberSearch"
           [(ngModel)]="searchTerm"
-          placeholder="Search name, phone, email or member number"
+          [placeholder]="i18n.t('churchAdmin.members.searchPlaceholder')"
           (keyup.enter)="searchMembers()"
         />
 
-        <button type="button" (click)="searchMembers()">Search</button>
+        <button type="button" (click)="searchMembers()">{{ i18n.t('churchAdmin.shared.search') }}</button>
 
         <button
           *ngIf="searchTerm"
@@ -55,24 +55,23 @@
           type="button"
           (click)="clearSearch()"
         >
-          Clear
+          {{ i18n.t('churchAdmin.shared.clear') }}
         </button>
       </div>
     </div>
 
     <div *ngIf="loading" class="loading-state">
-      Loading members...
+      {{ i18n.t('churchAdmin.members.loading') }}
     </div>
 
     <div *ngIf="!loading && members.length === 0" class="empty-state">
       <div class="empty-icon">👥</div>
-      <h3>No members found</h3>
+      <h3>{{ i18n.t('churchAdmin.members.noMembersFound') }}</h3>
       <p>
-        No members match your search. You can register a new member or try
-        another search.
+        {{ i18n.t('churchAdmin.members.noMembersText') }}
       </p>
       <button class="primary-btn" type="button" (click)="openRegisterForm()">
-        Register Member
+        {{ i18n.t('churchAdmin.members.registerMember') }}
       </button>
     </div>
 
@@ -80,13 +79,13 @@
       <table>
         <thead>
           <tr>
-            <th>Member</th>
-            <th>Member Number</th>
-            <th>Phone</th>
-            <th>Email</th>
-            <th>Joined</th>
-            <th>Status</th>
-            <th>Actions</th>
+            <th>{{ i18n.t('churchAdmin.shared.member') }}</th>
+            <th>{{ i18n.t('churchAdmin.shared.memberNumber') }}</th>
+            <th>{{ i18n.t('churchAdmin.shared.phone') }}</th>
+            <th>{{ i18n.t('churchAdmin.shared.email') }}</th>
+            <th>{{ i18n.t('churchAdmin.shared.joined') }}</th>
+            <th>{{ i18n.t('churchAdmin.shared.status') }}</th>
+            <th>{{ i18n.t('churchAdmin.shared.actions') }}</th>
           </tr>
         </thead>
 
@@ -106,7 +105,7 @@
 
       <div>
         <strong>{{ member.full_name }}</strong>
-        <small>{{ member.roles.join(', ') || 'Member' }}</small>
+        <small>{{ rolesLabel(member.roles) }}</small>
       </div>
     </div>
   </td>
@@ -118,7 +117,7 @@
 
             <td>
               <span class="status-badge" [ngClass]="getStatusClass(member.membership_status)">
-                {{ member.membership_status }}
+                {{ statusLabel(member.membership_status) }}
               </span>
             </td>
 
@@ -129,7 +128,7 @@
                   type="button"
                   (click)="openMemberDetails(member)"
                 >
-                  View
+                  {{ i18n.t('churchAdmin.shared.view') }}
                 </button>
 
                 <button
@@ -139,7 +138,7 @@
                   [disabled]="isMembershipStatusUpdating(member)"
                   (click)="toggleMembershipStatus(member)"
                 >
-                  {{ isMembershipStatusUpdating(member) ? 'Suspending...' : 'Suspend' }}
+                  {{ isMembershipStatusUpdating(member) ? i18n.t('churchAdmin.members.suspending') : i18n.t('churchAdmin.members.suspend') }}
                 </button>
 
                 <button
@@ -149,7 +148,7 @@
                   [disabled]="isMembershipStatusUpdating(member)"
                   (click)="toggleMembershipStatus(member)"
                 >
-                  {{ isMembershipStatusUpdating(member) ? 'Activating...' : 'Activate' }}
+                  {{ isMembershipStatusUpdating(member) ? i18n.t('churchAdmin.members.activating') : i18n.t('churchAdmin.members.activate') }}
                 </button>
               </div>
             </td>
@@ -163,7 +162,7 @@
       class="pagination"
     >
       <span>
-        Page {{ currentPage }} of {{ totalPages }}
+        {{ i18n.t('churchAdmin.shared.pageOf', { page: '' + currentPage, total: '' + totalPages }) }}
       </span>
 
       <div class="pagination-buttons">
@@ -172,7 +171,7 @@
           [disabled]="currentPage === 1"
           (click)="goToPage(currentPage - 1)"
         >
-          Previous
+          {{ i18n.t('churchAdmin.shared.previous') }}
         </button>
 
         <button
@@ -189,7 +188,7 @@
           [disabled]="currentPage === totalPages"
           (click)="goToPage(currentPage + 1)"
         >
-          Next
+          {{ i18n.t('churchAdmin.shared.next') }}
         </button>
       </div>
     </div>
@@ -207,8 +206,8 @@
 
     <div class="modal-header">
       <div>
-        <h2>Register New Member</h2>
-        <p>Create a church membership and member profile.</p>
+        <h2>{{ i18n.t('churchAdmin.members.registerNewMember') }}</h2>
+        <p>{{ i18n.t('churchAdmin.members.registerSubtitle') }}</p>
       </div>
 
       <button type="button" class="close-btn" (click)="closeRegisterForm()">
@@ -220,7 +219,7 @@
 
       <div class="form-grid">
         <div class="form-group">
-          <label>Full Name *</label>
+          <label>{{ i18n.t('churchAdmin.members.fullNameRequired') }}</label>
           <input
             type="text"
             name="full_name"
@@ -232,7 +231,7 @@
         </div>
 
         <div class="form-group">
-          <label>Phone Number *</label>
+          <label>{{ i18n.t('churchAdmin.members.phoneNumberRequired') }}</label>
           <input
             type="tel"
             name="phone"
@@ -244,7 +243,7 @@
         </div>
 
         <div class="form-group">
-          <label>Email Address</label>
+          <label>{{ i18n.t('churchAdmin.shared.emailAddress') }}</label>
           <input
             type="email"
             name="email"
@@ -254,17 +253,17 @@
         </div>
 
         <div class="form-group">
-          <label>Gender</label>
+          <label>{{ i18n.t('churchAdmin.shared.gender') }}</label>
           <select name="gender" [(ngModel)]="registerData.gender">
-            <option value="">Select gender</option>
-            <option value="Male">Male</option>
-            <option value="Female">Female</option>
-            <option value="Other">Other</option>
+            <option value="">{{ i18n.t('churchAdmin.members.selectGender') }}</option>
+            <option value="Male">{{ i18n.t('churchAdmin.shared.male') }}</option>
+            <option value="Female">{{ i18n.t('churchAdmin.shared.female') }}</option>
+            <option value="Other">{{ i18n.t('churchAdmin.shared.other') }}</option>
           </select>
         </div>
 
         <div class="form-group">
-          <label>Date of Birth</label>
+          <label>{{ i18n.t('churchAdmin.shared.dateOfBirth') }}</label>
           <input
             type="date"
             name="date_of_birth"
@@ -273,7 +272,7 @@
         </div>
 
         <div class="form-group">
-          <label>Emergency Contact</label>
+          <label>{{ i18n.t('churchAdmin.shared.emergencyContact') }}</label>
           <input
             type="tel"
             name="emergency_contact"
@@ -283,7 +282,7 @@
         </div>
 
         <div class="form-group full-width">
-          <label>Address</label>
+          <label>{{ i18n.t('churchAdmin.shared.address') }}</label>
           <textarea
             name="address"
             [(ngModel)]="registerData.address"
@@ -293,7 +292,7 @@
         </div>
 
         <div class="form-group">
-          <label>Account Password *</label>
+          <label>{{ i18n.t('churchAdmin.members.accountPasswordRequired') }}</label>
           <input
             type="password"
             name="password"
@@ -306,7 +305,7 @@
         </div>
 
         <div class="form-group">
-          <label>Confirm Password *</label>
+          <label>{{ i18n.t('churchAdmin.shared.confirmPasswordRequired') }}</label>
           <input
             type="password"
             name="confirmPassword"
@@ -318,8 +317,7 @@
       </div>
 
       <div class="form-note">
-        If this phone number already belongs to an account, the account
-        owner's current password and matching account details are required.
+        {{ i18n.t('churchAdmin.members.registerFormNote') }}
       </div>
 
       <div class="modal-actions">
@@ -329,11 +327,11 @@
           (click)="closeRegisterForm()"
           [disabled]="saving"
         >
-          Cancel
+          {{ i18n.t('churchAdmin.shared.cancel') }}
         </button>
 
         <button class="primary-btn" type="submit" [disabled]="saving">
-          {{ saving ? 'Registering...' : 'Register Member' }}
+          {{ saving ? i18n.t('churchAdmin.members.registering') : i18n.t('churchAdmin.members.registerMember') }}
         </button>
       </div>
     </form>
@@ -350,8 +348,8 @@
 
     <div class="modal-header">
       <div>
-        <h2>Member Details</h2>
-        <p>Membership and profile information.</p>
+        <h2>{{ i18n.t('churchAdmin.members.memberDetails') }}</h2>
+        <p>{{ i18n.t('churchAdmin.members.detailsSubtitle') }}</p>
       </div>
 
       <button type="button" class="close-btn" (click)="closeMemberDetails()">
@@ -360,7 +358,7 @@
     </div>
 
     <div *ngIf="detailsLoading" class="loading-state">
-      Loading member details...
+      {{ i18n.t('churchAdmin.members.loadingDetails') }}
     </div>
 
     <div *ngIf="selectedMember && !detailsLoading">
@@ -382,62 +380,62 @@
             class="status-badge"
             [ngClass]="getStatusClass(selectedMember.membership_status)"
           >
-            {{ selectedMember.membership_status }}
+            {{ statusLabel(selectedMember.membership_status) }}
           </span>
         </div>
       </div>
 
       <div class="details-grid">
         <div>
-          <span>Member Number</span>
+          <span>{{ i18n.t('churchAdmin.shared.memberNumber') }}</span>
           <strong>{{ selectedMember.member_number || '—' }}</strong>
         </div>
 
         <div>
-          <span>Phone</span>
+          <span>{{ i18n.t('churchAdmin.shared.phone') }}</span>
           <strong>{{ selectedMember.phone }}</strong>
         </div>
 
         <div>
-          <span>Email</span>
+          <span>{{ i18n.t('churchAdmin.shared.email') }}</span>
           <strong>{{ selectedMember.email || '—' }}</strong>
         </div>
 
         <div>
-          <span>Account Status</span>
-          <strong>{{ selectedMember.account_status || '—' }}</strong>
+          <span>{{ i18n.t('churchAdmin.members.accountStatus') }}</span>
+          <strong>{{ selectedMember.account_status ? statusLabel(selectedMember.account_status) : '—' }}</strong>
         </div>
 
         <div>
-          <span>Gender</span>
-          <strong>{{ selectedMember.gender || '—' }}</strong>
+          <span>{{ i18n.t('churchAdmin.shared.gender') }}</span>
+          <strong>{{ selectedMember.gender ? genderLabel(selectedMember.gender) : '—' }}</strong>
         </div>
 
         <div>
-          <span>Date of Birth</span>
+          <span>{{ i18n.t('churchAdmin.shared.dateOfBirth') }}</span>
           <strong>
             {{ selectedMember.date_of_birth ? (selectedMember.date_of_birth | date:'mediumDate') : '—' }}
           </strong>
         </div>
 
         <div>
-          <span>Emergency Contact</span>
+          <span>{{ i18n.t('churchAdmin.shared.emergencyContact') }}</span>
           <strong>{{ selectedMember.emergency_contact || '—' }}</strong>
         </div>
 
         <div>
-          <span>Joined</span>
+          <span>{{ i18n.t('churchAdmin.shared.joined') }}</span>
           <strong>{{ selectedMember.joined_at | date:'mediumDate' }}</strong>
         </div>
 
         <div class="full-width">
-          <span>Address</span>
+          <span>{{ i18n.t('churchAdmin.shared.address') }}</span>
           <strong>{{ selectedMember.address || '—' }}</strong>
         </div>
 
         <div class="full-width">
-          <span>Church Roles</span>
-          <strong>{{ selectedMember.roles.join(', ') || 'Member' }}</strong>
+          <span>{{ i18n.t('churchAdmin.members.churchRoles') }}</span>
+          <strong>{{ rolesLabel(selectedMember.roles) }}</strong>
         </div>
       </div>
 
@@ -447,7 +445,7 @@
           type="button"
           (click)="closeMemberDetails()"
         >
-          Close
+          {{ i18n.t('churchAdmin.shared.close') }}
         </button>
 
         <button
@@ -456,7 +454,7 @@
         *ngIf="!showEditForm && !showPasswordForm"
           (click)="openEditForm()"
         >
-          Edit Profile
+          {{ i18n.t('churchAdmin.shared.editProfile') }}
         </button>
 
         <button
@@ -465,7 +463,7 @@
           *ngIf="!showEditForm && !showPasswordForm && canUpdateMemberPassword"
         (click)="passwordSuccess = ''; showPasswordForm = true"
         >
-          Update Password
+          {{ i18n.t('churchAdmin.members.updatePassword') }}
         </button>
       </div>
 <p *ngIf="passwordSuccess" class="alert alert-success" role="status">
@@ -473,15 +471,15 @@
 </p>
 
 <form *ngIf="showPasswordForm" class="edit-section" (ngSubmit)="updateMemberPassword()">
-  <h3>Update Password for {{ selectedMember.full_name }}</h3>
+  <h3>{{ i18n.t('churchAdmin.members.updatePasswordFor', { name: selectedMember.full_name }) }}</h3>
 
-  <p *ngIf="passwordError" class="alert alert-error" role="alert">
-    {{ passwordError }}
+  <p *ngIf="passwordError || passwordErrorKey" class="alert alert-error" role="alert">
+    {{ passwordErrorKey ? i18n.t(passwordErrorKey) : passwordError }}
   </p>
 
   <div class="form-grid">
     <div class="form-group">
-      <label for="newMemberPassword">New Password</label>
+      <label for="newMemberPassword">{{ i18n.t('churchAdmin.members.newPassword') }}</label>
       <input
         id="newMemberPassword"
         name="newMemberPassword"
@@ -496,7 +494,7 @@
     </div>
 
     <div class="form-group">
-      <label for="confirmMemberPassword">Confirm Password</label>
+      <label for="confirmMemberPassword">{{ i18n.t('churchAdmin.shared.confirmPassword') }}</label>
       <input
         id="confirmMemberPassword"
         name="confirmMemberPassword"
@@ -513,23 +511,23 @@
   <div class="modal-actions">
     <button type="button" class="secondary-btn" (click)="closePasswordForm()"
             [disabled]="passwordUpdating">
-      Cancel
+      {{ i18n.t('churchAdmin.shared.cancel') }}
     </button>
     <button type="submit" class="primary-btn" [disabled]="passwordUpdating">
-      {{ passwordUpdating ? 'Updating…' : 'Save Password' }}
+      {{ passwordUpdating ? i18n.t('churchAdmin.members.updating') : i18n.t('churchAdmin.members.savePassword') }}
     </button>
   </div>
 </form>
       <!-- EDIT PROFILE FORM -->
       <div *ngIf="showEditForm" class="edit-section">
-        <h3>Edit Member Profile</h3>
-<p *ngIf="errorMessage" class="alert alert-error" role="alert">
-  {{ errorMessage }}
+        <h3>{{ i18n.t('churchAdmin.members.editMemberProfile') }}</h3>
+<p *ngIf="errorMessage || errorMessageKey" class="alert alert-error" role="alert">
+  {{ errorMessageKey ? i18n.t(errorMessageKey) : errorMessage }}
 </p>
         <div class="form-grid">
           <div class="form-group">
             <div class="form-group" *ngIf="canUpdateMemberPassword">
-  <label for="editMemberPhone">Phone Number</label>
+  <label for="editMemberPhone">{{ i18n.t('churchAdmin.shared.phoneNumber') }}</label>
   <input
     id="editMemberPhone"
     name="editMemberPhone"
@@ -542,17 +540,17 @@
     required
   />
 </div>
-            <label>Gender</label>
+            <label>{{ i18n.t('churchAdmin.shared.gender') }}</label>
             <select name="editGender" [(ngModel)]="editData.gender">
-              <option value="">Not specified</option>
-              <option value="Male">Male</option>
-              <option value="Female">Female</option>
-              <option value="Other">Other</option>
+              <option value="">{{ i18n.t('churchAdmin.shared.notSpecified') }}</option>
+              <option value="Male">{{ i18n.t('churchAdmin.shared.male') }}</option>
+              <option value="Female">{{ i18n.t('churchAdmin.shared.female') }}</option>
+              <option value="Other">{{ i18n.t('churchAdmin.shared.other') }}</option>
             </select>
           </div>
 
           <div class="form-group">
-            <label>Date of Birth</label>
+            <label>{{ i18n.t('churchAdmin.shared.dateOfBirth') }}</label>
             <input
               type="date"
               name="editDateOfBirth"
@@ -561,7 +559,7 @@
           </div>
 
           <div class="form-group">
-            <label>Emergency Contact</label>
+            <label>{{ i18n.t('churchAdmin.shared.emergencyContact') }}</label>
             <input
               type="tel"
               name="editEmergencyContact"
@@ -571,7 +569,7 @@
           </div>
 
           <div class="form-group full-width">
-            <label>Address</label>
+            <label>{{ i18n.t('churchAdmin.shared.address') }}</label>
             <textarea
               name="editAddress"
               [(ngModel)]="editData.address"
@@ -588,7 +586,7 @@
             (click)="closeEditForm()"
             [disabled]="saving"
           >
-            Cancel
+            {{ i18n.t('churchAdmin.shared.cancel') }}
           </button>
 
           <button
@@ -597,7 +595,7 @@
             (click)="updateMemberProfile()"
             [disabled]="saving"
           >
-            {{ saving ? 'Saving...' : 'Save Changes' }}
+            {{ saving ? i18n.t('churchAdmin.shared.saving') : i18n.t('churchAdmin.shared.saveChanges') }}
           </button>
         </div>
       </div>

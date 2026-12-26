@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 
 import { AuthService } from '../../../core/service/auth.service';
+import { LanguageService } from '../../../core/i18n/language.service';
 import {
   FinanceReportData,
   FinanceService,
@@ -34,6 +35,7 @@ type ReportTab = 'membership' | 'financial';
   styleUrl: './reports.scss',
 })
 export class Reports implements OnInit {
+  readonly i18n = inject(LanguageService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   churchId = '';
@@ -44,8 +46,11 @@ export class Reports implements OnInit {
   loadingMembers = false;
   loadingFinance = false;
 
+  // Local messages are translation keys; server messages pass through.
   errorMessage = '';
+  errorMessageKey = '';
   financeErrorMessage = '';
+  financeErrorMessageKey = '';
 
   members: ReportMember[] = [];
   search = '';
@@ -70,7 +75,7 @@ export class Reports implements OnInit {
     const membership = this.authService.getActiveMembership();
 
     if (!membership?.churchId) {
-      this.errorMessage = 'Please select a church first.';
+      this.errorMessageKey = 'churchAdmin.shared.selectChurchFirst';
       return;
     }
 
@@ -104,6 +109,7 @@ export class Reports implements OnInit {
   loadMembershipReport(): void {
     this.loadingMembers = true;
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.cdr.markForCheck();
 
     this.memberService
@@ -169,12 +175,14 @@ export class Reports implements OnInit {
 
   loadFinancialReport(): void {
     if (this.dateFrom && this.dateTo && this.dateFrom > this.dateTo) {
-      this.financeErrorMessage = 'Start date cannot be after end date.';
+      this.financeErrorMessage = '';
+      this.financeErrorMessageKey = 'churchAdmin.reports.dateRangeError';
       return;
     }
 
     this.loadingFinance = true;
     this.financeErrorMessage = '';
+    this.financeErrorMessageKey = '';
     this.cdr.markForCheck();
 
     this.financeService
@@ -187,10 +195,7 @@ export class Reports implements OnInit {
         },
         error: (error) => {
           this.loadingFinance = false;
-          this.financeErrorMessage = this.getErrorMessage(
-            error,
-            'Failed to load financial report.'
-          );
+          this.setFinanceErrorMessage(error, 'churchAdmin.reports.financeLoadFailed');
           this.cdr.markForCheck();
         },
       });
@@ -213,12 +218,12 @@ export class Reports implements OnInit {
 
   exportCsv(): void {
     const headers = [
-      'Member Number',
-      'Full Name',
-      'Phone',
-      'Email',
-      'Membership Status',
-      'Joined Date',
+      this.i18n.t('churchAdmin.shared.memberNumber'),
+      this.i18n.t('churchAdmin.shared.fullName'),
+      this.i18n.t('churchAdmin.shared.phone'),
+      this.i18n.t('churchAdmin.shared.email'),
+      this.i18n.t('churchAdmin.reports.membershipStatus'),
+      this.i18n.t('churchAdmin.reports.joinedDate'),
     ];
 
     const rows = this.members.map((member) => [
@@ -283,19 +288,35 @@ export class Reports implements OnInit {
 
   private handleMembershipError(error: any): void {
     this.loadingMembers = false;
-    this.errorMessage = this.getErrorMessage(
-      error,
-      'Failed to load members.'
-    );
+    this.setErrorMessage(error, 'churchAdmin.reports.membersLoadFailed');
     this.cdr.markForCheck();
   }
 
-  private getErrorMessage(error: any, fallback: string): string {
+  statusLabel(status: string): string {
+    const keys: Record<string, string> = {
+      active: 'churchAdmin.shared.statusActive',
+      pending: 'churchAdmin.shared.statusPending',
+      suspended: 'churchAdmin.shared.statusSuspended',
+    };
+    const key = keys[status];
+    return key ? this.i18n.t(key) : status;
+  }
+
+  private serverMessage(error: any): string {
     return (
-      error?.error?.message ||
-      error?.error?.error?.message ||
-      error?.message ||
-      fallback
+      error?.error?.message || error?.error?.error?.message || error?.message || ''
     );
+  }
+
+  private setErrorMessage(error: any, fallbackKey: string): void {
+    const message = this.serverMessage(error);
+    this.errorMessage = message;
+    this.errorMessageKey = message ? '' : fallbackKey;
+  }
+
+  private setFinanceErrorMessage(error: any, fallbackKey: string): void {
+    const message = this.serverMessage(error);
+    this.financeErrorMessage = message;
+    this.financeErrorMessageKey = message ? '' : fallbackKey;
   }
 }

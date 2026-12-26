@@ -3,6 +3,7 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { AuthService } from '../../../../core/service/auth.service';
+import { LanguageService } from '../../../../core/i18n/language.service';
 import {
   FinanceService,
   FinanceReportData,
@@ -16,6 +17,7 @@ import {
   styleUrl: './reports.scss',
 })
 export class Reports implements OnInit {
+  readonly i18n = inject(LanguageService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   churchId = '';
@@ -24,6 +26,7 @@ export class Reports implements OnInit {
 
   loading = false;
   errorMessage = '';
+  errorMessageKey = '';
 
   dateFrom = '';
   dateTo = '';
@@ -37,7 +40,7 @@ export class Reports implements OnInit {
     const membership = this.authService.getActiveMembership();
 
     if (!membership?.churchId) {
-      this.errorMessage = 'No active church membership was found.';
+      this.setLocalError('finance.common.noActiveMembership');
       return;
     }
     this.churchId = membership.churchId;
@@ -50,12 +53,12 @@ export class Reports implements OnInit {
       this.dateTo &&
       this.dateFrom > this.dateTo
     ) {
-      this.errorMessage = 'Start date cannot be later than end date.';
+      this.setLocalError('finance.reports.dateOrder');
       return;
     }
 
     this.loading = true;
-    this.errorMessage = '';
+    this.clearError();
     this.cdr.markForCheck();
 
     this.financeService
@@ -68,10 +71,7 @@ export class Reports implements OnInit {
         },
         error: (error) => {
           this.loading = false;
-          this.errorMessage = this.getErrorMessage(
-            error,
-            'Unable to generate financial report.'
-          );
+          this.setError(error, 'finance.reports.loadFailed');
           this.cdr.markForCheck();
         },
       });
@@ -152,12 +152,30 @@ export class Reports implements OnInit {
     );
   }
 
-  private getErrorMessage(error: any, fallback: string): string {
+  // Local messages are translation keys so they follow the language;
+  // server messages are shown as the server sent them.
+  private setLocalError(key: string): void {
+    this.errorMessage = '';
+    this.errorMessageKey = key;
+  }
+
+  private setError(error: any, fallbackKey: string): void {
+    this.errorMessage = this.serverError(error);
+    this.errorMessageKey = this.errorMessage ? '' : fallbackKey;
+  }
+
+
+  private clearError(): void {
+    this.errorMessage = '';
+    this.errorMessageKey = '';
+  }
+
+  private serverError(error: any): string {
     return (
       error?.error?.message ||
       error?.error?.error?.message ||
       error?.message ||
-      fallback
+      ''
     );
   }
 }

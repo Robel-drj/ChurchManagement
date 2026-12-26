@@ -3,8 +3,8 @@
 
   <div class="page-header">
     <div>
-      <h1>Church Profile</h1>
-      <p>View and update your church information.</p>
+      <h1>{{ i18n.t('menus.churchProfile') }}</h1>
+      <p>{{ i18n.t('churchAdmin.profile.subtitle') }}</p>
     </div>
 
     <button
@@ -13,22 +13,22 @@
       type="button"
       (click)="startEditing()"
     >
-      Edit Profile
+      {{ i18n.t('churchAdmin.shared.editProfile') }}
     </button>
   </div>
 
-  <div *ngIf="errorMessage" class="alert alert-error">
-    <span>{{ errorMessage }}</span>
-    <button type="button" (click)="errorMessage = ''">×</button>
+  <div *ngIf="errorMessage || errorMessageKey" class="alert alert-error">
+    <span>{{ errorMessageKey ? i18n.t(errorMessageKey) : errorMessage }}</span>
+    <button type="button" (click)="errorMessage = ''; errorMessageKey = ''">×</button>
   </div>
 
-  <div *ngIf="successMessage" class="alert alert-success">
-    <span>{{ successMessage }}</span>
-    <button type="button" (click)="successMessage = ''">×</button>
+  <div *ngIf="successMessage || successMessageKey" class="alert alert-success">
+    <span>{{ successMessageKey ? i18n.t(successMessageKey) : successMessage }}</span>
+    <button type="button" (click)="successMessage = ''; successMessageKey = ''">×</button>
   </div>
 
   <div *ngIf="loading" class="loading-state">
-    Loading church profile...
+    {{ i18n.t('churchAdmin.profile.loading') }}
   </div>
 
   <ng-container *ngIf="profile && !loading">
@@ -38,7 +38,7 @@
         <img
           *ngIf="profile.logo_url"
           [src]="profile.logo_url"
-          [alt]="profile.church_name + ' logo'"
+          [alt]="i18n.t('churchAdmin.profile.logoAlt', { name: profile.church_name })"
         />
 
         <span *ngIf="!profile.logo_url">
@@ -48,14 +48,14 @@
 
       <div class="church-overview-info">
         <h2>{{ profile.church_name }}</h2>
-        <p>Church Code: <strong>{{ profile.church_code }}</strong></p>
+        <p>{{ i18n.t('churchAdmin.shared.churchCode') }}: <strong>{{ profile.church_code }}</strong></p>
         <span
           class="status-badge"
           [class.status-active]="profile.status === 'active'"
           [class.status-pending]="profile.status === 'pending'"
           [class.status-suspended]="profile.status === 'suspended'"
         >
-          {{ profile.status }}
+          {{ statusLabel(profile.status) }}
         </span>
       </div>
     </section>
@@ -64,9 +64,9 @@
 
       <div class="section-header">
         <div>
-          <h2>Church Information</h2>
+          <h2>{{ i18n.t('churchAdmin.shared.churchInformation') }}</h2>
           <p>
-            {{ editing ? 'Update your church details below.' : 'Your registered church information.' }}
+            {{ editing ? i18n.t('churchAdmin.profile.updateDetailsBelow') : i18n.t('churchAdmin.profile.registeredInfo') }}
           </p>
         </div>
       </div>
@@ -76,7 +76,7 @@
         <div class="form-grid">
 
           <div class="form-group">
-            <label>Church Name *</label>
+            <label>{{ i18n.t('churchAdmin.profile.churchNameRequired') }}</label>
             <input
               type="text"
               name="church_name"
@@ -88,17 +88,17 @@
           </div>
 
           <div class="form-group">
-            <label>Church Code</label>
+            <label>{{ i18n.t('churchAdmin.shared.churchCode') }}</label>
             <input
               type="text"
               [value]="profile.church_code"
               disabled
             />
-            <small>Church code cannot be changed here.</small>
+            <small>{{ i18n.t('churchAdmin.profile.churchCodeCannotChange') }}</small>
           </div>
 
           <div class="form-group">
-            <label>Phone Number</label>
+            <label>{{ i18n.t('churchAdmin.shared.phoneNumber') }}</label>
             <input
               type="tel"
               name="phone"
@@ -108,7 +108,7 @@
           </div>
 
           <div class="form-group">
-            <label>Email Address</label>
+            <label>{{ i18n.t('churchAdmin.shared.emailAddress') }}</label>
             <input
               type="email"
               name="email"
@@ -118,7 +118,7 @@
           </div>
 
           <div class="form-group full-width">
-            <label>Church Address</label>
+            <label>{{ i18n.t('churchAdmin.profile.churchAddress') }}</label>
             <textarea
               name="address"
               [(ngModel)]="form.address"
@@ -128,14 +128,14 @@
           </div>
 
           <div class="form-group full-width">
-            <label>Church Profile Photo</label>
+            <label>{{ i18n.t('churchAdmin.profile.churchProfilePhoto') }}</label>
 
             <div class="photo-editor">
               <div class="photo-preview">
                 <img
                   *ngIf="logoPreviewUrl"
                   [src]="logoPreviewUrl"
-                  [alt]="form.church_name + ' profile photo preview'"
+                  [alt]="i18n.t('churchAdmin.profile.profilePhotoPreviewAlt', { name: form.church_name })"
                 />
 
                 <span *ngIf="!logoPreviewUrl">
@@ -162,19 +162,18 @@
                   (click)="removeLogo()"
                   [disabled]="saving"
                 >
-                  Remove photo
+                  {{ i18n.t('churchAdmin.profile.removePhoto') }}
                 </button>
 
                 <small>
-                  Choose a JPEG, PNG, or WebP image from your device. Maximum
-                  size: 5 MB.
+                  {{ i18n.t('churchAdmin.profile.photoHelp') }}
                 </small>
               </div>
             </div>
           </div>
 
           <div class="form-group full-width">
-            <label>Or use a public image URL</label>
+            <label>{{ i18n.t('churchAdmin.profile.orUseUrl') }}</label>
             <input
               type="url"
               name="logo_url"
@@ -182,7 +181,7 @@
               placeholder="https://example.com/church-logo.png"
             />
             <small>
-              A selected local file takes priority over this URL when saved.
+              {{ i18n.t('churchAdmin.profile.urlPriorityNote') }}
             </small>
           </div>
 
@@ -195,7 +194,7 @@
             (click)="cancelEditing()"
             [disabled]="saving"
           >
-            Cancel
+            {{ i18n.t('churchAdmin.shared.cancel') }}
           </button>
 
           <button
@@ -203,7 +202,7 @@
             type="submit"
             [disabled]="saving"
           >
-            {{ saving ? 'Saving...' : 'Save Changes' }}
+            {{ saving ? i18n.t('churchAdmin.shared.saving') : i18n.t('churchAdmin.shared.saveChanges') }}
           </button>
         </div>
 
@@ -212,34 +211,34 @@
       <div *ngIf="!editing" class="profile-details">
 
         <div class="detail-item">
-          <span>Church Name</span>
+          <span>{{ i18n.t('churchAdmin.shared.churchName') }}</span>
           <strong>{{ profile.church_name }}</strong>
         </div>
 
         <div class="detail-item">
-          <span>Church Code</span>
+          <span>{{ i18n.t('churchAdmin.shared.churchCode') }}</span>
           <strong>{{ profile.church_code }}</strong>
         </div>
 
         <div class="detail-item">
-          <span>Phone Number</span>
-          <strong>{{ profile.phone || 'Not provided' }}</strong>
+          <span>{{ i18n.t('churchAdmin.shared.phoneNumber') }}</span>
+          <strong>{{ profile.phone || i18n.t('churchAdmin.profile.notProvided') }}</strong>
         </div>
 
         <div class="detail-item">
-          <span>Email Address</span>
-          <strong>{{ profile.email || 'Not provided' }}</strong>
+          <span>{{ i18n.t('churchAdmin.shared.emailAddress') }}</span>
+          <strong>{{ profile.email || i18n.t('churchAdmin.profile.notProvided') }}</strong>
         </div>
 
         <div class="detail-item full-width">
-          <span>Address</span>
-          <strong>{{ profile.address || 'Not provided' }}</strong>
+          <span>{{ i18n.t('churchAdmin.shared.address') }}</span>
+          <strong>{{ profile.address || i18n.t('churchAdmin.profile.notProvided') }}</strong>
         </div>
 
         <div class="detail-item full-width">
-          <span>Church Logo URL</span>
+          <span>{{ i18n.t('churchAdmin.profile.churchLogoUrl') }}</span>
           <strong class="url-value">
-            {{ profile.logo_url || 'No logo URL provided' }}
+            {{ profile.logo_url || i18n.t('churchAdmin.profile.noLogoUrl') }}
           </strong>
           <a
             *ngIf="profile.logo_url"
@@ -247,18 +246,18 @@
             target="_blank"
             rel="noopener noreferrer"
           >
-            Open logo image
+            {{ i18n.t('churchAdmin.profile.openLogoImage') }}
           </a>
         </div>
 
         <div class="detail-item">
-          <span>Registration Date</span>
+          <span>{{ i18n.t('churchAdmin.shared.registrationDate') }}</span>
           <strong>{{ profile.created_at | date:'mediumDate' }}</strong>
         </div>
 
         <div class="detail-item">
-          <span>Church Status</span>
-          <strong>{{ profile.status | titlecase }}</strong>
+          <span>{{ i18n.t('churchAdmin.shared.churchStatus') }}</span>
+          <strong>{{ statusLabel(profile.status) }}</strong>
         </div>
 
       </div>

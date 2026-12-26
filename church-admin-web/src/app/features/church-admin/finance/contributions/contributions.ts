@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 
 import { AuthService } from '../../../../core/service/auth.service';
+import { LanguageService } from '../../../../core/i18n/language.service';
 
 import {
   FinanceService,
@@ -25,6 +26,7 @@ import {
   styleUrl: './contributions.scss',
 })
 export class Contributions implements OnInit {
+  readonly i18n = inject(LanguageService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly route = inject(ActivatedRoute);
 
@@ -43,7 +45,9 @@ export class Contributions implements OnInit {
   saving = false;
 
   errorMessage = '';
+  errorMessageKey = '';
   successMessage = '';
+  successMessageKey = '';
 
   searchTerm = '';
   statusFilter = '';
@@ -87,7 +91,7 @@ export class Contributions implements OnInit {
     const membership = this.authService.getActiveMembership();
 
     if (!membership?.churchId) {
-      this.errorMessage = 'No active church membership was found.';
+      this.setLocalError('finance.common.noActiveMembership');
       return;
     }
 
@@ -122,10 +126,7 @@ export class Contributions implements OnInit {
         finish();
       },
       error: (error) => {
-        this.errorMessage = this.getErrorMessage(
-          error,
-          'Unable to load members.'
-        );
+        this.setError(error, 'finance.contributions.loadMembersFailed');
         finish();
       },
     });
@@ -136,10 +137,7 @@ export class Contributions implements OnInit {
         finish();
       },
       error: (error) => {
-        this.errorMessage = this.getErrorMessage(
-          error,
-          'Unable to load contribution categories.'
-        );
+        this.setError(error, 'finance.contributions.loadCategoriesFailed');
         finish();
       },
     });
@@ -150,10 +148,7 @@ export class Contributions implements OnInit {
         finish();
       },
       error: (error) => {
-        this.errorMessage = this.getErrorMessage(
-          error,
-          'Unable to load payment methods.'
-        );
+        this.setError(error, 'finance.contributions.loadPaymentMethodsFailed');
         finish();
       },
     });
@@ -161,7 +156,7 @@ export class Contributions implements OnInit {
 
   loadContributions(): void {
     this.loading = true;
-    this.errorMessage = '';
+    this.clearError();
 
     this.financeService
       .getContributions(this.churchId, {
@@ -185,10 +180,7 @@ export class Contributions implements OnInit {
         },
         error: (error) => {
           this.loading = false;
-          this.errorMessage = this.getErrorMessage(
-            error,
-            'Unable to load contributions.'
-          );
+          this.setError(error, 'finance.contributions.loadFailed');
           this.cdr.markForCheck();
         },
       });
@@ -225,8 +217,8 @@ export class Contributions implements OnInit {
 
   openCreateForm(): void {
     this.resetCreateForm();
-    this.errorMessage = '';
-    this.successMessage = '';
+    this.clearError();
+    this.clearSuccess();
     this.showCreateForm = true;
   }
 
@@ -254,8 +246,7 @@ export class Contributions implements OnInit {
       !this.createData.category_id ||
       !this.createData.payment_method_id
     ) {
-      this.errorMessage =
-        'Select a member, contribution category, and payment method.';
+      this.setLocalError('finance.contributions.selectMemberCategoryMethod');
       return;
     }
 
@@ -263,7 +254,7 @@ export class Contributions implements OnInit {
       !Number.isFinite(Number(this.createData.amount)) ||
       Number(this.createData.amount) <= 0
     ) {
-      this.errorMessage = 'Enter a valid contribution amount greater than zero.';
+      this.setLocalError('finance.contributions.amountGreaterThanZero');
       return;
     }
 
@@ -292,7 +283,7 @@ export class Contributions implements OnInit {
     };
 
     this.saving = true;
-    this.errorMessage = '';
+    this.clearError();
 
     this.financeService
       .createContribution(this.churchId, payload)
@@ -302,8 +293,7 @@ export class Contributions implements OnInit {
           this.showCreateForm = false;
           this.resetCreateForm();
 
-          this.successMessage =
-            response.message || 'Contribution recorded successfully.';
+          this.setSuccess(response.message, 'finance.contributions.recorded');
 
           this.currentPage = 1;
           this.cdr.markForCheck();
@@ -311,10 +301,7 @@ export class Contributions implements OnInit {
         },
         error: (error) => {
           this.saving = false;
-          this.errorMessage = this.getErrorMessage(
-            error,
-            'Unable to record contribution.'
-          );
+          this.setError(error, 'finance.contributions.recordFailed');
           this.cdr.markForCheck();
         },
       });
@@ -324,7 +311,7 @@ export class Contributions implements OnInit {
     this.selectedContribution = null;
     this.showDetailsModal = true;
     this.detailsLoading = true;
-    this.errorMessage = '';
+    this.clearError();
 
     this.financeService
       .getContribution(this.churchId, contribution.id)
@@ -336,10 +323,7 @@ export class Contributions implements OnInit {
         },
         error: (error) => {
           this.detailsLoading = false;
-          this.errorMessage = this.getErrorMessage(
-            error,
-            'Unable to load contribution details.'
-          );
+          this.setError(error, 'finance.contributions.detailsLoadFailed');
           this.cdr.markForCheck();
         },
       });
@@ -381,7 +365,7 @@ export class Contributions implements OnInit {
     };
 
     this.saving = true;
-    this.errorMessage = '';
+    this.clearError();
 
     this.financeService
       .updateContribution(
@@ -393,8 +377,7 @@ export class Contributions implements OnInit {
         next: (response) => {
           this.saving = false;
           this.showEditForm = false;
-          this.successMessage =
-            response.message || 'Contribution updated successfully.';
+          this.setSuccess(response.message, 'finance.contributions.updated');
 
           this.cdr.markForCheck();
           this.openDetails(this.selectedContribution!);
@@ -402,10 +385,7 @@ export class Contributions implements OnInit {
         },
         error: (error) => {
           this.saving = false;
-          this.errorMessage = this.getErrorMessage(
-            error,
-            'Unable to update contribution.'
-          );
+          this.setError(error, 'finance.contributions.updateFailed');
           this.cdr.markForCheck();
         },
       });
@@ -416,7 +396,17 @@ export class Contributions implements OnInit {
   }
 
   formatStatus(status: string): string {
-    return status.charAt(0).toUpperCase() + status.slice(1);
+    const keys: Record<string, string> = {
+      pending: 'finance.common.pending',
+      confirmed: 'finance.common.confirmed',
+      rejected: 'finance.common.rejected',
+      reversed: 'finance.common.reversed',
+      approved: 'finance.common.approved',
+    };
+    const key = keys[status];
+    return key
+      ? this.i18n.t(key)
+      : status.charAt(0).toUpperCase() + status.slice(1);
   }
 
   formatAmount(amount: number): string {
@@ -426,7 +416,34 @@ export class Contributions implements OnInit {
     });
   }
 
-  private getErrorMessage(error: any, fallback: string): string {
+  // Local messages are translation keys so they follow the language;
+  // server messages are shown as the server sent them.
+  private setLocalError(key: string): void {
+    this.errorMessage = '';
+    this.errorMessageKey = key;
+  }
+
+  private setError(error: any, fallbackKey: string): void {
+    this.errorMessage = this.serverError(error);
+    this.errorMessageKey = this.errorMessage ? '' : fallbackKey;
+  }
+
+  private setSuccess(message: string | null | undefined, key: string): void {
+    this.successMessage = message || '';
+    this.successMessageKey = message ? '' : key;
+  }
+
+  private clearError(): void {
+    this.errorMessage = '';
+    this.errorMessageKey = '';
+  }
+
+  private clearSuccess(): void {
+    this.successMessage = '';
+    this.successMessageKey = '';
+  }
+
+  private serverError(error: any): string {
     const validationIssue = error?.error?.errors?.[0];
 
     if (validationIssue?.message) {
@@ -443,7 +460,7 @@ export class Contributions implements OnInit {
       error?.error?.message ||
       error?.error?.error?.message ||
       error?.message ||
-      fallback
+      ''
     );
   }
 }

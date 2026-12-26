@@ -1,17 +1,23 @@
 
 <div class="selection-page">
   <div class="selection-card">
-    <h1>Choose your workspace</h1>
+    <div style="display: flex; justify-content: flex-end; margin-bottom: 12px">
+      <app-language-toggle></app-language-toggle>
+    </div>
+    <h1>{{ i18n.t('auth.selectContext.title') }}</h1>
 
     <p class="subtitle">
-      Welcome, {{ user?.fullName }}.
-      Select the workspace and role you want to use.
+      {{
+        i18n.t('auth.selectContext.welcome', {
+          name: user?.fullName ?? '',
+        })
+      }}
     </p>
 
     @if (hasPlatformWorkspace) {
       <section class="church-section platform-section">
-        <h2>Platform Administration</h2>
-        <p>Manage churches, invitations, and platform audit activity.</p>
+        <h2>{{ i18n.t('menus.platformAdministration') }}</h2>
+        <p>{{ i18n.t('auth.selectContext.platformDescription') }}</p>
 
         <div class="role-list">
           <button
@@ -19,7 +25,7 @@
             class="role-button"
             (click)="choosePlatformContext()"
           >
-            Continue as Platform Administrator
+            {{ i18n.t('auth.selectContext.continueAsPlatformAdministrator') }}
           </button>
         </div>
       </section>
@@ -29,7 +35,7 @@
       @if (hasDashboardRole(membership)) {
         <section class="church-section">
           <h2>{{ membership.church.name }}</h2>
-          <p>Church code: {{ membership.church.code }}</p>
+          <p>{{ i18n.t('auth.selectContext.churchCode', { code: membership.church.code }) }}</p>
 
           <div class="role-list">
             @for (role of membership.roles; track role) {
@@ -39,7 +45,11 @@
                   class="role-button"
                   (click)="chooseContext(membership, role)"
                 >
-                  Continue as {{ formatRole(role) }}
+                  {{
+                    i18n.t('auth.selectContext.continueAs', {
+                      role: roleLabel(role),
+                    })
+                  }}
                 </button>
               }
             }
@@ -49,7 +59,7 @@
     }
 
     <button type="button" class="logout-button" (click)="logout()">
-      Sign out
+      {{ i18n.t('common.signOut') }}
     </button>
   </div>
 </div>

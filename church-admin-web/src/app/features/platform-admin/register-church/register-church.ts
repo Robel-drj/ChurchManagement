@@ -3,6 +3,7 @@ import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { PlatformService } from '../../../core/service/platform.service';
+import { LanguageService } from '../../../core/i18n/language.service';
 
 @Component({
   selector: 'app-register-church',
@@ -12,6 +13,7 @@ import { PlatformService } from '../../../core/service/platform.service';
   styleUrl: './register-church.scss',
 })
 export class RegisterChurch {
+  readonly i18n = inject(LanguageService);
   private readonly platformService = inject(PlatformService);
   private readonly router = inject(Router);
 
@@ -27,12 +29,35 @@ export class RegisterChurch {
   errorMessage = '';
   successMessage = '';
 
+  // Local messages are translation keys so they follow the language;
+  // server messages are shown as the server sent them.
+  errorMessageKey = '';
+  errorMessageParams: Record<string, string> | undefined;
+  successMessageKey = '';
+  successMessageParams: Record<string, string> | undefined;
+
+  setErrorKey(key: string, params?: Record<string, string>): void {
+    this.errorMessage = '';
+    this.errorMessageKey = '';
+    this.errorMessageKey = key;
+    this.errorMessageParams = params;
+  }
+
+  setSuccessKey(key: string, params?: Record<string, string>): void {
+    this.successMessage = '';
+    this.successMessageKey = '';
+    this.successMessageKey = key;
+    this.successMessageParams = params;
+  }
+
   submitForm(): void {
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
 
     if (!this.form.churchName.trim()) {
-      this.errorMessage = 'Please enter the church name.';
+      this.setErrorKey('platform.registerChurch.enterChurchName');
       return;
     }
 
@@ -40,7 +65,7 @@ export class RegisterChurch {
       this.form.email.trim() &&
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.form.email.trim())
     ) {
-      this.errorMessage = 'Please enter a valid email address.';
+      this.setErrorKey('platform.shared.validEmail');
       return;
     }
 
@@ -59,11 +84,13 @@ export class RegisterChurch {
         this.loading = false;
 
         if (!response.success) {
-          this.errorMessage = response.message || 'Church registration failed.';
+          this.errorMessage =
+          response.message ||
+          this.i18n.t('platform.registerChurch.registrationFailed');
           return;
         }
 
-        this.successMessage = 'Church registered successfully.';
+        this.setSuccessKey('platform.registerChurch.registeredSuccess');
 
         const data = response.data as {
           church?: { id: string };
@@ -81,7 +108,8 @@ export class RegisterChurch {
       error: (error) => {
         this.loading = false;
         this.errorMessage =
-          error.error?.message || 'Unable to register the church. Please try again.';
+          error.error?.message ||
+          this.i18n.t('platform.registerChurch.unableRegister');
       },
     });
   }

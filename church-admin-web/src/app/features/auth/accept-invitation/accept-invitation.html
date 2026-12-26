@@ -1,61 +1,73 @@
 <div class="accept-page">
   <main class="accept-card">
+    <div style="display: flex; justify-content: flex-end; margin-bottom: 12px">
+      <app-language-toggle></app-language-toggle>
+    </div>
     <div class="brand">
       <div class="brand-logo">C</div>
       <div>
-        <h1>Church Management</h1>
-        <p>Administrator invitation</p>
+        <h1>{{ i18n.t('auth.shared.churchManagement') }}</h1>
+        <p>{{ i18n.t('auth.invitation.administratorInvitation') }}</p>
       </div>
     </div>
 
     @if (acceptedInvitation; as accepted) {
       <section class="success-state">
         <div class="success-icon">✓</div>
-        <h2>Invitation accepted</h2>
+        <h2>{{ i18n.t('auth.invitation.acceptedTitle') }}</h2>
         <p>
-          You are now a Church Administrator for
-          <strong>{{ accepted.church.name }}</strong>.
+          {{
+            i18n.t('auth.invitation.acceptedText', {
+              church: accepted.church.name,
+            })
+          }}
         </p>
         <div class="login-details">
-          <span>Sign in using</span>
+          <span>{{ i18n.t('auth.invitation.signInUsing') }}</span>
           <strong>{{ accepted.loginIdentifier }}</strong>
         </div>
-        <a routerLink="/login" class="primary-link">Continue to sign in</a>
+        <a routerLink="/login" class="primary-link">{{ i18n.t('auth.invitation.continueToSignIn') }}</a>
       </section>
     } @else {
       <section class="heading">
-        <h2>Accept your invitation</h2>
+        <h2>{{ i18n.t('auth.invitation.acceptTitle') }}</h2>
         @if (invitation; as details) {
           <p>
-            Complete your access to
-            <strong>{{ details.church.name }}</strong>.
+            {{
+              i18n.t('auth.invitation.completeAccess', {
+                church: details.church.name,
+              })
+            }}
           </p>
         } @else if (invitationGate) {
-          <p>Verify the invited email before opening the invitation form.</p>
+          <p>{{ i18n.t('auth.invitation.verifyEmailFirst') }}</p>
         } @else {
-          <p>Open your invitation link or paste its token below.</p>
+          <p>{{ i18n.t('auth.invitation.openLinkOrPaste') }}</p>
         }
       </section>
 
-      @if (errorMessage) {
+      @if (errorMessage || errorMessageKey) {
         <div class="message error-message" role="alert">
-          {{ errorMessage }}
+          {{ errorMessageKey ? i18n.t(errorMessageKey) : errorMessage }}
         </div>
       }
 
       @if (loadingInvitation) {
         <div class="loading-state">
           <span class="spinner"></span>
-          Checking invitation...
+          {{ i18n.t('auth.invitation.checkingInvitation') }}
         </div>
       } @else if (invitationGate; as gate) {
         <section class="otp-panel" aria-labelledby="otpHeading">
-          <h3 id="otpHeading">Email verification</h3>
+          <h3 id="otpHeading">{{ i18n.t('auth.invitation.emailVerification') }}</h3>
           <p>
-            Send a 6-digit code to
-            <strong>
-              {{ gate.otpDestinationMasked || 'the invited email address' }}
-            </strong>.
+            {{
+              i18n.t('auth.invitation.sendCodeTo', {
+                destination:
+                  gate.otpDestinationMasked ||
+                  i18n.t('auth.invitation.invitedEmailAddress'),
+              })
+            }}
           </p>
 
           <button
@@ -71,34 +83,44 @@
           >
             {{
               sendingOtp
-                ? 'Sending code...'
+                ? i18n.t('auth.invitation.sendingCode')
                 : otpResendSeconds > 0
-                  ? 'Resend code in ' + otpResendSeconds + 's'
+                  ? i18n.t('auth.invitation.resendCodeIn', {
+                      seconds: '' + otpResendSeconds,
+                    })
                   : otpSent
-                    ? 'Resend code'
-                    : 'Send code'
+                    ? i18n.t('auth.invitation.resendCode')
+                    : i18n.t('auth.invitation.sendCode')
             }}
           </button>
 
-          @if (otpMessage) {
+          @if (otpMessage || otpMessageKey) {
             <div class="message success-message" role="status" aria-live="polite">
-              {{ otpMessage }}
+              {{ otpMessageKey ? i18n.t(otpMessageKey) : otpMessage }}
               @if (otpExpiresSeconds > 0) {
-                Code expires in {{ otpExpiresSeconds }} seconds.
+                {{
+                  i18n.t('auth.invitation.codeExpiresIn', {
+                    seconds: '' + otpExpiresSeconds,
+                  })
+                }}
               }
             </div>
           }
 
-          @if (otpErrorMessage) {
+          @if (otpErrorMessage || otpErrorMessageKey) {
             <div class="message error-message" role="alert">
-              {{ otpErrorMessage }}
+              {{
+                otpErrorMessageKey
+                  ? i18n.t(otpErrorMessageKey)
+                  : otpErrorMessage
+              }}
             </div>
           }
 
           <form [formGroup]="otpForm" (ngSubmit)="verifyOtp()">
             <div class="field">
               <span id="otpCodeLabel" class="otp-code-label">
-                6-digit verification code
+                {{ i18n.t('auth.invitation.otpCodeLabel') }}
               </span>
               <div
                 class="otp-digit-row"
@@ -108,7 +130,7 @@
                 role="group"
                 aria-labelledby="otpCodeLabel"
                 [attr.aria-describedby]="
-                  otpVerificationMessage
+                  otpVerificationMessage || otpVerificationMessageKey
                     ? 'otpCodeHelp otpVerificationStatus'
                     : 'otpCodeHelp'
                 "
@@ -126,7 +148,11 @@
                     [autocomplete]="$index === 0 ? 'one-time-code' : 'off'"
                     [attr.maxlength]="$index === 0 ? null : 1"
                     pattern="[0-9]"
-                    [attr.aria-label]="'Digit ' + ($index + 1) + ' of 6'"
+                    [attr.aria-label]="
+                      i18n.t('auth.invitation.digitOf', {
+                        digit: '' + ($index + 1),
+                      })
+                    "
                     [attr.aria-invalid]="otpVerificationState === 'error'"
                     [disabled]="
                       sendingOtp ||
@@ -140,7 +166,7 @@
                   />
                 }
               </div>
-              @if (otpVerificationMessage) {
+              @if (otpVerificationMessage || otpVerificationMessageKey) {
                 <div
                   id="otpVerificationStatus"
                   class="otp-verification-status"
@@ -156,17 +182,21 @@
                   "
                   aria-live="polite"
                 >
-                  {{ otpVerificationMessage }}
+                  {{
+                    otpVerificationMessageKey
+                      ? i18n.t(otpVerificationMessageKey)
+                      : otpVerificationMessage
+                  }}
                 </div>
               }
               <small id="otpCodeHelp" class="field-help">
-                Enter the code sent to the invited email address.
+                {{ i18n.t('auth.invitation.otpHelp') }}
               </small>
               @if (
                 otpForm.controls.otpCode.invalid &&
                 otpForm.controls.otpCode.touched
               ) {
-                <small>Enter the complete 6-digit verification code.</small>
+                <small>{{ i18n.t('auth.invitation.otpComplete') }}</small>
               }
             </div>
 
@@ -182,10 +212,10 @@
             >
               {{
                 verifyingOtp
-                  ? 'Verifying...'
+                  ? i18n.t('auth.invitation.verifying')
                   : otpVerificationState === 'success'
-                    ? 'Verified \u2713'
-                    : 'Verify email'
+                    ? i18n.t('auth.invitation.verified')
+                    : i18n.t('auth.invitation.verifyEmail')
               }}
             </button>
           </form>
@@ -200,25 +230,25 @@
               otpVerificationState === 'success'
             "
           >
-            Use a different token
+            {{ i18n.t('auth.invitation.useDifferentToken') }}
           </button>
         </section>
       } @else if (!invitation) {
         <form [formGroup]="tokenForm" (ngSubmit)="continueWithToken()">
           <div class="field">
-            <label for="invitationToken">Invitation token</label>
+            <label for="invitationToken">{{ i18n.t('auth.invitation.invitationToken') }}</label>
             <input
               id="invitationToken"
               type="text"
               formControlName="token"
               autocomplete="off"
-              placeholder="Paste the 64-character token"
+              [placeholder]="i18n.t('auth.invitation.tokenPlaceholder')"
             />
             @if (
               tokenForm.controls.token.invalid &&
               tokenForm.controls.token.touched
             ) {
-              <small>Enter the complete 64-character invitation token.</small>
+              <small>{{ i18n.t('auth.invitation.tokenComplete') }}</small>
             }
           </div>
 
@@ -227,28 +257,28 @@
             class="primary-button"
             [disabled]="loadingInvitation"
           >
-            Continue
+            {{ i18n.t('auth.shared.continue') }}
           </button>
         </form>
       } @else {
         <div class="invitation-summary">
           <div>
-            <span>Church</span>
+            <span>{{ i18n.t('auth.invitation.church') }}</span>
             <strong>{{ invitation.church.name }}</strong>
           </div>
           <div>
-            <span>Expires</span>
+            <span>{{ i18n.t('auth.invitation.expires') }}</span>
             <strong>{{ invitation.expiresAt | date:'medium' }}</strong>
           </div>
           @if (invitation.invitedEmail) {
             <div>
-              <span>Invited email</span>
+              <span>{{ i18n.t('auth.invitation.invitedEmail') }}</span>
               <strong>{{ invitation.invitedEmail }}</strong>
             </div>
           }
           @if (invitation.invitedPhone) {
             <div>
-              <span>Invited phone</span>
+              <span>{{ i18n.t('auth.invitation.invitedPhone') }}</span>
               <strong>{{ invitation.invitedPhone }}</strong>
             </div>
           }
@@ -256,38 +286,36 @@
 
         @if (invitation.accountExists) {
           <div class="message info-message">
-            An account already exists for this invitation. Enter your current
-            password to add the Church Administrator role.
+            {{ i18n.t('auth.invitation.accountExistsInfo') }}
           </div>
         } @else {
           <div class="message info-message">
-            Create your account to accept this invitation. Invited contact
-            details cannot be changed.
+            {{ i18n.t('auth.invitation.createAccountInfo') }}
           </div>
         }
 
         <form [formGroup]="acceptanceForm" (ngSubmit)="submit()">
           @if (!invitation.accountExists) {
             <div class="field">
-              <label for="fullName">Full name</label>
+              <label for="fullName">{{ i18n.t('auth.invitation.fullName') }}</label>
               <input
                 id="fullName"
                 type="text"
                 formControlName="fullName"
                 autocomplete="name"
-                placeholder="Enter your full name"
+                [placeholder]="i18n.t('auth.invitation.fullNamePlaceholder')"
               />
               @if (
                 acceptanceForm.controls.fullName.invalid &&
                 acceptanceForm.controls.fullName.touched
               ) {
-                <small>Enter a name between 2 and 150 characters.</small>
+                <small>{{ i18n.t('auth.invitation.fullNameError') }}</small>
               }
             </div>
 
             <div class="field-row">
               <div class="field">
-                <label for="email">Email address</label>
+                <label for="email">{{ i18n.t('auth.invitation.emailAddress') }}</label>
                 <input
                   id="email"
                   type="email"
@@ -300,25 +328,25 @@
                   acceptanceForm.controls.email.invalid &&
                   acceptanceForm.controls.email.touched
                 ) {
-                  <small>Enter a valid email address.</small>
+                  <small>{{ i18n.t('auth.invitation.emailError') }}</small>
                 }
               </div>
 
               <div class="field">
-                <label for="phone">Phone number</label>
+                <label for="phone">{{ i18n.t('auth.invitation.phoneNumber') }}</label>
                 <input
                   id="phone"
                   type="tel"
                   formControlName="phone"
                   autocomplete="tel"
                   [readOnly]="!!invitation.invitedPhone"
-                  placeholder="Enter your phone number"
+                  [placeholder]="i18n.t('auth.invitation.phonePlaceholder')"
                 />
                 @if (
                   acceptanceForm.controls.phone.invalid &&
                   acceptanceForm.controls.phone.touched
                 ) {
-                  <small>Enter a phone number between 7 and 20 characters.</small>
+                  <small>{{ i18n.t('auth.invitation.phoneError') }}</small>
                 }
               </div>
             </div>
@@ -327,7 +355,7 @@
           <div class="field-row">
             <div class="field">
               <label for="password">
-                {{ invitation.accountExists ? 'Current password' : 'Password' }}
+                {{ invitation.accountExists ? i18n.t('auth.invitation.currentPassword') : i18n.t('auth.shared.password') }}
               </label>
               <input
                 id="password"
@@ -336,7 +364,7 @@
                 [autocomplete]="
                   invitation.accountExists ? 'current-password' : 'new-password'
                 "
-                placeholder="Enter your password"
+                [placeholder]="i18n.t('auth.shared.enterPassword')"
               />
               @if (
                 acceptanceForm.controls.password.invalid &&
@@ -345,15 +373,15 @@
                 <small>
                   {{
                     invitation.accountExists
-                      ? 'Your current password is required.'
-                      : 'Use between 8 and 72 characters.'
+                      ? i18n.t('auth.invitation.currentPasswordRequired')
+                      : i18n.t('auth.invitation.passwordLength')
                   }}
                 </small>
               }
             </div>
 
             <div class="field">
-              <label for="confirmPassword">Confirm password</label>
+              <label for="confirmPassword">{{ i18n.t('auth.invitation.confirmPassword') }}</label>
               <input
                 id="confirmPassword"
                 type="password"
@@ -361,13 +389,13 @@
                 [autocomplete]="
                   invitation.accountExists ? 'current-password' : 'new-password'
                 "
-                placeholder="Enter the password again"
+                [placeholder]="i18n.t('auth.invitation.confirmPasswordPlaceholder')"
               />
               @if (
                 acceptanceForm.hasError('passwordMismatch') &&
                 acceptanceForm.controls.confirmPassword.touched
               ) {
-                <small>The passwords do not match.</small>
+                <small>{{ i18n.t('auth.invitation.passwordMismatch') }}</small>
               }
             </div>
           </div>
@@ -377,7 +405,7 @@
             class="primary-button"
             [disabled]="submitting"
           >
-            {{ submitting ? 'Accepting invitation...' : 'Accept Invitation' }}
+            {{ submitting ? i18n.t('auth.invitation.accepting') : i18n.t('auth.invitation.acceptInvitation') }}
           </button>
 
           <button
@@ -386,13 +414,13 @@
             (click)="useDifferentToken()"
             [disabled]="submitting"
           >
-            Use a different token
+            {{ i18n.t('auth.invitation.useDifferentToken') }}
           </button>
         </form>
       }
 
       <p class="sign-in-link">
-        Already finished? <a routerLink="/login">Sign in</a>
+        {{ i18n.t('auth.invitation.alreadyFinished') }} <a routerLink="/login">{{ i18n.t('auth.shared.signInLink') }}</a>
       </p>
     }
   </main>

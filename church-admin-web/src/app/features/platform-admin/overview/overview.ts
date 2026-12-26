@@ -10,6 +10,7 @@ import {
   NeedsAttentionCounts,
   PlatformAuditLog,
 } from '../../../core/service/platform.service';
+import { LanguageService } from '../../../core/i18n/language.service';
 
 const EMPTY_SUMMARY: DashboardSummary = {
   totalChurches: 0,
@@ -35,6 +36,7 @@ const EMPTY_SUMMARY: DashboardSummary = {
   styleUrls: ['../shared/platform-page.scss', './overview.scss'],
 })
 export class Overview implements OnInit {
+  readonly i18n = inject(LanguageService);
   private readonly platformService = inject(PlatformService);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -47,6 +49,27 @@ export class Overview implements OnInit {
   loadingChurches = false;
   errorMessage = '';
   successMessage = '';
+
+  // Local messages are translation keys so they follow the language;
+  // server messages are shown as the server sent them.
+  errorMessageKey = '';
+  errorMessageParams: Record<string, string> | undefined;
+  successMessageKey = '';
+  successMessageParams: Record<string, string> | undefined;
+
+  setErrorKey(key: string, params?: Record<string, string>): void {
+    this.errorMessage = '';
+    this.errorMessageKey = '';
+    this.errorMessageKey = key;
+    this.errorMessageParams = params;
+  }
+
+  setSuccessKey(key: string, params?: Record<string, string>): void {
+    this.successMessage = '';
+    this.successMessageKey = '';
+    this.successMessageKey = key;
+    this.successMessageParams = params;
+  }
 
   search = '';
   selectedStatus: ChurchStatus | '' = '';
@@ -78,7 +101,7 @@ export class Overview implements OnInit {
       error: (error) => {
         this.loadingSummary = false;
         this.errorMessage =
-          error.error?.message ?? 'Unable to load dashboard statistics.';
+          error.error?.message ?? this.i18n.t('platform.overview.unableLoadStatistics');
         this.cdr.markForCheck();
       },
     });
@@ -110,7 +133,7 @@ export class Overview implements OnInit {
         },
         error: (error) => {
           this.loadingChurches = false;
-          this.errorMessage = error.error?.message ?? 'Unable to load churches.';
+          this.errorMessage = error.error?.message ?? this.i18n.t('platform.shared.unableLoadChurches');
           this.cdr.markForCheck();
         },
       });
@@ -202,17 +225,21 @@ export class Overview implements OnInit {
    */
   get registrationChangeLabel(): string {
     const counts = this.registrationCounts;
-    if (counts.length < 2) return 'Churches registered this month';
+    if (counts.length < 2) return this.i18n.t('platform.overview.registeredThisMonth');
     const current = counts[counts.length - 1];
     const previous = counts[counts.length - 2];
     if (previous === 0) {
       return current === 0
-        ? 'Same as last month'
-        : `+${current} vs last month`;
+        ? this.i18n.t('platform.overview.sameAsLastMonth')
+        : this.i18n.t('platform.overview.vsLastMonthCount', {
+            count: current + '',
+          });
     }
     const percent = Math.round(((current - previous) / previous) * 100);
     const sign = percent > 0 ? '+' : '';
-    return `${sign}${percent}% vs last month`;
+    return this.i18n.t('platform.overview.vsLastMonthPercent', {
+      percent: `${sign}${percent}`,
+    });
   }
 
   // Large line chart geometry (viewBox 0 0 640 280).
@@ -275,10 +302,10 @@ export class Overview implements OnInit {
     dashOffset: number;
   }[] {
     const rows: { status: ChurchStatus; label: string; count: number; color: string }[] = [
-      { status: 'active', label: 'Active', count: this.summary.activeChurches, color: '#166534' },
-      { status: 'pending', label: 'Pending', count: this.summary.pendingChurches, color: '#9a3412' },
-      { status: 'suspended', label: 'Suspended', count: this.summary.suspendedChurches, color: '#991b1b' },
-      { status: 'archived', label: 'Archived', count: this.summary.archivedChurches, color: '#374151' },
+      { status: 'active', label: this.i18n.t('platform.shared.statusActive'), count: this.summary.activeChurches, color: '#166534' },
+      { status: 'pending', label: this.i18n.t('platform.shared.statusPending'), count: this.summary.pendingChurches, color: '#9a3412' },
+      { status: 'suspended', label: this.i18n.t('platform.shared.statusSuspended'), count: this.summary.suspendedChurches, color: '#991b1b' },
+      { status: 'archived', label: this.i18n.t('platform.shared.statusArchived'), count: this.summary.archivedChurches, color: '#374151' },
     ];
     const total = rows.reduce((sum, row) => sum + (row.count || 0), 0);
     const circumference = 2 * Math.PI * 70;
@@ -317,42 +344,42 @@ export class Overview implements OnInit {
       queryParams: Record<string, string>;
     }[] = [
       {
-        label: 'Pending churches',
+        label: this.i18n.t('platform.overview.attentionPendingChurches'),
         count: this.attentionCount('pendingChurches'),
         colorClass: 'orange',
         link: '/platform-admin/churches',
         queryParams: { attention: 'pending' },
       },
       {
-        label: 'No accepted admin',
+        label: this.i18n.t('platform.overview.attentionNoAcceptedAdmin'),
         count: this.attentionCount('noAcceptedAdmin'),
         colorClass: 'orange',
         link: '/platform-admin/churches',
         queryParams: { attention: 'no-accepted-admin' },
       },
       {
-        label: 'Invitations expiring soon',
+        label: this.i18n.t('platform.overview.attentionExpiringInvitations'),
         count: this.attentionCount('expiringInvitations'),
         colorClass: 'blue',
         link: '/platform-admin/invitations',
         queryParams: { status: 'expiring-soon' },
       },
       {
-        label: 'Expired invitations',
+        label: this.i18n.t('platform.overview.attentionExpiredInvitations'),
         count: this.attentionCount('expiredInvitations'),
         colorClass: 'red',
         link: '/platform-admin/invitations',
         queryParams: { status: 'expired' },
       },
       {
-        label: 'Subscriptions expiring',
+        label: this.i18n.t('platform.overview.attentionSubscriptionsExpiring'),
         count: this.attentionCount('subscriptionExpiring'),
         colorClass: 'blue',
         link: '/platform-admin/subscriptions',
         queryParams: { attention: 'subscription-expiring' },
       },
       {
-        label: 'Subscriptions overdue',
+        label: this.i18n.t('platform.overview.attentionSubscriptionsOverdue'),
         count: this.attentionCount('subscriptionOverdue'),
         colorClass: 'red',
         link: '/platform-admin/subscriptions',
@@ -370,7 +397,10 @@ export class Overview implements OnInit {
     const date = new Date(`${month}-01T00:00:00`);
     return Number.isNaN(date.getTime())
       ? month
-      : date.toLocaleDateString(undefined, { month: 'short', year: '2-digit' });
+      : date.toLocaleDateString(
+          this.i18n.language() === 'am' ? 'am-ET' : undefined,
+          { month: 'short', year: '2-digit' },
+        );
   }
 
   attentionCount(key: keyof NeedsAttentionCounts): number {
@@ -378,19 +408,75 @@ export class Overview implements OnInit {
   }
 
   formatAction(action: string): string {
+    return this.actionLabel(action);
+  }
+
+  activityChurch(activity: PlatformAuditLog): string {
+    return (
+      activity.churchName ||
+      activity.church_name ||
+      this.i18n.t('platform.shared.platformWide')
+    );
+  }
+
+  activityDate(activity: PlatformAuditLog): string | undefined {
+    return activity.createdAt || activity.created_at;
+  }
+
+
+  statusLabel(status: string | null | undefined): string {
+    const keys: Record<string, string> = {
+      pending: 'platform.shared.badgePending',
+      active: 'platform.shared.badgeActive',
+      suspended: 'platform.shared.badgeSuspended',
+      archived: 'platform.shared.badgeArchived',
+      accepted: 'platform.shared.badgeAccepted',
+      expired: 'platform.shared.badgeExpired',
+      revoked: 'platform.shared.badgeRevoked',
+      trial: 'platform.shared.badgeTrial',
+      past_due: 'platform.shared.badgePastDue',
+      cancelled: 'platform.shared.badgeCancelled',
+      scheduled: 'platform.shared.badgeScheduled',
+      ended: 'platform.shared.badgeEnded',
+      unpaid: 'platform.shared.badgeUnpaid',
+      paid: 'platform.shared.badgePaid',
+      void: 'platform.shared.badgeVoid',
+    };
+    const key = status ? keys[status] : undefined;
+    return key ? this.i18n.t(key) : (status ?? '');
+  }
+
+  actionLabel(action: string): string {
+    const keys: Record<string, string> = {
+      'church.created': 'platform.shared.activityChurchCreated',
+      'church.updated': 'platform.shared.activityChurchUpdated',
+      'church.activated': 'platform.shared.activityChurchActivated',
+      'church.suspended': 'platform.shared.activityChurchSuspended',
+      'church.archived': 'platform.shared.activityChurchArchived',
+      'church.restored': 'platform.shared.activityChurchRestored',
+      'invitation.created': 'platform.shared.activityInvitationCreated',
+      'invitation.regenerated': 'platform.shared.activityInvitationRegenerated',
+      'invitation.revoked': 'platform.shared.activityInvitationRevoked',
+      'announcement.created': 'platform.shared.activityAnnouncementCreated',
+      'announcement.archived': 'platform.shared.activityAnnouncementArchived',
+      'subscription.plan_created': 'platform.shared.activitySubscriptionPlanCreated',
+      'subscription.plan_updated': 'platform.shared.activitySubscriptionPlanUpdated',
+      'subscription.created': 'platform.shared.activitySubscriptionCreated',
+      'subscription.updated': 'platform.shared.activitySubscriptionUpdated',
+      'subscription.invoice_created': 'platform.shared.activitySubscriptionInvoiceCreated',
+      'subscription.invoice_updated': 'platform.shared.activitySubscriptionInvoiceUpdated',
+      'auth.platform_session_revoked': 'platform.shared.activitySessionRevoked',
+      'auth.platform_sessions_revoked': 'platform.shared.activitySessionsRevoked',
+      'auth.platform_login_success': 'platform.shared.activityLoginSuccess',
+      'auth.platform_login_failed': 'platform.shared.activityLoginFailed',
+    };
+    const key = keys[action];
+    if (key) return this.i18n.t(key);
     return (action || '')
       .split(/[._]/)
       .filter(Boolean)
       .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
       .join(' ');
-  }
-
-  activityChurch(activity: PlatformAuditLog): string {
-    return activity.churchName || activity.church_name || 'Platform-wide';
-  }
-
-  activityDate(activity: PlatformAuditLog): string | undefined {
-    return activity.createdAt || activity.created_at;
   }
 
   openChurch(church: PlatformChurch): void {

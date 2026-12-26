@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { LanguageService } from '../../../core/i18n/language.service';
 
 @Component({
   selector: 'app-church-admin-placeholder',
@@ -10,9 +11,9 @@ import { ActivatedRoute } from '@angular/router';
     <div class="placeholder-page">
       <div class="placeholder-card">
         <div class="placeholder-icon">✦</div>
-        <h1>{{ title }}</h1>
-        <p>{{ description }}</p>
-        <span>This section is ready for implementation.</span>
+        <h1>{{ displayTitle }}</h1>
+        <p>{{ displayDescription }}</p>
+        <span>{{ i18n.t('churchAdmin.placeholder.readyText') }}</span>
       </div>
     </div>
   `,
@@ -66,16 +67,30 @@ import { ActivatedRoute } from '@angular/router';
   `],
 })
 export class ChurchAdminPlaceholder implements OnInit {
-  title = 'Church Management';
-  description = 'Manage your church activities from this section.';
+  readonly i18n = inject(LanguageService);
+
+  // Route data titles/descriptions are shown as provided; only the
+  // built-in defaults are translated.
+  title = '';
+  description = '';
+
+  get displayTitle(): string {
+    return this.title || this.i18n.t('churchAdmin.placeholder.defaultTitle');
+  }
+
+  get displayDescription(): string {
+    return (
+      this.description ||
+      this.i18n.t('churchAdmin.placeholder.defaultDescription')
+    );
+  }
 
   constructor(private route: ActivatedRoute) {}
 
   ngOnInit(): void {
     this.route.data.subscribe((data) => {
-      this.title = data['title'] || 'Church Management';
-      this.description =
-        data['description'] || 'Manage your church activities from this section.';
+      this.title = data['title'] || '';
+      this.description = data['description'] || '';
     });
   }
 }

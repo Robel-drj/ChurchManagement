@@ -1,51 +1,50 @@
 <header class="topbar">
   <div>
-    <h1>Security</h1>
-    <p>Your platform administrator sessions and sign-in activity.</p>
+    <h1>{{ i18n.t('menus.security') }}</h1>
+    <p>{{ i18n.t('platform.security.subtitle') }}</p>
   </div>
   <div class="row-actions">
     <button class="secondary-button" (click)="exportAuditLogs()" [disabled]="exporting">
-      {{ exporting ? 'Exporting...' : 'Export audit logs' }}
+      {{ exporting ? i18n.t('platform.shared.exporting') : i18n.t('platform.security.exportAuditLogs') }}
     </button>
     <button class="secondary-button" (click)="loadOverview()" [disabled]="loading">
-      Refresh
+      {{ i18n.t('platform.shared.refresh') }}
     </button>
   </div>
 </header>
 
 <main class="content">
-  @if (errorMessage) {
-    <div class="alert error-alert">{{ errorMessage }}</div>
+  @if (errorMessage || errorMessageKey) {
+    <div class="alert error-alert">{{ errorMessage ? errorMessage : i18n.t(errorMessageKey, errorMessageParams) }}</div>
   }
-  @if (successMessage) {
-    <div class="alert success-alert">{{ successMessage }}</div>
+  @if (successMessage || successMessageKey) {
+    <div class="alert success-alert">{{ successMessage ? successMessage : i18n.t(successMessageKey, successMessageParams) }}</div>
   }
   @if (overview?.migrationRequired) {
     <div class="alert warning-alert">
-      A database migration still needs to be run before all platform operations
-      are available.
+      {{ i18n.t('platform.security.migrationWarning') }}
     </div>
   }
 
   @if (loading && !overview) {
-    <div class="loading-state">Loading security information...</div>
+    <div class="loading-state">{{ i18n.t('platform.security.loading') }}</div>
   } @else if (overview) {
-    <section class="stats-grid" aria-label="Security alerts">
+    <section class="stats-grid" [attr.aria-label]="i18n.t('platform.security.alertsAria')">
       <article class="stat-card">
         <div class="stat-top">
-          <span class="stat-label">Failed sign-ins (7 days)</span>
+          <span class="stat-label">{{ i18n.t('platform.security.failedSignIns') }}</span>
           <span class="stat-icon red">!</span>
         </div>
         <strong class="stat-value">{{ failedLoginsLast7Days }}</strong>
-        <span class="stat-description">Failed platform sign-in attempts</span>
+        <span class="stat-description">{{ i18n.t('platform.security.failedAttempts') }}</span>
       </article>
       <article class="stat-card">
         <div class="stat-top">
-          <span class="stat-label">Active sessions</span>
+          <span class="stat-label">{{ i18n.t('platform.security.activeSessions') }}</span>
           <span class="stat-icon blue">🔒</span>
         </div>
         <strong class="stat-value">{{ activeSessions }}</strong>
-        <span class="stat-description">Devices currently signed in as you</span>
+        <span class="stat-description">{{ i18n.t('platform.security.devicesSignedIn') }}</span>
       </article>
     </section>
 
@@ -56,8 +55,8 @@
     <section class="card">
       <div class="section-heading">
         <div>
-          <h2>Your sessions</h2>
-          <p>Revoke a session if you do not recognise a device.</p>
+          <h2>{{ i18n.t('platform.security.yourSessions') }}</h2>
+          <p>{{ i18n.t('platform.security.yourSessionsSubtitle') }}</p>
         </div>
         <button
           type="button"
@@ -65,24 +64,24 @@
           [disabled]="revokingOthers"
           (click)="revokeOtherSessions()"
         >
-          {{ revokingOthers ? 'Revoking...' : 'Revoke all other sessions' }}
+          {{ revokingOthers ? i18n.t('platform.security.revoking') : i18n.t('platform.security.revokeAllOther') }}
         </button>
       </div>
 
       @if (overview.sessions.length === 0) {
-        <div class="empty-state">No sessions found.</div>
+        <div class="empty-state">{{ i18n.t('platform.security.noSessions') }}</div>
       } @else {
         <div class="table-wrapper">
           <table>
             <thead>
               <tr>
-                <th>Status</th>
-                <th>IP address</th>
-                <th>Device</th>
-                <th>Signed in</th>
-                <th>Expires</th>
-                <th>Revoked</th>
-                <th>Action</th>
+                <th>{{ i18n.t('platform.shared.status') }}</th>
+                <th>{{ i18n.t('platform.security.ipAddress') }}</th>
+                <th>{{ i18n.t('platform.security.device') }}</th>
+                <th>{{ i18n.t('platform.security.signedIn') }}</th>
+                <th>{{ i18n.t('platform.shared.expires') }}</th>
+                <th>{{ i18n.t('platform.security.revokedCol') }}</th>
+                <th>{{ i18n.t('platform.shared.action') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -90,10 +89,10 @@
                 <tr>
                   <td>
                     <span class="badge" [ngClass]="sessionStatus(session)">
-                      {{ sessionStatus(session) }}
+                      {{ statusLabel(sessionStatus(session)) }}
                     </span>
                     @if (isCurrent(session)) {
-                      <span class="badge current">This device</span>
+                      <span class="badge current">{{ i18n.t('platform.security.thisDevice') }}</span>
                     }
                   </td>
                   <td>{{ session.ip_address || '—' }}</td>
@@ -111,7 +110,7 @@
                         [disabled]="busyId === session.id"
                         (click)="revokeSession(session)"
                       >
-                        {{ busyId === session.id ? 'Revoking...' : 'Revoke' }}
+                        {{ busyId === session.id ? i18n.t('platform.security.revoking') : i18n.t('platform.security.revoke') }}
                       </button>
                     } @else {
                       <span class="muted">—</span>
@@ -128,23 +127,23 @@
     <section class="card">
       <div class="section-heading">
         <div>
-          <h2>Sign-in and security events</h2>
-          <p>Recent platform sign-in activity.</p>
+          <h2>{{ i18n.t('platform.security.eventsTitle') }}</h2>
+          <p>{{ i18n.t('platform.security.eventsSubtitle') }}</p>
         </div>
         <a class="secondary-button" routerLink="/platform-admin/audit-logs">
-          View audit logs
+          {{ i18n.t('platform.security.viewAuditLogs') }}
         </a>
       </div>
 
       @if (loginEvents.length === 0) {
-        <div class="empty-state">No sign-in events recorded yet.</div>
+        <div class="empty-state">{{ i18n.t('platform.security.noEvents') }}</div>
       } @else {
         <div class="activity-list">
           @for (event of loginEvents; track event.id) {
             <div class="activity-item">
               <span class="activity-badge">{{ formatAction(event.action) }}</span>
-              <span class="muted">{{ event.actorLabel || 'Platform administrator' }}</span>
-              <span class="muted">IP {{ eventIp(event) }}</span>
+              <span class="muted">{{ event.actorLabel || i18n.t('platform.shared.platformAdministratorFallback') }}</span>
+              <span class="muted">{{ i18n.t('platform.security.ipLine', { ip: eventIp(event) }) }}</span>
               <time>{{ eventDate(event) | date: 'medium' }}</time>
             </div>
           }
@@ -156,15 +155,15 @@
       <section class="card">
         <div class="section-heading">
           <div>
-            <h2>Recent security actions</h2>
-            <p>Session and security changes on your account.</p>
+            <h2>{{ i18n.t('platform.security.recentActions') }}</h2>
+            <p>{{ i18n.t('platform.security.recentActionsSubtitle') }}</p>
           </div>
         </div>
         <div class="activity-list">
           @for (event of securityActions; track event.id) {
             <div class="activity-item">
               <span class="activity-badge">{{ formatAction(event.action) }}</span>
-              <span class="muted">{{ event.actorLabel || 'Platform administrator' }}</span>
+              <span class="muted">{{ event.actorLabel || i18n.t('platform.shared.platformAdministratorFallback') }}</span>
               <time>{{ eventDate(event) | date: 'medium' }}</time>
             </div>
           }

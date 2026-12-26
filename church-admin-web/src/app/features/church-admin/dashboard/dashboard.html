@@ -2,38 +2,38 @@
 
   <div class="page-header">
     <div>
-      <h1>Church Dashboard</h1>
-      <p>Welcome to your church management overview.</p>
+      <h1>{{ i18n.t('churchAdmin.dashboard.title') }}</h1>
+      <p>{{ i18n.t('churchAdmin.dashboard.subtitle') }}</p>
     </div>
 
     <button class="refresh-btn" (click)="loadDashboard()" [disabled]="loading">
-      ↻ Refresh
+      {{ i18n.t('churchAdmin.dashboard.refresh') }}
     </button>
   </div>
 
   <div *ngIf="loading" class="state-message">
-    Loading church dashboard...
+    {{ i18n.t('churchAdmin.dashboard.loading') }}
   </div>
 
-  <div *ngIf="errorMessage && !loading" class="error-message">
-    {{ errorMessage }}
-    <button (click)="loadDashboard()">Try again</button>
+  <div *ngIf="(errorMessage || errorMessageKey) && !loading" class="error-message">
+    {{ errorMessageKey ? i18n.t(errorMessageKey) : errorMessage }}
+    <button (click)="loadDashboard()">{{ i18n.t('churchAdmin.dashboard.tryAgain') }}</button>
   </div>
 
   <ng-container *ngIf="dashboard && !loading">
 
     <section class="church-overview">
       <div>
-        <span class="eyebrow">CURRENT CHURCH</span>
+        <span class="eyebrow">{{ i18n.t('churchAdmin.dashboard.currentChurch') }}</span>
         <h2>{{ dashboard.church.church_name }}</h2>
-        <p>Church code: {{ dashboard.church.church_code }}</p>
+        <p>{{ i18n.t('churchAdmin.dashboard.churchCodeValue', { code: dashboard.church.church_code }) }}</p>
       </div>
 
       <span
         class="status"
         [class.active]="dashboard.church.status === 'active'"
       >
-        {{ dashboard.church.status }}
+        {{ statusLabel(dashboard.church.status) }}
       </span>
     </section>
 
@@ -41,30 +41,30 @@
 
       <div class="stat-card">
         <div class="stat-icon blue">♙</div>
-        <p>Total Members</p>
+        <p>{{ i18n.t('churchAdmin.shared.totalMembers') }}</p>
         <h2>{{ dashboard.memberships.total_members }}</h2>
-        <span>All registered memberships</span>
+        <span>{{ i18n.t('churchAdmin.dashboard.allRegisteredMemberships') }}</span>
       </div>
 
       <div class="stat-card">
         <div class="stat-icon green">✓</div>
-        <p>Active Members</p>
+        <p>{{ i18n.t('churchAdmin.shared.activeMembers') }}</p>
         <h2>{{ dashboard.memberships.active_members }}</h2>
-        <span>Currently active</span>
+        <span>{{ i18n.t('churchAdmin.dashboard.currentlyActive') }}</span>
       </div>
 
       <div class="stat-card">
         <div class="stat-icon orange">◷</div>
-        <p>Pending Members</p>
+        <p>{{ i18n.t('churchAdmin.shared.pendingMembers') }}</p>
         <h2>{{ dashboard.memberships.pending_members }}</h2>
-        <span>Awaiting approval</span>
+        <span>{{ i18n.t('churchAdmin.dashboard.awaitingApproval') }}</span>
       </div>
 
       <div class="stat-card">
         <div class="stat-icon red">⊘</div>
-        <p>Suspended Members</p>
+        <p>{{ i18n.t('churchAdmin.shared.suspendedMembers') }}</p>
         <h2>{{ dashboard.memberships.suspended_members }}</h2>
-        <span>Currently suspended</span>
+        <span>{{ i18n.t('churchAdmin.dashboard.currentlySuspended') }}</span>
       </div>
 
     </section>
@@ -74,8 +74,8 @@
       <div class="panel registrations-panel">
         <div class="panel-header">
           <div>
-            <h3>Recent Registrations</h3>
-            <p>New member registrations over the last seven days</p>
+            <h3>{{ i18n.t('churchAdmin.dashboard.recentRegistrations') }}</h3>
+            <p>{{ i18n.t('churchAdmin.dashboard.recentRegistrationsSubtitle') }}</p>
           </div>
         </div>
 
@@ -83,7 +83,7 @@
           *ngIf="dashboard.recentRegistrations.length === 0"
           class="empty-message"
         >
-          No registrations during this period.
+          {{ i18n.t('churchAdmin.dashboard.noRegistrations') }}
         </div>
 
         <div
@@ -113,20 +113,20 @@
       <div class="panel staff-panel">
         <div class="panel-header">
           <div>
-            <h3>Church Staff</h3>
-            <p>Active members assigned church roles</p>
+            <h3>{{ i18n.t('churchAdmin.shared.churchStaff') }}</h3>
+            <p>{{ i18n.t('churchAdmin.dashboard.churchStaffSubtitle') }}</p>
           </div>
         </div>
 
         <div *ngIf="dashboard.staff.length === 0" class="empty-message">
-          No staff role assignments found.
+          {{ i18n.t('churchAdmin.dashboard.noStaffAssignments') }}
         </div>
 
         <div class="staff-list" *ngIf="dashboard.staff.length > 0">
           <div class="staff-row" *ngFor="let staff of dashboard.staff">
             <div>
               <span class="role-name">
-                {{ staff.role_name | titlecase }}
+                {{ roleLabel(staff.role_name) }}
               </span>
             </div>
 
@@ -138,27 +138,27 @@
     </section>
 
     <section class="church-information">
-      <h3>Church Information</h3>
+      <h3>{{ i18n.t('churchAdmin.shared.churchInformation') }}</h3>
 
       <div class="information-grid">
         <div>
-          <span>Church Name</span>
+          <span>{{ i18n.t('churchAdmin.shared.churchName') }}</span>
           <strong>{{ dashboard.church.church_name }}</strong>
         </div>
 
         <div>
-          <span>Church Code</span>
+          <span>{{ i18n.t('churchAdmin.shared.churchCode') }}</span>
           <strong>{{ dashboard.church.church_code }}</strong>
         </div>
 
         <div>
-          <span>Registration Date</span>
+          <span>{{ i18n.t('churchAdmin.shared.registrationDate') }}</span>
           <strong>{{ dashboard.church.created_at | date: 'mediumDate' }}</strong>
         </div>
 
         <div>
-          <span>Church Status</span>
-          <strong>{{ dashboard.church.status | titlecase }}</strong>
+          <span>{{ i18n.t('churchAdmin.shared.churchStatus') }}</span>
+          <strong>{{ statusLabel(dashboard.church.status) }}</strong>
         </div>
       </div>
     </section>

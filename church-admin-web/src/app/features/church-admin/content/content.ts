@@ -3,6 +3,7 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { AuthService } from '../../../core/service/auth.service';
+import { LanguageService } from '../../../core/i18n/language.service';
 import {
   ContentService,
   ChurchPost,
@@ -20,6 +21,7 @@ import {
   styleUrl: './content.scss',
 })
 export class Content implements OnInit {
+  readonly i18n = inject(LanguageService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   churchId = '';
@@ -33,8 +35,12 @@ mediaPreviews: { file: File; url: string; type: 'image' | 'video' }[] = [];
   saving = false;
   uploading = false;
 
+  // Local messages are translation keys; server messages pass through.
   errorMessage = '';
+  errorMessageKey = '';
+  errorMessageParams: Record<string, string> = {};
   successMessage = '';
+  successMessageKey = '';
 
   searchTerm = '';
   postTypeFilter = '';
@@ -74,7 +80,7 @@ mediaPreviews: { file: File; url: string; type: 'image' | 'video' }[] = [];
     const membership = this.authService.getActiveMembership();
 
     if (!membership?.churchId) {
-      this.errorMessage = 'No active church membership was found.';
+      this.errorMessageKey = 'churchAdmin.shared.noActiveMembershipFound';
       return;
     }
 
@@ -91,6 +97,7 @@ editSelectedPost(): void {
   loadPosts(): void {
     this.loading = true;
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.cdr.markForCheck();
 
     this.contentService
@@ -113,10 +120,7 @@ editSelectedPost(): void {
         },
         error: (error) => {
           this.loading = false;
-          this.errorMessage = this.getErrorMessage(
-            error,
-            'Unable to load church posts.'
-          );
+          this.setErrorMessage(error, 'churchAdmin.content.loadFailed');
           this.cdr.markForCheck();
         },
       });
@@ -141,13 +145,15 @@ onCreateFilesSelected(event: Event): void {
   ];
 
   if (this.selectedFiles.length + files.length > 10) {
-    this.errorMessage = 'You can select a maximum of 10 files.';
+    this.errorMessage = '';
+    this.errorMessageKey = 'churchAdmin.content.maxFilesSelect';
     input.value = '';
     return;
   }
 
   if (files.some(file => !allowedTypes.includes(file.type))) {
-    this.errorMessage = 'Unsupported image or video format.';
+    this.errorMessage = '';
+    this.errorMessageKey = 'churchAdmin.content.unsupportedFormat';
     input.value = '';
     return;
   }
@@ -156,7 +162,7 @@ onCreateFilesSelected(event: Event): void {
     file.type.startsWith('image/') &&
     file.size > 10 * 1024 * 1024
   )) {
-    this.errorMessage = 'Each image must be 10 MB or smaller.';
+    this.errorMessage = ''; this.errorMessageKey = 'churchAdmin.content.imageTooLarge';
     input.value = '';
     return;
   }
@@ -165,12 +171,14 @@ onCreateFilesSelected(event: Event): void {
   const totalSize = combined.reduce((sum, file) => sum + file.size, 0);
 
   if (totalSize > 100 * 1024 * 1024) {
-    this.errorMessage = 'Total upload size cannot exceed 100 MB.';
+    this.errorMessage = '';
+    this.errorMessageKey = 'churchAdmin.content.totalTooLargeSelect';
     input.value = '';
     return;
   }
 
   this.errorMessage = '';
+  this.errorMessageKey = '';
   this.selectedFiles = combined;
   this.refreshMediaPreviews();
   input.value = '';
@@ -221,6 +229,7 @@ clearCreateFiles(): void {
     this.editingPost = null;
     this.resetForm();
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.showForm = true;
   }
 
@@ -233,6 +242,7 @@ clearCreateFiles(): void {
     };
 
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.showForm = true;
   }
 
@@ -256,17 +266,20 @@ closeForm(): void {
   const content = this.form.content.trim();
 
   if (title.length < 2 || title.length > 200) {
-    this.errorMessage = 'Title must contain between 2 and 200 characters.';
+    this.errorMessage = '';
+    this.errorMessageKey = 'churchAdmin.content.titleLength';
     return;
   }
 
   if (!content || content.length > 20000) {
-    this.errorMessage = 'Content is required and cannot exceed 20,000 characters.';
+    this.errorMessage = '';
+    this.errorMessageKey = 'churchAdmin.content.contentLength';
     return;
   }
 
   this.saving = true;
   this.errorMessage = '';
+  this.errorMessageKey = '';
 
   const payload = {
     title,
@@ -286,15 +299,12 @@ closeForm(): void {
         if (this.selectedFiles.length > 0) {
           this.uploadFilesAfterSave(postId);
         } else {
-          this.finishPostSave('Post updated successfully.');
+          this.finishPostSave('churchAdmin.content.updated');
         }
       },
        error: (error) => {
          this.saving = false;
-         this.errorMessage = this.getErrorMessage(
-           error,
-           'Unable to update post.'
-         );
+         this.setErrorMessage(error, 'churchAdmin.content.updateFailed');
          this.cdr.markForCheck();
        },
     });
@@ -309,15 +319,12 @@ closeForm(): void {
       if (this.selectedFiles.length > 0) {
         this.uploadFilesAfterSave(postId);
       } else {
-        this.finishPostSave('Post created successfully.');
+        this.finishPostSave('churchAdmin.content.createdSuccess');
       }
     },
     error: (error) => {
       this.saving = false;
-      this.errorMessage = this.getErrorMessage(
-        error,
-        'Unable to create post.'
-      );
+      this.setErrorMessage(error, 'churchAdmin.content.createFailed');
       this.cdr.markForCheck();
     },
   });
@@ -330,15 +337,13 @@ private uploadFilesAfterSave(postId: string): void {
     this.selectedFiles
   ).subscribe({
     next: () => {
-      this.finishPostSave(
-        'Post saved and media uploaded successfully.'
-      );
+      this.finishPostSave('churchAdmin.content.savedMediaUploaded');
     },
     error: (error) => {
       this.saving = false;
-      this.errorMessage =
-        'The post was saved, but media upload failed. Open the post details and retry the upload. ' +
-        this.getErrorMessage(error, '');
+      this.errorMessage = '';
+      this.errorMessageKey = 'churchAdmin.content.mediaUploadFailed';
+      this.errorMessageParams = { details: this.serverMessage(error) };
       this.closeForm();
       this.cdr.markForCheck();
       this.loadPosts();
@@ -346,10 +351,11 @@ private uploadFilesAfterSave(postId: string): void {
   });
 }
 
-private finishPostSave(message: string): void {
+private finishPostSave(messageKey: string): void {
   this.saving = false;
   this.closeForm();
-  this.successMessage = message;
+  this.successMessage = '';
+  this.successMessageKey = messageKey;
   this.clearCreateFiles();
   this.currentPage = 1;
   this.loadPosts();
@@ -360,6 +366,7 @@ private finishPostSave(message: string): void {
     this.showDetails = true;
     this.detailsLoading = true;
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.cdr.markForCheck();
 
     this.contentService.getPost(this.churchId, post.id).subscribe({
@@ -370,10 +377,7 @@ private finishPostSave(message: string): void {
       },
       error: (error) => {
         this.detailsLoading = false;
-        this.errorMessage = this.getErrorMessage(
-          error,
-          'Unable to load post details.'
-        );
+        this.setErrorMessage(error, 'churchAdmin.content.detailsFailed');
         this.cdr.markForCheck();
       },
     });
@@ -389,25 +393,36 @@ private finishPostSave(message: string): void {
     post: ChurchPost,
     action: 'publish' | 'unpublish' | 'archive'
   ): void {
-    const actionLabel =
-      action === 'unpublish' ? 'move back to draft' : action;
+    const confirmKeys = {
+      publish: 'churchAdmin.content.confirmPublish',
+      unpublish: 'churchAdmin.content.confirmUnpublish',
+      archive: 'churchAdmin.content.confirmArchive',
+    };
+    const successKeys = {
+      publish: 'churchAdmin.content.successPublish',
+      unpublish: 'churchAdmin.content.successUnpublish',
+      archive: 'churchAdmin.content.successArchive',
+    };
 
     if (
       !window.confirm(
-        `Are you sure you want to ${actionLabel} "${post.title}"?`
+        this.i18n.t(confirmKeys[action], { title: post.title })
       )
     ) {
       return;
     }
 
     this.errorMessage = '';
+    this.errorMessageKey = '';
 
     this.contentService
       .updatePostStatus(this.churchId, post.id, action)
       .subscribe({
         next: (response) => {
-          this.successMessage =
-            response.message || `Post ${actionLabel} successfully.`;
+          this.successMessage = response.message || '';
+          this.successMessageKey = response.message
+            ? ''
+            : successKeys[action];
 
           this.cdr.markForCheck();
           this.loadPosts();
@@ -417,10 +432,7 @@ private finishPostSave(message: string): void {
           }
         },
         error: (error) => {
-          this.errorMessage = this.getErrorMessage(
-            error,
-            'Unable to update post status.'
-          );
+          this.setErrorMessage(error, 'churchAdmin.content.statusUpdateFailed');
           this.cdr.markForCheck();
         },
       });
@@ -429,7 +441,7 @@ private finishPostSave(message: string): void {
   deletePost(post: ChurchPost): void {
     if (
       !window.confirm(
-        `Permanently delete the post "${post.title}"? This action cannot be undone.`
+        this.i18n.t('churchAdmin.content.deleteConfirm', { title: post.title })
       )
     ) {
       return;
@@ -437,8 +449,10 @@ private finishPostSave(message: string): void {
 
     this.contentService.deletePost(this.churchId, post.id).subscribe({
       next: (response) => {
-        this.successMessage =
-          response.message || 'Post deleted successfully.';
+        this.successMessage = response.message || '';
+        this.successMessageKey = response.message
+          ? ''
+          : 'churchAdmin.content.deleted';
 
         if (this.selectedPost?.id === post.id) {
           this.closeDetails();
@@ -448,10 +462,7 @@ private finishPostSave(message: string): void {
         this.loadPosts();
       },
       error: (error) => {
-        this.errorMessage = this.getErrorMessage(
-          error,
-          'Unable to delete post.'
-        );
+        this.setErrorMessage(error, 'churchAdmin.content.deleteFailed');
         this.cdr.markForCheck();
       },
     });
@@ -472,13 +483,15 @@ private finishPostSave(message: string): void {
     ];
 
     if (files.length > 10) {
-      this.errorMessage = 'You can upload a maximum of 10 files at a time.';
+      this.errorMessage = '';
+    this.errorMessageKey = 'churchAdmin.content.maxFilesUpload';
       input.value = '';
       return;
     }
 
     if (files.some((file) => !allowedMimeTypes.includes(file.type))) {
-      this.errorMessage = 'One or more files have an unsupported format.';
+      this.errorMessage = '';
+      this.errorMessageKey = 'churchAdmin.content.unsupportedFiles';
       input.value = '';
       return;
     }
@@ -488,7 +501,7 @@ private finishPostSave(message: string): void {
         (file) => file.type.startsWith('image/') && file.size > 10 * 1024 * 1024
       )
     ) {
-      this.errorMessage = 'Each image must be 10 MB or smaller.';
+      this.errorMessage = ''; this.errorMessageKey = 'churchAdmin.content.imageTooLarge';
       input.value = '';
       return;
     }
@@ -496,23 +509,27 @@ private finishPostSave(message: string): void {
     const totalSize = files.reduce((sum, file) => sum + file.size, 0);
 
     if (totalSize > 100 * 1024 * 1024) {
-      this.errorMessage = 'The total upload size cannot exceed 100 MB.';
+      this.errorMessage = '';
+      this.errorMessageKey = 'churchAdmin.content.totalTooLargeUpload';
       input.value = '';
       return;
     }
 
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.selectedFiles = files;
   }
 
   uploadMedia(): void {
     if (!this.selectedPost || this.selectedFiles.length === 0) {
-      this.errorMessage = 'Select at least one media file.';
+      this.errorMessage = '';
+      this.errorMessageKey = 'churchAdmin.content.selectMediaFile';
       return;
     }
 
     this.uploading = true;
     this.errorMessage = '';
+    this.errorMessageKey = '';
 
     this.contentService
       .uploadMedia(
@@ -524,18 +541,17 @@ private finishPostSave(message: string): void {
         next: (response) => {
           this.uploading = false;
           this.selectedFiles = [];
-          this.successMessage =
-            response.message || 'Media uploaded successfully.';
+          this.successMessage = response.message || '';
+          this.successMessageKey = response.message
+            ? ''
+            : 'churchAdmin.content.mediaUploaded';
 
           this.cdr.markForCheck();
           this.openPostDetails(this.selectedPost!);
         },
         error: (error) => {
           this.uploading = false;
-          this.errorMessage = this.getErrorMessage(
-            error,
-            'Unable to upload media.'
-          );
+          this.setErrorMessage(error, 'churchAdmin.content.uploadFailed');
           this.cdr.markForCheck();
         },
       });
@@ -546,7 +562,9 @@ private finishPostSave(message: string): void {
 
     if (
       !window.confirm(
-        `Remove "${media.file_name}" from this post?`
+        this.i18n.t('churchAdmin.content.removeMediaConfirm', {
+          name: media.file_name,
+        })
       )
     ) {
       return;
@@ -560,23 +578,42 @@ private finishPostSave(message: string): void {
       )
       .subscribe({
         next: (response) => {
-          this.successMessage =
-            response.message || 'Media removed successfully.';
+          this.successMessage = response.message || '';
+          this.successMessageKey = response.message
+            ? ''
+            : 'churchAdmin.content.mediaRemoved';
           this.cdr.markForCheck();
           this.openPostDetails(this.selectedPost!);
         },
         error: (error) => {
-          this.errorMessage = this.getErrorMessage(
-            error,
-            'Unable to remove media.'
-          );
+          this.setErrorMessage(error, 'churchAdmin.content.removeMediaFailed');
           this.cdr.markForCheck();
         },
       });
   }
 
   formatPostType(type: string): string {
-    return type.charAt(0).toUpperCase() + type.slice(1);
+    const keys: Record<string, string> = {
+      announcement: 'churchAdmin.content.announcement',
+      news: 'churchAdmin.content.news',
+      teaching: 'churchAdmin.content.teaching',
+      notice: 'churchAdmin.content.notice',
+      other: 'churchAdmin.shared.other',
+    };
+    const key = keys[type];
+    return key
+      ? this.i18n.t(key)
+      : type.charAt(0).toUpperCase() + type.slice(1);
+  }
+
+  statusLabel(status: string): string {
+    const keys: Record<string, string> = {
+      draft: 'churchAdmin.shared.statusDraft',
+      published: 'churchAdmin.shared.statusPublished',
+      archived: 'churchAdmin.shared.statusArchived',
+    };
+    const key = keys[status];
+    return key ? this.i18n.t(key) : status;
   }
 
   getStatusClass(status: string): string {
@@ -593,12 +630,15 @@ private finishPostSave(message: string): void {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
-  private getErrorMessage(error: any, fallback: string): string {
+  private serverMessage(error: any): string {
     return (
-      error?.error?.message ||
-      error?.error?.error?.message ||
-      error?.message ||
-      fallback
+      error?.error?.message || error?.error?.error?.message || error?.message || ''
     );
+  }
+
+  private setErrorMessage(error: any, fallbackKey: string): void {
+    const message = this.serverMessage(error);
+    this.errorMessage = message;
+    this.errorMessageKey = message ? '' : fallbackKey;
   }
 }

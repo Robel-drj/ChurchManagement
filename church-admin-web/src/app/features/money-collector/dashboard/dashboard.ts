@@ -8,6 +8,7 @@ import {
   FinanceService,
 } from '../../../core/service/finance.service';
 import { AuthService } from '../../../core/service/auth.service';
+import { LanguageService } from '../../../core/i18n/language.service';
 
 @Component({
   selector: 'app-money-collector-dashboard',
@@ -17,12 +18,15 @@ import { AuthService } from '../../../core/service/auth.service';
   styleUrl: './dashboard.scss',
 })
 export class MoneyCollectorDashboard implements OnInit {
+  readonly i18n = inject(LanguageService);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
 
   churchId = '';
   churchName = '';
 
   loading = false;
+  // Local messages are translation keys; server messages pass through.
+  errorMessageKey = '';
   errorMessage = '';
 
   dateFrom = '';
@@ -39,7 +43,7 @@ export class MoneyCollectorDashboard implements OnInit {
     const membership = this.authService.getActiveMembership();
 
     if (!membership?.churchId) {
-      this.errorMessage = 'Please select a church first.';
+      this.errorMessageKey = 'roles.shared.selectChurchFirst';
       return;
     }
 
@@ -68,11 +72,13 @@ export class MoneyCollectorDashboard implements OnInit {
 
   loadDashboard(): void {
     if (this.dateFrom && this.dateTo && this.dateFrom > this.dateTo) {
-      this.errorMessage = 'Start date cannot be after end date.';
+      this.errorMessageKey = 'roles.moneyDashboard.startAfterEnd';
+      this.errorMessage = '';
       return;
     }
 
     this.loading = true;
+    this.errorMessageKey = '';
     this.errorMessage = '';
 
     this.financeService.getFinanceReport(
@@ -87,8 +93,10 @@ export class MoneyCollectorDashboard implements OnInit {
       },
       error: (error) => {
         this.loading = false;
-        this.errorMessage =
-          error?.error?.message ?? 'Failed to load financial dashboard.';
+        this.errorMessage = error?.error?.message ?? '';
+        this.errorMessageKey = this.errorMessage
+          ? ''
+          : 'roles.moneyDashboard.loadFailed';
         this.changeDetectorRef.markForCheck();
       },
     });

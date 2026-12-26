@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ChurchMediaService, ChurchMedia } from '../../../core/service/church-media.service';
 import { AuthService } from '../../../core/service/auth.service';
+import { LanguageService } from '../../../core/i18n/language.service';
 
 @Component({
   selector: 'app-church-media',
@@ -12,6 +13,7 @@ import { AuthService } from '../../../core/service/auth.service';
   styleUrl: './media.scss',
 })
 export class Media implements OnInit {
+  readonly i18n = inject(LanguageService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   churchId = '';
@@ -20,7 +22,9 @@ export class Media implements OnInit {
   selectedMedia: ChurchMedia | null = null;
 
   loading = false;
+  // Local messages are translation keys; server messages pass through.
   errorMessage = '';
+  errorMessageKey = '';
 
   page = 1;
   limit = 20;
@@ -40,7 +44,7 @@ export class Media implements OnInit {
     const membership = this.authService.getActiveMembership();
 
     if (!membership?.churchId) {
-      this.errorMessage = 'Please select a church first.';
+      this.errorMessageKey = 'churchAdmin.shared.selectChurchFirst';
       return;
     }
 
@@ -51,6 +55,7 @@ export class Media implements OnInit {
   loadMedia(): void {
     this.loading = true;
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.cdr.markForCheck();
 
     this.mediaService.getMedia(
@@ -70,8 +75,9 @@ export class Media implements OnInit {
       },
       error: (error) => {
         this.loading = false;
-        this.errorMessage =
-          error?.error?.message ?? 'Failed to load media library.';
+        this.errorMessage = error?.error?.message ?? '';
+        this.errorMessageKey =
+          error?.error?.message != null ? '' : 'churchAdmin.media.loadFailed';
         this.cdr.markForCheck();
       },
     });
@@ -110,6 +116,18 @@ export class Media implements OnInit {
 
   closePreview(): void {
     this.selectedMedia = null;
+  }
+
+  mediaTypeLabel(type: string): string {
+    if (type === 'image') return this.i18n.t('churchAdmin.media.imageType');
+    if (type === 'video') return this.i18n.t('churchAdmin.media.videoType');
+    return type;
+  }
+
+  sourceLabel(source: string): string {
+    if (source === 'post') return this.i18n.t('churchAdmin.media.sourcePost');
+    if (source === 'event') return this.i18n.t('churchAdmin.media.sourceEvent');
+    return source;
   }
 
   formatFileSize(bytes: number): string {

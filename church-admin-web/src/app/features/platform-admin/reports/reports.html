@@ -1,63 +1,63 @@
 <header class="topbar no-print">
   <div>
-    <h1>Reports</h1>
-    <p>Download platform reports as CSV, or print a summary.</p>
+    <h1>{{ i18n.t('menus.reports') }}</h1>
+    <p>{{ i18n.t('platform.reports.subtitle') }}</p>
   </div>
   <div class="row-actions">
     <button class="secondary-button" (click)="loadSummary()" [disabled]="loadingSummary">
-      Refresh summary
+      {{ i18n.t('platform.reports.refreshSummary') }}
     </button>
-    <button class="primary-button" (click)="printSummary()">Print summary</button>
+    <button class="primary-button" (click)="printSummary()">{{ i18n.t('platform.reports.printSummary') }}</button>
   </div>
 </header>
 
 <main class="content">
-  @if (errorMessage) {
-    <div class="alert error-alert no-print">{{ errorMessage }}</div>
+  @if (errorMessage || errorMessageKey) {
+    <div class="alert error-alert no-print">{{ errorMessage ? errorMessage : i18n.t(errorMessageKey, errorMessageParams) }}</div>
   }
-  @if (successMessage) {
-    <div class="alert success-alert no-print">{{ successMessage }}</div>
+  @if (successMessage || successMessageKey) {
+    <div class="alert success-alert no-print">{{ successMessage ? successMessage : i18n.t(successMessageKey, successMessageParams) }}</div>
   }
 
   <section class="card print-area">
     <div class="section-heading">
       <div>
-        <h2>Platform summary</h2>
-        <p>Generated {{ generatedAt | date: 'medium' }}</p>
+        <h2>{{ i18n.t('platform.reports.platformSummary') }}</h2>
+        <p>{{ i18n.t('platform.reports.generated', { date: (generatedAt | date: 'medium') ?? '' }) }}</p>
       </div>
     </div>
 
     @if (loadingSummary && !summary) {
-      <div class="empty-state">Loading summary...</div>
+      <div class="empty-state">{{ i18n.t('platform.reports.loadingSummary') }}</div>
     } @else if (!summary) {
-      <div class="empty-state">Summary is unavailable right now.</div>
+      <div class="empty-state">{{ i18n.t('platform.reports.summaryUnavailable') }}</div>
     } @else {
       <div class="table-wrapper">
         <table>
           <tbody>
-            <tr><td>Total churches</td><td><strong>{{ summary.totalChurches }}</strong></td></tr>
-            <tr><td>Active churches</td><td><strong>{{ summary.activeChurches }}</strong></td></tr>
-            <tr><td>Pending churches</td><td><strong>{{ summary.pendingChurches }}</strong></td></tr>
-            <tr><td>Suspended churches</td><td><strong>{{ summary.suspendedChurches }}</strong></td></tr>
-            <tr><td>Archived churches</td><td><strong>{{ summary.archivedChurches }}</strong></td></tr>
-            <tr><td>New churches this month</td><td><strong>{{ summary.newChurchesThisMonth }}</strong></td></tr>
+            <tr><td>{{ i18n.t('platform.reports.totalChurches') }}</td><td><strong>{{ summary.totalChurches }}</strong></td></tr>
+            <tr><td>{{ i18n.t('platform.reports.activeChurches') }}</td><td><strong>{{ summary.activeChurches }}</strong></td></tr>
+            <tr><td>{{ i18n.t('platform.reports.pendingChurches') }}</td><td><strong>{{ summary.pendingChurches }}</strong></td></tr>
+            <tr><td>{{ i18n.t('platform.reports.suspendedChurches') }}</td><td><strong>{{ summary.suspendedChurches }}</strong></td></tr>
+            <tr><td>{{ i18n.t('platform.reports.archivedChurches') }}</td><td><strong>{{ summary.archivedChurches }}</strong></td></tr>
+            <tr><td>{{ i18n.t('platform.reports.newChurchesThisMonth') }}</td><td><strong>{{ summary.newChurchesThisMonth }}</strong></td></tr>
             <tr>
-              <td>Churches without an accepted admin</td>
+              <td>{{ i18n.t('platform.reports.churchesWithoutAdmin') }}</td>
               <td><strong>{{ summary.churchesWithoutAcceptedAdmin }}</strong></td>
             </tr>
-            <tr><td>Pending invitations</td><td><strong>{{ summary.pendingInvitations }}</strong></td></tr>
+            <tr><td>{{ i18n.t('platform.reports.pendingInvitations') }}</td><td><strong>{{ summary.pendingInvitations }}</strong></td></tr>
             <tr>
-              <td>Invitations expiring soon</td>
+              <td>{{ i18n.t('platform.reports.invitationsExpiringSoon') }}</td>
               <td><strong>{{ summary.expiringSoonInvitations }}</strong></td>
             </tr>
-            <tr><td>Expired invitations</td><td><strong>{{ summary.expiredInvitations }}</strong></td></tr>
+            <tr><td>{{ i18n.t('platform.reports.expiredInvitations') }}</td><td><strong>{{ summary.expiredInvitations }}</strong></td></tr>
             @if (attention) {
               <tr>
-                <td>Subscriptions expiring</td>
+                <td>{{ i18n.t('platform.reports.subscriptionsExpiring') }}</td>
                 <td><strong>{{ attention.counts.subscriptionExpiring }}</strong></td>
               </tr>
               <tr>
-                <td>Subscriptions overdue</td>
+                <td>{{ i18n.t('platform.reports.subscriptionsOverdue') }}</td>
                 <td><strong>{{ attention.counts.subscriptionOverdue }}</strong></td>
               </tr>
             }
@@ -66,11 +66,11 @@
       </div>
 
       @if (summary.registrationSeries.length > 0) {
-        <h3>Registrations by month</h3>
+        <h3>{{ i18n.t('platform.reports.registrationsByMonth') }}</h3>
         <div class="table-wrapper">
           <table>
             <thead>
-              <tr><th>Month</th><th>New churches</th></tr>
+              <tr><th>{{ i18n.t('platform.reports.month') }}</th><th>{{ i18n.t('platform.reports.newChurches') }}</th></tr>
             </thead>
             <tbody>
               @for (point of summary.registrationSeries; track point.month) {
@@ -86,35 +86,34 @@
   <section class="no-print">
     <div class="section-heading">
       <div>
-        <h2>CSV downloads</h2>
+        <h2>{{ i18n.t('platform.reports.csvDownloads') }}</h2>
         <p>
-          Each download is the complete filtered export, not only the rows shown
-          on screen.
+          {{ i18n.t('platform.reports.csvDownloadsSubtitle') }}
         </p>
       </div>
     </div>
 
     <div class="report-grid">
       <article class="card">
-        <h3>Churches</h3>
-        <p class="help-text">Registered churches with status and contact details.</p>
+        <h3>{{ i18n.t('menus.churches') }}</h3>
+        <p class="help-text">{{ i18n.t('platform.reports.churchesHelp') }}</p>
         <div class="form-group">
-          <label for="reportChurchStatus">Status</label>
+          <label for="reportChurchStatus">{{ i18n.t('platform.shared.status') }}</label>
           <select id="reportChurchStatus" [(ngModel)]="churchStatus">
-            <option value="">All statuses</option>
-            <option value="pending">Pending</option>
-            <option value="active">Active</option>
-            <option value="suspended">Suspended</option>
-            <option value="archived">Archived</option>
+            <option value="">{{ i18n.t('platform.shared.allStatuses') }}</option>
+            <option value="pending">{{ i18n.t('platform.shared.statusPending') }}</option>
+            <option value="active">{{ i18n.t('platform.shared.statusActive') }}</option>
+            <option value="suspended">{{ i18n.t('platform.shared.statusSuspended') }}</option>
+            <option value="archived">{{ i18n.t('platform.shared.statusArchived') }}</option>
           </select>
         </div>
         <div class="form-group">
-          <label for="reportChurchSearch">Search</label>
+          <label for="reportChurchSearch">{{ i18n.t('platform.reports.searchLabel') }}</label>
           <input
             id="reportChurchSearch"
             type="search"
             [(ngModel)]="churchSearch"
-            placeholder="Name, code or email"
+            [placeholder]="i18n.t('platform.reports.searchPlaceholder')"
           />
         </div>
         <button
@@ -122,22 +121,22 @@
           (click)="download('churches')"
           [disabled]="downloading === 'churches'"
         >
-          {{ downloading === 'churches' ? 'Downloading...' : 'Download churches CSV' }}
+          {{ downloading === 'churches' ? i18n.t('platform.shared.downloading') : i18n.t('platform.reports.downloadChurches') }}
         </button>
       </article>
 
       <article class="card">
-        <h3>Invitations</h3>
-        <p class="help-text">Church admin invitations and their status.</p>
+        <h3>{{ i18n.t('menus.invitations') }}</h3>
+        <p class="help-text">{{ i18n.t('platform.reports.invitationsHelp') }}</p>
         <div class="form-group">
-          <label for="reportInvitationStatus">Status</label>
+          <label for="reportInvitationStatus">{{ i18n.t('platform.shared.status') }}</label>
           <select id="reportInvitationStatus" [(ngModel)]="invitationStatus">
-            <option value="">All statuses</option>
-            <option value="pending">Pending</option>
-            <option value="expiring-soon">Expiring soon</option>
-            <option value="accepted">Accepted</option>
-            <option value="expired">Expired</option>
-            <option value="revoked">Revoked</option>
+            <option value="">{{ i18n.t('platform.shared.allStatuses') }}</option>
+            <option value="pending">{{ i18n.t('platform.shared.statusPending') }}</option>
+            <option value="expiring-soon">{{ i18n.t('platform.shared.expiringSoon') }}</option>
+            <option value="accepted">{{ i18n.t('platform.shared.statusAccepted') }}</option>
+            <option value="expired">{{ i18n.t('platform.shared.statusExpired') }}</option>
+            <option value="revoked">{{ i18n.t('platform.shared.statusRevoked') }}</option>
           </select>
         </div>
         <button
@@ -145,38 +144,38 @@
           (click)="download('invitations')"
           [disabled]="downloading === 'invitations'"
         >
-          {{ downloading === 'invitations' ? 'Downloading...' : 'Download invitations CSV' }}
+          {{ downloading === 'invitations' ? i18n.t('platform.shared.downloading') : i18n.t('platform.reports.downloadInvitations') }}
         </button>
       </article>
 
       <article class="card">
-        <h3>Audit logs</h3>
-        <p class="help-text">Platform administration activity.</p>
+        <h3>{{ i18n.t('platform.reports.auditLogsTitle') }}</h3>
+        <p class="help-text">{{ i18n.t('platform.reports.auditHelp') }}</p>
         <div class="form-group">
-          <label for="reportAuditAction">Action</label>
+          <label for="reportAuditAction">{{ i18n.t('platform.shared.action') }}</label>
           <select id="reportAuditAction" [(ngModel)]="auditAction">
-            <option value="">All actions</option>
-            <option value="church.created">Church created</option>
-            <option value="church.updated">Church updated</option>
-            <option value="church.activated">Church activated</option>
-            <option value="church.suspended">Church suspended</option>
-            <option value="church.archived">Church archived</option>
-            <option value="church.restored">Church restored</option>
-            <option value="invitation.created">Invitation created</option>
-            <option value="invitation.revoked">Invitation revoked</option>
-            <option value="announcement.created">Announcement created</option>
-            <option value="announcement.archived">Announcement archived</option>
-            <option value="subscription.created">Subscription created</option>
-            <option value="subscription.updated">Subscription updated</option>
+            <option value="">{{ i18n.t('platform.shared.allActions') }}</option>
+            <option value="church.created">{{ i18n.t('platform.reports.actionChurchCreated') }}</option>
+            <option value="church.updated">{{ i18n.t('platform.reports.actionChurchUpdated') }}</option>
+            <option value="church.activated">{{ i18n.t('platform.reports.actionChurchActivated') }}</option>
+            <option value="church.suspended">{{ i18n.t('platform.reports.actionChurchSuspended') }}</option>
+            <option value="church.archived">{{ i18n.t('platform.reports.actionChurchArchived') }}</option>
+            <option value="church.restored">{{ i18n.t('platform.reports.actionChurchRestored') }}</option>
+            <option value="invitation.created">{{ i18n.t('platform.reports.actionInvitationCreated') }}</option>
+            <option value="invitation.revoked">{{ i18n.t('platform.reports.actionInvitationRevoked') }}</option>
+            <option value="announcement.created">{{ i18n.t('platform.reports.actionAnnouncementCreated') }}</option>
+            <option value="announcement.archived">{{ i18n.t('platform.reports.actionAnnouncementArchived') }}</option>
+            <option value="subscription.created">{{ i18n.t('platform.reports.actionSubscriptionCreated') }}</option>
+            <option value="subscription.updated">{{ i18n.t('platform.reports.actionSubscriptionUpdated') }}</option>
           </select>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label for="reportAuditFrom">From</label>
+            <label for="reportAuditFrom">{{ i18n.t('platform.shared.dateFrom') }}</label>
             <input id="reportAuditFrom" type="date" [(ngModel)]="auditDateFrom" />
           </div>
           <div class="form-group">
-            <label for="reportAuditTo">To</label>
+            <label for="reportAuditTo">{{ i18n.t('platform.shared.dateTo') }}</label>
             <input id="reportAuditTo" type="date" [(ngModel)]="auditDateTo" />
           </div>
         </div>
@@ -185,22 +184,22 @@
           (click)="download('audit-logs')"
           [disabled]="downloading === 'audit-logs'"
         >
-          {{ downloading === 'audit-logs' ? 'Downloading...' : 'Download audit logs CSV' }}
+          {{ downloading === 'audit-logs' ? i18n.t('platform.shared.downloading') : i18n.t('platform.reports.downloadAuditLogs') }}
         </button>
       </article>
 
       <article class="card">
-        <h3>Subscriptions</h3>
-        <p class="help-text">Church subscriptions and their plans.</p>
+        <h3>{{ i18n.t('menus.subscriptions') }}</h3>
+        <p class="help-text">{{ i18n.t('platform.reports.subscriptionsHelp') }}</p>
         <div class="form-group">
-          <label for="reportSubscriptionStatus">Status</label>
+          <label for="reportSubscriptionStatus">{{ i18n.t('platform.shared.status') }}</label>
           <select id="reportSubscriptionStatus" [(ngModel)]="subscriptionStatus">
-            <option value="">All statuses</option>
-            <option value="trial">Trial</option>
-            <option value="active">Active</option>
-            <option value="past_due">Past due</option>
-            <option value="cancelled">Cancelled</option>
-            <option value="expired">Expired</option>
+            <option value="">{{ i18n.t('platform.shared.allStatuses') }}</option>
+            <option value="trial">{{ i18n.t('platform.shared.statusTrial') }}</option>
+            <option value="active">{{ i18n.t('platform.shared.statusActive') }}</option>
+            <option value="past_due">{{ i18n.t('platform.shared.statusPastDue') }}</option>
+            <option value="cancelled">{{ i18n.t('platform.shared.statusCancelled') }}</option>
+            <option value="expired">{{ i18n.t('platform.shared.statusExpired') }}</option>
           </select>
         </div>
         <button
@@ -208,20 +207,20 @@
           (click)="download('subscriptions')"
           [disabled]="downloading === 'subscriptions'"
         >
-          {{ downloading === 'subscriptions' ? 'Downloading...' : 'Download subscriptions CSV' }}
+          {{ downloading === 'subscriptions' ? i18n.t('platform.shared.downloading') : i18n.t('platform.reports.downloadSubscriptions') }}
         </button>
       </article>
 
       <article class="card">
-        <h3>Invoices</h3>
-        <p class="help-text">Manual platform invoices.</p>
+        <h3>{{ i18n.t('platform.subscriptions.invoices') }}</h3>
+        <p class="help-text">{{ i18n.t('platform.reports.invoicesHelp') }}</p>
         <div class="form-group">
-          <label for="reportInvoiceStatus">Status</label>
+          <label for="reportInvoiceStatus">{{ i18n.t('platform.shared.status') }}</label>
           <select id="reportInvoiceStatus" [(ngModel)]="invoiceStatus">
-            <option value="">All statuses</option>
-            <option value="unpaid">Unpaid</option>
-            <option value="paid">Paid</option>
-            <option value="void">Void</option>
+            <option value="">{{ i18n.t('platform.shared.allStatuses') }}</option>
+            <option value="unpaid">{{ i18n.t('platform.shared.statusUnpaid') }}</option>
+            <option value="paid">{{ i18n.t('platform.shared.statusPaid') }}</option>
+            <option value="void">{{ i18n.t('platform.shared.statusVoid') }}</option>
           </select>
         </div>
         <button
@@ -229,7 +228,7 @@
           (click)="download('invoices')"
           [disabled]="downloading === 'invoices'"
         >
-          {{ downloading === 'invoices' ? 'Downloading...' : 'Download invoices CSV' }}
+          {{ downloading === 'invoices' ? i18n.t('platform.shared.downloading') : i18n.t('platform.reports.downloadInvoices') }}
         </button>
       </article>
     </div>

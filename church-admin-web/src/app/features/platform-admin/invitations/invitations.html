@@ -1,50 +1,49 @@
 <header class="topbar">
   <div>
-    <a routerLink="/platform-admin/dashboard" class="back-link">← Back to Overview</a>
-    <h1>Church Admin Invitations</h1>
-    <p>Invite and manage administrators for all registered churches.</p>
+    <a routerLink="/platform-admin/dashboard" class="back-link">{{ i18n.t('platform.shared.backToOverviewArrow') }}</a>
+    <h1>{{ i18n.t('platform.invitations.title') }}</h1>
+    <p>{{ i18n.t('platform.invitations.subtitle') }}</p>
   </div>
 </header>
 
 <main class="content">
-  @if (errorMessage) {
-    <div class="alert error-alert">{{ errorMessage }}</div>
+  @if (errorMessage || errorMessageKey) {
+    <div class="alert error-alert">{{ errorMessage ? errorMessage : i18n.t(errorMessageKey, errorMessageParams) }}</div>
   }
-  @if (successMessage) {
-    <div class="alert success-alert">{{ successMessage }}</div>
+  @if (successMessage || successMessageKey) {
+    <div class="alert success-alert">{{ successMessage ? successMessage : i18n.t(successMessageKey, successMessageParams) }}</div>
   }
 
   <section class="card">
     <div class="section-heading">
       <div>
-        <h2>Invite Church Administrator</h2>
-        <p>Create an administrator invitation for a church.</p>
+        <h2>{{ i18n.t('platform.invitations.inviteTitle') }}</h2>
+        <p>{{ i18n.t('platform.invitations.inviteSubtitle') }}</p>
       </div>
     </div>
 
     @if (loadingChurches) {
-      <div class="empty-state">Loading churches...</div>
+      <div class="empty-state">{{ i18n.t('platform.shared.loadingChurches') }}</div>
     } @else if (usableChurches.length === 0) {
       <div class="empty-state">
-        No church is available for a new invitation. Archived churches cannot
-        receive invitations.
+        {{ i18n.t('platform.invitations.noChurchAvailable') }}
       </div>
     } @else {
       <form (ngSubmit)="createInvitation()">
         <div class="form-grid">
           <div class="form-group">
-            <label for="createChurch">Church *</label>
+            <label for="createChurch">{{ i18n.t('platform.invitations.churchRequired') }}</label>
             <select id="createChurch" name="createChurch" [(ngModel)]="createChurchId" required>
-              <option value="">Select a church</option>
+              <option value="">{{ i18n.t('platform.shared.selectAChurch') }}</option>
               @for (church of usableChurches; track church.id) {
                 <option [value]="church.id">
-                  {{ church.church_name }} ({{ church.status }})
+                  {{ church.church_name }} ({{ statusLabel(church.status) }})
                 </option>
               }
             </select>
           </div>
           <div class="form-group">
-            <label for="invitedEmail">Invited email * (required for email code)</label>
+            <label for="invitedEmail">{{ i18n.t('platform.invitations.invitedEmailLabel') }}</label>
             <input
               id="invitedEmail"
               type="email"
@@ -55,26 +54,24 @@
             />
           </div>
           <div class="form-group">
-            <label for="invitedPhone">Phone number (optional)</label>
+            <label for="invitedPhone">{{ i18n.t('platform.invitations.phoneOptional') }}</label>
             <input
               id="invitedPhone"
               type="tel"
               name="invitedPhone"
               [(ngModel)]="invitedPhone"
-              placeholder="Optional phone number"
+              [placeholder]="i18n.t('platform.invitations.phonePlaceholder')"
             />
           </div>
         </div>
 
         <p class="help-text">
-          The invited email is required: acceptance is verified with a code sent
-          to that email. The Church Administrator must use an account separate
-          from the Platform Administrator account.
+          {{ i18n.t('platform.invitations.emailHelp') }}
         </p>
 
         <div class="form-actions">
           <button type="submit" class="primary-button" [disabled]="creating">
-            {{ creating ? 'Creating invitation...' : 'Create Invitation' }}
+            {{ creating ? i18n.t('platform.invitations.creating') : i18n.t('platform.invitations.createInvitation') }}
           </button>
         </div>
       </form>
@@ -82,11 +79,9 @@
 
     @if (invitationToken) {
       <div class="token-box">
-        <strong>Invitation ready{{ invitationChurchName ? ' for ' + invitationChurchName : '' }}</strong>
+        <strong>{{ invitationChurchName ? i18n.t('platform.invitations.invitationReadyFor', { name: invitationChurchName }) : i18n.t('platform.invitations.invitationReady') }}</strong>
         <p>
-          Open this link to test it, or copy and securely share it with the
-          invited administrator. For security, it will not be displayed again
-          after you leave this page.
+          {{ i18n.t('platform.invitations.tokenHelp') }}
         </p>
         <div class="token-value">
           <a
@@ -104,10 +99,10 @@
               target="_blank"
               rel="noopener noreferrer"
             >
-              Open Invitation
+              {{ i18n.t('platform.invitations.openInvitation') }}
             </a>
             <button type="button" class="copy-button" (click)="copyInvitationLink()">
-              Copy Link
+              {{ i18n.t('platform.invitations.copyLink') }}
             </button>
           </div>
         </div>
@@ -118,8 +113,8 @@
   <section class="card">
     <div class="section-heading">
       <div>
-        <h2>All invitations</h2>
-        <p>Invitations across every church.</p>
+        <h2>{{ i18n.t('platform.invitations.allInvitations') }}</h2>
+        <p>{{ i18n.t('platform.invitations.allInvitationsSubtitle') }}</p>
       </div>
       <button
         type="button"
@@ -127,7 +122,7 @@
         (click)="loadInvitations()"
         [disabled]="loadingInvitations"
       >
-        Refresh
+        {{ i18n.t('platform.shared.refresh') }}
       </button>
     </div>
 
@@ -135,58 +130,58 @@
       <div class="search-box">
         <input
           type="search"
-          placeholder="Search invited email or church..."
+          [placeholder]="i18n.t('platform.invitations.searchPlaceholder')"
           [(ngModel)]="search"
           (keyup.enter)="onFilterChange()"
-          aria-label="Search invitations"
+          [attr.aria-label]="i18n.t('platform.invitations.searchAria')"
         />
-        <button class="secondary-button" (click)="onFilterChange()">Search</button>
+        <button class="secondary-button" (click)="onFilterChange()">{{ i18n.t('platform.shared.search') }}</button>
       </div>
 
       <select
         [(ngModel)]="selectedStatus"
         (ngModelChange)="onFilterChange()"
-        aria-label="Filter by invitation status"
+        [attr.aria-label]="i18n.t('platform.invitations.filterStatusAria')"
       >
-        <option value="">All statuses</option>
-        <option value="pending">Pending</option>
-        <option value="expiring-soon">Expiring soon</option>
-        <option value="accepted">Accepted</option>
-        <option value="expired">Expired</option>
-        <option value="revoked">Revoked</option>
+        <option value="">{{ i18n.t('platform.shared.allStatuses') }}</option>
+        <option value="pending">{{ i18n.t('platform.shared.statusPending') }}</option>
+        <option value="expiring-soon">{{ i18n.t('platform.shared.expiringSoon') }}</option>
+        <option value="accepted">{{ i18n.t('platform.shared.statusAccepted') }}</option>
+        <option value="expired">{{ i18n.t('platform.shared.statusExpired') }}</option>
+        <option value="revoked">{{ i18n.t('platform.shared.statusRevoked') }}</option>
       </select>
 
       <select
         [(ngModel)]="filterChurchId"
         (ngModelChange)="onFilterChange()"
-        aria-label="Filter by church"
+        [attr.aria-label]="i18n.t('platform.shared.filterByChurchAria')"
       >
-        <option value="">All churches</option>
+        <option value="">{{ i18n.t('platform.shared.allChurches') }}</option>
         @for (church of churches; track church.id) {
           <option [value]="church.id">{{ church.church_name }}</option>
         }
       </select>
 
-      <button class="secondary-button" (click)="clearFilters()">Clear filters</button>
+      <button class="secondary-button" (click)="clearFilters()">{{ i18n.t('platform.shared.clearFilters') }}</button>
     </div>
 
     @if (loadingInvitations) {
-      <div class="empty-state">Loading invitations...</div>
+      <div class="empty-state">{{ i18n.t('platform.invitations.loading') }}</div>
     } @else if (invitations.length === 0) {
-      <div class="empty-state">No invitations match these filters.</div>
+      <div class="empty-state">{{ i18n.t('platform.invitations.noMatch') }}</div>
     } @else {
       <div class="table-wrapper">
         <table>
           <thead>
             <tr>
-              <th>Church</th>
-              <th>Invited email</th>
-              <th>Phone</th>
-              <th>Role</th>
-              <th>Status</th>
-              <th>Created</th>
-              <th>Expires</th>
-              <th>Action</th>
+              <th>{{ i18n.t('platform.shared.church') }}</th>
+              <th>{{ i18n.t('platform.invitations.invitedEmail') }}</th>
+              <th>{{ i18n.t('platform.shared.phone') }}</th>
+              <th>{{ i18n.t('platform.invitations.role') }}</th>
+              <th>{{ i18n.t('platform.shared.status') }}</th>
+              <th>{{ i18n.t('platform.shared.created') }}</th>
+              <th>{{ i18n.t('platform.shared.expires') }}</th>
+              <th>{{ i18n.t('platform.shared.action') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -199,13 +194,13 @@
                 </td>
                 <td>{{ invitation.invited_email || '—' }}</td>
                 <td>{{ invitation.invited_phone || '—' }}</td>
-                <td>{{ invitation.role_name || 'Church Admin' }}</td>
+                <td>{{ invitation.role_name || i18n.t('platform.invitations.churchAdminFallback') }}</td>
                 <td>
                   <span class="status-badge" [ngClass]="invitation.status">
-                    {{ invitation.status }}
+                    {{ statusLabel(invitation.status) }}
                   </span>
                   @if (isExpiringSoon(invitation)) {
-                    <span class="status-badge expiring-soon">Expiring soon</span>
+                    <span class="status-badge expiring-soon">{{ i18n.t('platform.shared.expiringSoon') }}</span>
                   }
                 </td>
                 <td>{{ invitation.created_at | date: 'mediumDate' }}</td>
@@ -222,7 +217,7 @@
                         "
                         (click)="regenerateInvitation(invitation)"
                       >
-                        {{ regeneratingId === invitation.id ? 'Generating...' : 'New Link' }}
+                        {{ regeneratingId === invitation.id ? i18n.t('platform.invitations.generating') : i18n.t('platform.invitations.newLink') }}
                       </button>
                       @if (invitation.status === 'pending') {
                         <button
@@ -234,7 +229,7 @@
                           "
                           (click)="revokeInvitation(invitation)"
                         >
-                          {{ revokingId === invitation.id ? 'Revoking...' : 'Revoke' }}
+                          {{ revokingId === invitation.id ? i18n.t('platform.invitations.revoking') : i18n.t('platform.invitations.revoke') }}
                         </button>
                       }
                     </div>
@@ -250,21 +245,21 @@
     }
 
     <div class="pagination">
-      <span>Page {{ currentPage }} of {{ totalPages }} · {{ total }} invitations</span>
+      <span>{{ i18n.t('platform.invitations.pageOfInvitations', { page: currentPage + '', totalPages: totalPages + '', total: total + '' }) }}</span>
       <div class="pagination-actions">
         <button
           class="secondary-button"
           (click)="previousPage()"
           [disabled]="offset === 0 || loadingInvitations"
         >
-          Previous
+          {{ i18n.t('platform.shared.previous') }}
         </button>
         <button
           class="secondary-button"
           (click)="nextPage()"
           [disabled]="offset + limit >= total || loadingInvitations"
         >
-          Next
+          {{ i18n.t('platform.shared.next') }}
         </button>
       </div>
     </div>

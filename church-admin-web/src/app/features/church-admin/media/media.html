@@ -3,17 +3,17 @@
 
   <div class="page-header">
     <div>
-      <h1>Media Library</h1>
-      <p>Browse images and videos from your church posts and events.</p>
+      <h1>{{ i18n.t('menus.mediaLibrary') }}</h1>
+      <p>{{ i18n.t('churchAdmin.media.subtitle') }}</p>
     </div>
 
     <div class="media-total">
-      {{ total }} media files
+      {{ i18n.t('churchAdmin.media.mediaFilesCount', { count: '' + total }) }}
     </div>
   </div>
 
-  <div class="error-message" *ngIf="errorMessage">
-    {{ errorMessage }}
+  <div class="error-message" *ngIf="errorMessage || errorMessageKey">
+    {{ errorMessageKey ? i18n.t(errorMessageKey) : errorMessage }}
   </div>
 
   <div class="filter-card">
@@ -22,46 +22,46 @@
       <input
         type="text"
         [(ngModel)]="search"
-        placeholder="Search filenames or post/event titles..."
+        [placeholder]="i18n.t('churchAdmin.media.searchPlaceholder')"
         (keyup.enter)="applyFilters()"/>
     </div>
 
     <div class="filter-field">
       <select [(ngModel)]="sourceFilter">
-        <option value="all">All sources</option>
-        <option value="post">Posts</option>
-        <option value="event">Events</option>
+        <option value="all">{{ i18n.t('churchAdmin.media.allSources') }}</option>
+        <option value="post">{{ i18n.t('churchAdmin.media.posts') }}</option>
+        <option value="event">{{ i18n.t('menus.events') }}</option>
       </select>
     </div>
 
     <div class="filter-field">
       <select [(ngModel)]="mediaTypeFilter">
-        <option value="">All media</option>
-        <option value="image">Images</option>
-        <option value="video">Videos</option>
+        <option value="">{{ i18n.t('churchAdmin.media.allMedia') }}</option>
+        <option value="image">{{ i18n.t('churchAdmin.media.images') }}</option>
+        <option value="video">{{ i18n.t('churchAdmin.media.videos') }}</option>
       </select>
     </div>
 
     <button class="primary-btn" (click)="applyFilters()">
-      Search
+      {{ i18n.t('churchAdmin.shared.search') }}
     </button>
 
     <button class="secondary-btn" (click)="resetFilters()">
-      Reset
+      {{ i18n.t('churchAdmin.shared.reset') }}
     </button>
 
   </div>
 
   <div class="loading-state" *ngIf="loading">
-    Loading media...
+    {{ i18n.t('churchAdmin.media.loading') }}
   </div>
 
   <div class="empty-state"
        *ngIf="!loading && media.length === 0">
 
     <div class="empty-icon">🖼️</div>
-    <h3>No media found</h3>
-    <p>Uploaded post and event images or videos will appear here.</p>
+    <h3>{{ i18n.t('churchAdmin.media.noMediaFound') }}</h3>
+    <p>{{ i18n.t('churchAdmin.media.noMediaText') }}</p>
 
   </div>
 
@@ -94,7 +94,7 @@
         </div>
 
         <div class="media-type">
-          {{ item.media_type }}
+          {{ mediaTypeLabel(item.media_type) }}
         </div>
 
       </div>
@@ -102,7 +102,7 @@
       <div class="media-info">
 
         <h3 [title]="item.file_name">
-          {{ item.file_name || 'Untitled media' }}
+          {{ item.file_name || i18n.t('churchAdmin.media.untitledMedia') }}
         </h3>
 
         <div class="media-meta">
@@ -113,7 +113,7 @@
 
         <div class="media-source">
           <span class="source-badge">
-            {{ item.source }}
+            {{ sourceLabel(item.source) }}
           </span>
 
           <span class="parent-title"
@@ -140,16 +140,16 @@
       class="secondary-btn"
       [disabled]="page <= 1"
       (click)="previousPage()">
-      Previous
+      {{ i18n.t('churchAdmin.shared.previous') }}
     </button>
 
-    <span>Page {{ page }} of {{ totalPages }}</span>
+    <span>{{ i18n.t('churchAdmin.shared.pageOf', { page: '' + page, total: '' + totalPages }) }}</span>
 
     <button
       class="secondary-btn"
       [disabled]="page >= totalPages"
       (click)="nextPage()">
-      Next
+      {{ i18n.t('churchAdmin.shared.next') }}
     </button>
 
   </div>
@@ -168,7 +168,7 @@
         <div>
           <h2>{{ selectedMedia.file_name }}</h2>
           <p>
-            {{ selectedMedia.source }}
+            {{ sourceLabel(selectedMedia.source) }}
             <span *ngIf="selectedMedia.parent_title">
               · {{ selectedMedia.parent_title }}
             </span>
@@ -202,17 +202,17 @@
       <div class="preview-footer">
 
         <div>
-          <strong>File size</strong>
+          <strong>{{ i18n.t('churchAdmin.media.fileSize') }}</strong>
           <span>{{ formatFileSize(selectedMedia.file_size) }}</span>
         </div>
 
         <div>
-          <strong>Uploaded</strong>
+          <strong>{{ i18n.t('churchAdmin.media.uploaded') }}</strong>
           <span>{{ selectedMedia.created_at | date:'medium' }}</span>
         </div>
 
         <div>
-          <strong>Type</strong>
+          <strong>{{ i18n.t('churchAdmin.shared.type') }}</strong>
           <span>{{ selectedMedia.mime_type }}</span>
         </div>
 

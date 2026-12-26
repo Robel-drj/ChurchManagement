@@ -6,15 +6,18 @@ import {
   AuthService,
   ChurchMembership,
 } from '../../../core/service/auth.service';
+import { LanguageService } from '../../../core/i18n/language.service';
+import { LanguageToggle } from '../../../core/i18n/language-toggle';
 
 @Component({
   selector: 'app-select-context',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, LanguageToggle],
   templateUrl: './select-context.html',
   styleUrl: './select-context.scss',
 })
 export class SelectContext {
+  readonly i18n = inject(LanguageService);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
@@ -48,6 +51,20 @@ export class SelectContext {
 
   hasDashboardRole(membership: ChurchMembership): boolean {
     return membership.roles.some((role) => this.isDashboardRole(role));
+  }
+
+  roleLabel(role: string): string {
+    const roleKeys: Record<string, string> = {
+      church_admin: 'common.churchAdmin',
+      money_collector: 'menus.moneyCollector',
+      secretary: 'menus.secretary',
+      content_creator: 'menus.contentCreator',
+      super_admin: 'auth.selectContext.superAdmin',
+      platform_admin: 'auth.selectContext.platformAdmin',
+      admin: 'auth.selectContext.admin',
+    };
+    const key = roleKeys[role];
+    return key ? this.i18n.t(key) : this.formatRole(role);
   }
 
   formatRole(role: string): string {

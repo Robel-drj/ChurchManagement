@@ -8,6 +8,7 @@ import {
   AnnouncementPriority,
   listItems,
 } from '../../../core/service/platform.service';
+import { LanguageService } from '../../../core/i18n/language.service';
 
 @Component({
   selector: 'app-announcements',
@@ -17,6 +18,7 @@ import {
   styleUrls: ['../shared/platform-page.scss', './announcements.scss'],
 })
 export class Announcements implements OnInit {
+  readonly i18n = inject(LanguageService);
   private readonly platformService = inject(PlatformService);
   private readonly cdr = inject(ChangeDetectorRef);
 
@@ -43,6 +45,27 @@ export class Announcements implements OnInit {
   archivingId: string | null = null;
   errorMessage = '';
   successMessage = '';
+
+  // Local messages are translation keys so they follow the language;
+  // server messages are shown as the server sent them.
+  errorMessageKey = '';
+  errorMessageParams: Record<string, string> | undefined;
+  successMessageKey = '';
+  successMessageParams: Record<string, string> | undefined;
+
+  setErrorKey(key: string, params?: Record<string, string>): void {
+    this.errorMessage = '';
+    this.errorMessageKey = '';
+    this.errorMessageKey = key;
+    this.errorMessageParams = params;
+  }
+
+  setSuccessKey(key: string, params?: Record<string, string>): void {
+    this.successMessage = '';
+    this.successMessageKey = '';
+    this.successMessageKey = key;
+    this.successMessageParams = params;
+  }
 
   ngOnInit(): void {
     this.loadAnnouncements();
@@ -79,7 +102,8 @@ export class Announcements implements OnInit {
         error: (error) => {
           this.loading = false;
           this.errorMessage =
-            error.error?.message || 'Unable to load announcements.';
+            error.error?.message ||
+            this.i18n.t('platform.announcements.unableLoad');
           this.cdr.markForCheck();
         },
       });
@@ -117,17 +141,19 @@ export class Announcements implements OnInit {
 
   createAnnouncement(): void {
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
     if (this.form.title.trim().length < 2) {
-      this.errorMessage = 'Please enter an announcement title.';
+      this.setErrorKey('platform.announcements.enterTitle');
       return;
     }
     if (!this.form.body.trim()) {
-      this.errorMessage = 'Please enter the announcement message.';
+      this.setErrorKey('platform.announcements.enterMessage');
       return;
     }
     if (this.form.targetType === 'selected' && this.selectedChurchIds.size === 0) {
-      this.errorMessage = 'Select at least one church, or target all churches.';
+      this.setErrorKey('platform.announcements.selectChurchOrAll');
       return;
     }
     if (
@@ -135,7 +161,7 @@ export class Announcements implements OnInit {
       this.form.endsAt &&
       new Date(this.form.endsAt) <= new Date(this.form.startsAt)
     ) {
-      this.errorMessage = 'The end time must be after the start time.';
+      this.setErrorKey('platform.announcements.endAfterStart');
       return;
     }
 
@@ -159,7 +185,8 @@ export class Announcements implements OnInit {
         next: (response) => {
           this.saving = false;
           this.successMessage =
-            response.message || 'Announcement created successfully.';
+            response.message ||
+            this.i18n.t('platform.announcements.createdSuccess');
           this.form = {
             title: '',
             body: '',
@@ -175,7 +202,8 @@ export class Announcements implements OnInit {
         error: (error) => {
           this.saving = false;
           this.errorMessage =
-            error.error?.message || 'Unable to create announcement.';
+            error.error?.message ||
+            this.i18n.t('platform.announcements.unableCreate');
           this.cdr.markForCheck();
         },
       });
@@ -184,25 +212,31 @@ export class Announcements implements OnInit {
   archiveAnnouncement(announcement: PlatformAnnouncement): void {
     if (
       !window.confirm(
-        `Archive the announcement "${announcement.title}"? Churches will no longer see it.`,
+        this.i18n.t('platform.announcements.archiveConfirm', {
+          title: announcement.title,
+        }),
       )
     ) {
       return;
     }
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
     this.archivingId = announcement.id;
     this.platformService.archiveAnnouncement(announcement.id).subscribe({
       next: (response) => {
         this.archivingId = null;
-        this.successMessage = response.message || 'Announcement archived.';
+        this.successMessage = response.message ||
+          this.i18n.t('platform.announcements.archivedSuccess');
         this.loadAnnouncements();
         this.cdr.markForCheck();
       },
       error: (error) => {
         this.archivingId = null;
         this.errorMessage =
-          error.error?.message || 'Unable to archive announcement.';
+          error.error?.message ||
+          this.i18n.t('platform.announcements.unableArchive');
         this.cdr.markForCheck();
       },
     });
@@ -221,10 +255,46 @@ export class Announcements implements OnInit {
     return 'active';
   }
 
+
+  statusLabel(status: string | null | undefined): string {
+    const keys: Record<string, string> = {
+      pending: 'platform.shared.badgePending',
+      active: 'platform.shared.badgeActive',
+      suspended: 'platform.shared.badgeSuspended',
+      archived: 'platform.shared.badgeArchived',
+      accepted: 'platform.shared.badgeAccepted',
+      expired: 'platform.shared.badgeExpired',
+      revoked: 'platform.shared.badgeRevoked',
+      trial: 'platform.shared.badgeTrial',
+      past_due: 'platform.shared.badgePastDue',
+      cancelled: 'platform.shared.badgeCancelled',
+      scheduled: 'platform.shared.badgeScheduled',
+      ended: 'platform.shared.badgeEnded',
+      unpaid: 'platform.shared.badgeUnpaid',
+      paid: 'platform.shared.badgePaid',
+      void: 'platform.shared.badgeVoid',
+    };
+    const key = status ? keys[status] : undefined;
+    return key ? this.i18n.t(key) : (status ?? '');
+  }
+
+  priorityLabel(priority: string | null | undefined): string {
+    const keys: Record<string, string> = {
+      low: 'platform.shared.badgeLow',
+      normal: 'platform.shared.badgeNormal',
+      high: 'platform.shared.badgeHigh',
+      urgent: 'platform.shared.badgeUrgent',
+    };
+    const key = priority ? keys[priority] : undefined;
+    return key ? this.i18n.t(key) : (priority ?? '');
+  }
+
   targetLabel(announcement: PlatformAnnouncement): string {
-    if (announcement.target_type === 'all') return 'All churches';
+    if (announcement.target_type === 'all')
+      return this.i18n.t('platform.announcements.allChurches');
     const targets = announcement.targetChurches ?? [];
-    if (targets.length === 0) return 'Selected churches';
+    if (targets.length === 0)
+      return this.i18n.t('platform.announcements.selectedChurches');
     return targets.map((church) => church.church_name).join(', ');
   }
 }

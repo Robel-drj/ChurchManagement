@@ -3,8 +3,8 @@
 
   <div class="page-header">
     <div>
-      <h1>Staff & Roles</h1>
-      <p>Manage staff responsibilities and role assignments in your church.</p>
+      <h1>{{ i18n.t('menus.staffRoles') }}</h1>
+      <p>{{ i18n.t('churchAdmin.staff.subtitle') }}</p>
     </div>
 
     <button
@@ -12,25 +12,25 @@
       type="button"
       (click)="openAssignForm()"
     >
-      + Assign Staff Role
+      {{ i18n.t('churchAdmin.staff.assignStaffRolePlus') }}
     </button>
   </div>
 
-  <div *ngIf="errorMessage" class="alert alert-error">
-    <span>{{ errorMessage }}</span>
-    <button type="button" (click)="errorMessage = ''">×</button>
+  <div *ngIf="errorMessage || errorMessageKey" class="alert alert-error">
+    <span>{{ errorMessageKey ? i18n.t(errorMessageKey) : errorMessage }}</span>
+    <button type="button" (click)="errorMessage = ''; errorMessageKey = ''">×</button>
   </div>
 
-  <div *ngIf="successMessage" class="alert alert-success">
-    <span>{{ successMessage }}</span>
-    <button type="button" (click)="successMessage = ''">×</button>
+  <div *ngIf="successMessage || successMessageKey" class="alert alert-success">
+    <span>{{ successMessageKey ? i18n.t(successMessageKey, successMessageParams) : successMessage }}</span>
+    <button type="button" (click)="successMessage = ''; successMessageKey = ''">×</button>
   </div>
 
   <div class="role-summary">
     <div class="summary-card">
       <span class="summary-icon">👥</span>
       <div>
-        <p>Staff members</p>
+        <p>{{ i18n.t('churchAdmin.staff.staffMembers') }}</p>
         <strong>{{ staff.length }}</strong>
       </div>
     </div>
@@ -38,7 +38,7 @@
     <div class="summary-card">
       <span class="summary-icon secretary-icon">📋</span>
       <div>
-        <p>Secretaries</p>
+        <p>{{ i18n.t('churchAdmin.staff.secretaries') }}</p>
         <strong>
           {{ countRole('secretary') }}
         </strong>
@@ -48,7 +48,7 @@
     <div class="summary-card">
       <span class="summary-icon finance-icon">💰</span>
       <div>
-        <p>Money Collectors</p>
+        <p>{{ i18n.t('churchAdmin.staff.moneyCollectors') }}</p>
         <strong>
           {{ countRole('money_collector') }}
         </strong>
@@ -58,7 +58,7 @@
     <div class="summary-card">
       <span class="summary-icon content-icon">✍️</span>
       <div>
-        <p>Content Creators</p>
+        <p>{{ i18n.t('churchAdmin.staff.contentCreators') }}</p>
         <strong>
           {{ countRole('content_creator') }}
         </strong>
@@ -70,8 +70,8 @@
 
     <div class="section-toolbar">
       <div>
-        <h2>Church Staff</h2>
-        <p>View staff members and manage their assigned roles.</p>
+        <h2>{{ i18n.t('churchAdmin.shared.churchStaff') }}</h2>
+        <p>{{ i18n.t('churchAdmin.staff.staffSubtitle') }}</p>
       </div>
 
       <div class="search-box">
@@ -79,13 +79,13 @@
           type="search"
           name="staffSearch"
           [(ngModel)]="searchTerm"
-          placeholder="Search staff..."
+          [placeholder]="i18n.t('churchAdmin.staff.searchPlaceholder')"
         />
       </div>
     </div>
 
     <div *ngIf="loading" class="loading-state">
-      Loading church staff...
+      {{ i18n.t('churchAdmin.staff.loading') }}
     </div>
 
     <div
@@ -93,10 +93,9 @@
       class="empty-state"
     >
       <div class="empty-icon">👥</div>
-      <h3>No staff members found</h3>
+      <h3>{{ i18n.t('churchAdmin.staff.noStaffFound') }}</h3>
       <p>
-        There are no matching staff members. Assign a staff role to an active
-        church member to get started.
+        {{ i18n.t('churchAdmin.staff.noStaffText') }}
       </p>
 
       <button
@@ -104,7 +103,7 @@
         type="button"
         (click)="openAssignForm()"
       >
-        Assign Staff Role
+        {{ i18n.t('churchAdmin.staff.assignStaffRole') }}
       </button>
     </div>
 
@@ -115,12 +114,12 @@
       <table>
         <thead>
           <tr>
-            <th>Staff Member</th>
-            <th>Member Number</th>
-            <th>Contact</th>
-            <th>Assigned Roles</th>
-            <th>Membership</th>
-            <th>Joined</th>
+            <th>{{ i18n.t('churchAdmin.staff.staffMember') }}</th>
+            <th>{{ i18n.t('churchAdmin.shared.memberNumber') }}</th>
+            <th>{{ i18n.t('churchAdmin.staff.contact') }}</th>
+            <th>{{ i18n.t('churchAdmin.staff.assignedRoles') }}</th>
+            <th>{{ i18n.t('churchAdmin.staff.membership') }}</th>
+            <th>{{ i18n.t('churchAdmin.shared.joined') }}</th>
           </tr>
         </thead>
 
@@ -134,7 +133,7 @@
 
                 <div>
                   <strong>{{ person.full_name }}</strong>
-                  <small>{{ person.email || 'No email address' }}</small>
+                  <small>{{ person.email || i18n.t('churchAdmin.staff.noEmail') }}</small>
                 </div>
               </div>
             </td>
@@ -155,8 +154,8 @@
                   <button
                     *ngIf="isAssignableRole(role)"
                     type="button"
-                    title="Remove role"
-                    aria-label="Remove role"
+                    [title]="i18n.t('churchAdmin.staff.removeRole')"
+                    [attr.aria-label]="i18n.t('churchAdmin.staff.removeRole')"
                     (click)="removeRole(person, role)"
                   >
                     ×
@@ -167,7 +166,7 @@
                   *ngIf="person.staff_roles.length === 0"
                   class="no-role"
                 >
-                  No staff roles
+                  {{ i18n.t('churchAdmin.staff.noStaffRoles') }}
                 </span>
               </div>
             </td>
@@ -178,7 +177,7 @@
                 [class.active]="person.membership_status === 'active'"
                 [class.inactive]="person.membership_status !== 'active'"
               >
-                {{ person.membership_status }}
+                {{ statusLabel(person.membership_status) }}
               </span>
             </td>
 
@@ -189,7 +188,7 @@
     </div>
 
     <div class="table-footer" *ngIf="!loading && filteredStaff.length > 0">
-      Showing {{ filteredStaff.length }} staff member(s)
+      {{ i18n.t('churchAdmin.staff.showingStaff', { count: '' + filteredStaff.length }) }}
     </div>
 
   </section>
@@ -197,8 +196,8 @@
   <section class="role-information">
     <div class="role-information-header">
       <div>
-        <h2>Available Staff Roles</h2>
-        <p>These are the roles that can be assigned from this page.</p>
+        <h2>{{ i18n.t('churchAdmin.staff.availableRoles') }}</h2>
+        <p>{{ i18n.t('churchAdmin.staff.availableRolesSubtitle') }}</p>
       </div>
     </div>
 
@@ -206,24 +205,24 @@
       <div class="role-information-card">
         <div class="role-information-icon secretary-icon">📋</div>
         <div>
-          <h3>Secretary</h3>
-          <p>Manages church records and administrative activities.</p>
+          <h3>{{ i18n.t('churchAdmin.shared.roleSecretary') }}</h3>
+          <p>{{ i18n.t('churchAdmin.staff.secretaryDescription') }}</p>
         </div>
       </div>
 
       <div class="role-information-card">
         <div class="role-information-icon finance-icon">💰</div>
         <div>
-          <h3>Money Collector</h3>
-          <p>Handles permitted contribution and financial operations.</p>
+          <h3>{{ i18n.t('churchAdmin.shared.roleMoneyCollector') }}</h3>
+          <p>{{ i18n.t('churchAdmin.staff.moneyCollectorDescriptionInfo') }}</p>
         </div>
       </div>
 
       <div class="role-information-card">
         <div class="role-information-icon content-icon">✍️</div>
         <div>
-          <h3>Content Creator</h3>
-          <p>Creates and manages permitted church content.</p>
+          <h3>{{ i18n.t('churchAdmin.shared.roleContentCreator') }}</h3>
+          <p>{{ i18n.t('churchAdmin.staff.contentCreatorDescription') }}</p>
         </div>
       </div>
     </div>
@@ -241,8 +240,8 @@
 
     <div class="modal-header">
       <div>
-        <h2>Assign Staff Role</h2>
-        <p>Select an active church member and assign a role.</p>
+        <h2>{{ i18n.t('churchAdmin.staff.assignStaffRole') }}</h2>
+        <p>{{ i18n.t('churchAdmin.staff.assignSubtitle') }}</p>
       </div>
 
       <button
@@ -257,7 +256,7 @@
     <form (ngSubmit)="assignRole()">
 
       <div class="form-group">
-        <label>Select Member *</label>
+        <label>{{ i18n.t('churchAdmin.staff.selectMemberRequired') }}</label>
 
         <select
           name="membershipId"
@@ -266,7 +265,7 @@
           [disabled]="loadingMembers"
         >
           <option value="">
-            {{ loadingMembers ? 'Loading members...' : 'Choose a member' }}
+            {{ loadingMembers ? i18n.t('churchAdmin.staff.loadingMembers') : i18n.t('churchAdmin.staff.chooseMember') }}
           </option>
 
           <option
@@ -278,12 +277,12 @@
         </select>
 
         <small *ngIf="!loadingMembers && availableMembers.length === 0">
-          No active members are available for assignment.
+          {{ i18n.t('churchAdmin.staff.noAvailableMembers') }}
         </small>
       </div>
 
       <div class="form-group">
-        <label>Select Role *</label>
+        <label>{{ i18n.t('churchAdmin.staff.selectRoleRequired') }}</label>
 
         <select
           name="roleName"
@@ -294,22 +293,20 @@
             *ngFor="let role of assignableRoles"
             [value]="role.value"
           >
-            {{ role.label }}
+            {{ i18n.t(role.label) }}
           </option>
         </select>
       </div>
 
       
 <div class="role-description">
-  <strong>{{ selectedRoleLabel }}</strong>
-  <p>{{ selectedRoleDescription }}</p>
+  <strong>{{ i18n.t(selectedRoleLabel) }}</strong>
+  <p>{{ i18n.t(selectedRoleDescription) }}</p>
 </div>
 
 
       <div class="form-note">
-        Assigning a role does not create a new user account or change the
-        member's existing account. The member must have an active membership
-        in this church.
+        {{ i18n.t('churchAdmin.staff.assignFormNote') }}
       </div>
 
       <div class="modal-actions">
@@ -319,7 +316,7 @@
           (click)="closeAssignForm()"
           [disabled]="saving"
         >
-          Cancel
+          {{ i18n.t('churchAdmin.shared.cancel') }}
         </button>
 
         <button
@@ -327,7 +324,7 @@
           type="submit"
           [disabled]="saving || loadingMembers || availableMembers.length === 0"
         >
-          {{ saving ? 'Assigning...' : 'Assign Role' }}
+          {{ saving ? i18n.t('churchAdmin.staff.assigning') : i18n.t('churchAdmin.staff.assignRole') }}
         </button>
       </div>
 

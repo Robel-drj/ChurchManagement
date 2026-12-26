@@ -4,6 +4,7 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { AuthService } from '../../../core/service/auth.service';
+import { LanguageService } from '../../../core/i18n/language.service';
 import {
   MemberService,
   ChurchMember,
@@ -23,6 +24,7 @@ import {
   styleUrl: './staff.scss',
 })
 export class Staff implements OnInit {
+  readonly i18n = inject(LanguageService);
   private readonly cdr = inject(ChangeDetectorRef);
   churchId = '';
 
@@ -33,8 +35,12 @@ export class Staff implements OnInit {
   loadingMembers = false;
   saving = false;
 
+  // Local messages are translation keys; server messages pass through.
   errorMessage = '';
+  errorMessageKey = '';
   successMessage = '';
+  successMessageKey = '';
+  successMessageParams: Record<string, string> = {};
 
   searchTerm = '';
 
@@ -42,6 +48,8 @@ export class Staff implements OnInit {
   selectedMembershipId = '';
   selectedRole: AssignableStaffRole = 'secretary';
 
+  // label/description hold translation keys, resolved with i18n.t in
+  // the template so they follow the selected language.
   readonly assignableRoles: {
     value: AssignableStaffRole;
     label: string;
@@ -49,18 +57,18 @@ export class Staff implements OnInit {
   }[] = [
     {
       value: 'secretary',
-      label: 'Secretary',
-      description: 'Manages church records and administrative activities.',
+      label: 'churchAdmin.shared.roleSecretary',
+      description: 'churchAdmin.staff.secretaryDescription',
     },
     {
       value: 'money_collector',
-      label: 'Money Collector',
-      description: 'Records and manages permitted church financial activities.',
+      label: 'churchAdmin.shared.roleMoneyCollector',
+      description: 'churchAdmin.staff.moneyCollectorDescriptionAssign',
     },
     {
       value: 'content_creator',
-      label: 'Content Creator',
-      description: 'Creates and manages permitted church content.',
+      label: 'churchAdmin.shared.roleContentCreator',
+      description: 'churchAdmin.staff.contentCreatorDescription',
     },
   ];
 
@@ -74,7 +82,7 @@ export class Staff implements OnInit {
     const membership = this.authService.getActiveMembership();
 
     if (!membership?.churchId) {
-      this.errorMessage = 'No active church membership was found.';
+      this.errorMessageKey = 'churchAdmin.shared.noActiveMembershipFound';
       return;
     }
 
@@ -88,6 +96,7 @@ export class Staff implements OnInit {
   loadStaff(): void {
     this.loading = true;
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.cdr.markForCheck();
 
     this.staffService.getStaff(this.churchId).subscribe({
@@ -98,10 +107,7 @@ export class Staff implements OnInit {
       },
       error: (error) => {
         this.loading = false;
-        this.errorMessage = this.getErrorMessage(
-          error,
-          'Unable to load church staff.'
-        );
+        this.setErrorMessage(error, 'churchAdmin.staff.loadStaffFailed');
         this.cdr.markForCheck();
       },
     });
@@ -122,10 +128,7 @@ export class Staff implements OnInit {
         },
         error: (error) => {
           this.loadingMembers = false;
-          this.errorMessage = this.getErrorMessage(
-            error,
-            'Unable to load church members for role assignment.'
-          );
+          this.setErrorMessage(error, 'churchAdmin.staff.loadMembersFailed');
           this.cdr.markForCheck();
         },
       });
@@ -182,7 +185,9 @@ export class Staff implements OnInit {
 
   openAssignForm(): void {
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
     this.selectedMembershipId = '';
     this.selectedRole = 'secretary';
     this.showAssignForm = true;
@@ -197,12 +202,14 @@ export class Staff implements OnInit {
 
   assignRole(): void {
     if (!this.selectedMembershipId) {
-      this.errorMessage = 'Please select a church member.';
+      this.errorMessage = '';
+      this.errorMessageKey = 'churchAdmin.staff.selectMemberError';
       return;
     }
 
     if (!this.selectedRole) {
-      this.errorMessage = 'Please select a staff role.';
+      this.errorMessage = '';
+      this.errorMessageKey = 'churchAdmin.staff.selectRoleError';
       return;
     }
 
@@ -215,12 +222,15 @@ export class Staff implements OnInit {
     );
 
     if (existingStaff?.staff_roles.includes(this.selectedRole)) {
-      this.errorMessage = 'This member already has that role.';
+      this.errorMessage = '';
+      this.errorMessageKey = 'churchAdmin.staff.alreadyHasRole';
       return;
     }
 
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
     this.saving = true;
     this.cdr.markForCheck();
     this.staffService
@@ -234,18 +244,27 @@ export class Staff implements OnInit {
           this.saving = false;
           this.showAssignForm = false;
 
-          this.successMessage =
-            response.message ||
-            `${member?.full_name || 'Member'} was assigned the ${this.selectedRole} role.`;
+          this.successMessage = response.message || '';
+          this.successMessageKey = response.message
+            ? ''
+            : {
+                secretary: 'churchAdmin.staff.assignedSecretarySuccess',
+                money_collector:
+                  'churchAdmin.staff.assignedMoneyCollectorSuccess',
+                content_creator:
+                  'churchAdmin.staff.assignedContentCreatorSuccess',
+              }[this.selectedRole];
+          this.successMessageParams = {
+            name:
+              member?.full_name ||
+              this.i18n.t('churchAdmin.shared.member'),
+          };
 
           this.loadStaff();
         },
         error: (error) => {
           this.saving = false;
-          this.errorMessage = this.getErrorMessage(
-            error,
-            'Unable to assign this staff role.'
-          );
+          this.setErrorMessage(error, 'churchAdmin.staff.assignFailed');
           this.cdr.markForCheck();
         },
       });
@@ -257,13 +276,18 @@ export class Staff implements OnInit {
     }
 
     const confirmed = window.confirm(
-      `Remove the ${this.formatRole(role)} role from ${person.full_name}?`
+      this.i18n.t('churchAdmin.staff.removeConfirm', {
+        role: this.formatRole(role),
+        name: person.full_name,
+      })
     );
 
     if (!confirmed) return;
 
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
     this.cdr.markForCheck();
 
     this.staffService
@@ -274,17 +298,22 @@ export class Staff implements OnInit {
       )
       .subscribe({
         next: (response) => {
-          this.successMessage =
-            response.message ||
-            `${this.formatRole(role)} role removed successfully.`;
+          this.successMessage = response.message || '';
+          this.successMessageKey = response.message
+            ? ''
+            : {
+                secretary: 'churchAdmin.staff.removedSecretarySuccess',
+                money_collector:
+                  'churchAdmin.staff.removedMoneyCollectorSuccess',
+                content_creator:
+                  'churchAdmin.staff.removedContentCreatorSuccess',
+              }[role as AssignableStaffRole] ?? '';
+          this.successMessageParams = {};
 
           this.loadStaff();
         },
         error: (error) => {
-          this.errorMessage = this.getErrorMessage(
-            error,
-            'Unable to remove this staff role.'
-          );
+          this.setErrorMessage(error, 'churchAdmin.staff.removeFailed');
           this.cdr.markForCheck();
         },
       });
@@ -299,10 +328,30 @@ export class Staff implements OnInit {
   }
 
   formatRole(role: string): string {
+    const keys: Record<string, string> = {
+      church_admin: 'churchAdmin.shared.roleChurchAdmin',
+      secretary: 'churchAdmin.shared.roleSecretary',
+      money_collector: 'churchAdmin.shared.roleMoneyCollector',
+      content_creator: 'churchAdmin.shared.roleContentCreator',
+      member: 'churchAdmin.shared.roleMember',
+    };
+    const key = keys[role];
+    if (key) return this.i18n.t(key);
+
     return role
       .split('_')
       .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
       .join(' ');
+  }
+
+  statusLabel(status: string): string {
+    const keys: Record<string, string> = {
+      active: 'churchAdmin.shared.statusActive',
+      pending: 'churchAdmin.shared.statusPending',
+      suspended: 'churchAdmin.shared.statusSuspended',
+    };
+    const key = keys[status];
+    return key ? this.i18n.t(key) : status;
   }
 
   getRoleClass(role: string): string {
@@ -327,12 +376,10 @@ export class Staff implements OnInit {
     return person.membership_id;
   }
 
-  private getErrorMessage(error: any, fallback: string): string {
-    return (
-      error?.error?.message ||
-      error?.error?.error?.message ||
-      error?.message ||
-      fallback
-    );
+  private setErrorMessage(error: any, fallbackKey: string): void {
+    const message =
+      error?.error?.message || error?.error?.error?.message || error?.message;
+    this.errorMessage = message || '';
+    this.errorMessageKey = message ? '' : fallbackKey;
   }
 }

@@ -1,0 +1,64 @@
+AMHARIC ADMIN — ALL PAGES (EN / አማርኛ)
+=======================================
+
+WHAT THIS DOES
+- Every remaining admin page now translates with the EN / አማርኛ toggle.
+- Auth pages (login, invitation OTP, select workspace, no access) also
+  have the toggle, top-right.
+- Pages: church-admin dashboard/members/staff/events/content/media/
+  notifications/profile/reports, finance (contributions/categories/
+  payment methods/adjustments/reports), platform-admin (overview/
+  churches/church detail/register/invitations/announcements/
+  subscriptions/reports/audit logs/security/system status),
+  secretary + money collector + content creator dashboards/sidebars,
+  shared role profile.
+- 1,687 dictionary keys total (Stage 1 105 + new 1,582), en/am equal.
+- English mode words are the same as before. Logic unchanged.
+- NOT translated: church/user data, post/event/verse content,
+  backend server error messages (still English from server),
+  date/number formats (later stage).
+
+FILES (73 + this note)
+- church-admin-web/src/app/core/i18n/translations.ts (merged dictionary)
+- 72 feature .ts/.html files under church-admin-web/src/app/features/
+  (auth, church-admin, platform-admin, secretary, money-collector,
+  content-creator, shared/profile)
+
+TEST (each role)
+1. Extract inside ChurchManagement, move files into place.
+2. Push, wait Vercel church-management-admin Ready, Ctrl+F5.
+   (Or run ng serve locally.)
+3. Login page: click አማርኛ top-right -> page Amharic. EN -> back.
+4. Church admin: open every menu page, check Amharic everywhere,
+   add/edit/delete dialogs, search, pagination.
+5. Content creator / secretary / money collector: dashboard + pages.
+6. Platform admin: overview charts, churches, invitations,
+   subscriptions, security, system status.
+7. Refresh: language stays. English mode: words as before.
+
+ROLLBACK
+Restore the 73 files from backup (stage2-originals in workspace).
+
+KNOWN LEFTOVERS (by design)
+- Backend error messages in English.
+- Dates/numbers English format.
+- Example placeholders (name@example.com), brand names
+  (SantimPay, Cloudinary), units (ETB, KB/MB), file formats.
+- Old English typos kept in English mode (e.g. "Membership suspendd
+  successfully.") — Amharic is correct. Fix English later if wanted.
+
+GLOSSARY ADDITIONS (correct any word you dislike)
+Sign In = ግባ | Password = የይለፍ ቃል | Welcome back = እንኳን ደህና መጡ
+Email verification = የኢሜይል ማረጋገጫ | verification code = የማረጋገጫ ኮድ
+Accept Invitation = ግብዣውን ተቀበል | Full name = ሙሉ ስም
+Active = ንቁ | Pending = በመጠባበቅ ላይ | Suspended = የታገደ/ታግዷል
+Draft = ረቂቅ | Published = የታተመ | Cancelled = የተሰረዘ
+Search = ፈልግ | Refresh = አድስ | Previous/Next = ቀዳሚ/ቀጣይ
+Publish = አትም | Register Member = አባል መዝግብ | Assign Role = ሚና መድብ
+Create Event = ዝግጅት ፍጠር | Create Post = ልጥፍ ፍጠር
+Announcement = ማስታወቂያ | News = ዜና | Teaching = ትምህርት
+Send Notification = ማሳወቂያ ላክ | Recipients = ተቀባዮች
+Refund = የገንዘብ መመለስ | Amount = መጠን | Provider = አቅራቢ
+Invoice = ደረሰኝ | Plan = እቅድ | Trial = የሙከራ
+Needs attention = ትኩረት ይፈልጋል | Session = ክፍለ ጊዜ
+Total Collected = ጠቅላላ የተሰበሰበ | Quick Actions = ፈጣን ተግባራት

@@ -3,6 +3,7 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { AuthService } from '../../../../core/service/auth.service';
+import { LanguageService } from '../../../../core/i18n/language.service';
 import { FinanceService } from '../../../../core/service/finance.service';
 
 import {
@@ -20,6 +21,7 @@ import {
   styleUrl: './adjustments.scss',
 })
 export class Adjustments implements OnInit {
+  readonly i18n = inject(LanguageService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   churchId = '';
@@ -32,7 +34,9 @@ export class Adjustments implements OnInit {
   saving = false;
 
   errorMessage = '';
+  errorMessageKey = '';
   successMessage = '';
+  successMessageKey = '';
 
   statusFilter = '';
   typeFilter = '';
@@ -60,7 +64,7 @@ export class Adjustments implements OnInit {
     const membership = this.authService.getActiveMembership();
 
     if (!membership?.churchId) {
-      this.errorMessage = 'No active church membership was found.';
+      this.setLocalError('finance.common.noActiveMembership');
       return;
     }
 
@@ -72,7 +76,7 @@ export class Adjustments implements OnInit {
 
   loadAdjustments(): void {
     this.loading = true;
-    this.errorMessage = '';
+    this.clearError();
 
     this.financeService
       .getAdjustments(
@@ -93,10 +97,7 @@ export class Adjustments implements OnInit {
         },
         error: (error) => {
           this.loading = false;
-          this.errorMessage = this.getErrorMessage(
-            error,
-            'Unable to load contribution adjustments.'
-          );
+          this.setError(error, 'finance.adjustments.loadFailed');
           this.cdr.markForCheck();
         },
       });
@@ -118,10 +119,7 @@ export class Adjustments implements OnInit {
         },
         error: (error) => {
           this.loadingContributions = false;
-          this.errorMessage = this.getErrorMessage(
-            error,
-            'Unable to load contributions for adjustment requests.'
-          );
+          this.setError(error, 'finance.adjustments.loadContributionsFailed');
           this.cdr.markForCheck();
         },
       });
@@ -160,7 +158,7 @@ export class Adjustments implements OnInit {
       reason: '',
     };
 
-    this.errorMessage = '';
+    this.clearError();
     this.showCreateForm = true;
   }
 
@@ -176,7 +174,7 @@ export class Adjustments implements OnInit {
 
   createAdjustment(): void {
     if (!this.createData.contribution_id) {
-      this.errorMessage = 'Select a contribution.';
+      this.setLocalError('finance.adjustments.selectContribution');
       return;
     }
 
@@ -184,17 +182,17 @@ export class Adjustments implements OnInit {
       !Number.isFinite(Number(this.createData.amount)) ||
       Number(this.createData.amount) <= 0
     ) {
-      this.errorMessage = 'Enter an amount greater than zero.';
+      this.setLocalError('finance.adjustments.amountGreaterThanZero');
       return;
     }
 
     if (this.createData.reason.trim().length < 5) {
-      this.errorMessage = 'Reason must contain at least 5 characters.';
+      this.setLocalError('finance.adjustments.reasonTooShort');
       return;
     }
 
     if (this.createData.reason.trim().length > 2000) {
-      this.errorMessage = 'Reason cannot exceed 2000 characters.';
+      this.setLocalError('finance.adjustments.reasonTooLong');
       return;
     }
 
@@ -206,7 +204,7 @@ export class Adjustments implements OnInit {
     };
 
     this.saving = true;
-    this.errorMessage = '';
+    this.clearError();
 
     this.financeService
       .createAdjustment(this.churchId, payload)
@@ -214,8 +212,7 @@ export class Adjustments implements OnInit {
         next: (response) => {
           this.saving = false;
           this.showCreateForm = false;
-          this.successMessage =
-            response.message || 'Adjustment request submitted successfully.';
+          this.setSuccess(response.message, 'finance.adjustments.submitted');
 
           this.currentPage = 1;
           this.cdr.markForCheck();
@@ -223,10 +220,7 @@ export class Adjustments implements OnInit {
         },
         error: (error) => {
           this.saving = false;
-          this.errorMessage = this.getErrorMessage(
-            error,
-            'Unable to submit adjustment request.'
-          );
+          this.setError(error, 'finance.adjustments.submitFailed');
           this.cdr.markForCheck();
         },
       });
@@ -238,30 +232,48 @@ export class Adjustments implements OnInit {
   ): void {
     if (adjustment.status !== 'pending') return;
 
+    const confirmKeys = {
+      approved: {
+        refund: 'finance.adjustments.confirmApprovedRefund',
+        reversal: 'finance.adjustments.confirmApprovedReversal',
+        correction: 'finance.adjustments.confirmApprovedCorrection',
+      },
+      rejected: {
+        refund: 'finance.adjustments.confirmRejectedRefund',
+        reversal: 'finance.adjustments.confirmRejectedReversal',
+        correction: 'finance.adjustments.confirmRejectedCorrection',
+      },
+    } as const;
+
     const confirmed = window.confirm(
-      `Are you sure you want to ${decision} this ${adjustment.adjustment_type} request?`
+      this.i18n.t(confirmKeys[decision][adjustment.adjustment_type])
     );
 
     if (!confirmed) return;
 
-    this.errorMessage = '';
-    this.successMessage = '';
+    this.clearError();
+    this.clearSuccess();
 
     this.financeService
       .decideAdjustment(this.churchId, adjustment.id, { decision })
       .subscribe({
         next: (response) => {
-          this.successMessage =
-            response.message ||
-            `Adjustment request ${decision} successfully.`;
+          this.setSuccess(
+            response.message,
+            decision === 'approved'
+              ? 'finance.adjustments.approvedSuccess'
+              : 'finance.adjustments.rejectedSuccess'
+          );
 
           this.cdr.markForCheck();
           this.loadAdjustments();
         },
         error: (error) => {
-          this.errorMessage = this.getErrorMessage(
+          this.setError(
             error,
-            `Unable to ${decision} adjustment request.`
+            decision === 'approved'
+              ? 'finance.adjustments.approveFailed'
+              : 'finance.adjustments.rejectFailed'
           );
           this.cdr.markForCheck();
         },
@@ -269,11 +281,40 @@ export class Adjustments implements OnInit {
   }
 
   formatType(type: string): string {
-    return type.charAt(0).toUpperCase() + type.slice(1);
+    const keys: Record<string, string> = {
+      refund: 'finance.adjustments.refund',
+      reversal: 'finance.adjustments.reversal',
+      correction: 'finance.adjustments.correction',
+    };
+    const key = keys[type];
+    return key
+      ? this.i18n.t(key)
+      : type.charAt(0).toUpperCase() + type.slice(1);
   }
 
   formatStatus(status: string): string {
-    return status.charAt(0).toUpperCase() + status.slice(1);
+    const keys: Record<string, string> = {
+      pending: 'finance.common.pending',
+      approved: 'finance.common.approved',
+      rejected: 'finance.common.rejected',
+      confirmed: 'finance.common.confirmed',
+      reversed: 'finance.common.reversed',
+    };
+    const key = keys[status];
+    return key
+      ? this.i18n.t(key)
+      : status.charAt(0).toUpperCase() + status.slice(1);
+  }
+
+  currentStatusLabel(status: string): string {
+    const keys: Record<string, string> = {
+      pending: 'finance.adjustments.currentStatusPending',
+      confirmed: 'finance.adjustments.currentStatusConfirmed',
+      rejected: 'finance.adjustments.currentStatusRejected',
+      reversed: 'finance.adjustments.currentStatusReversed',
+    };
+    const key = keys[status];
+    return key ? this.i18n.t(key) : `Current status: ${status}`;
   }
 
   getStatusClass(status: string): string {
@@ -289,12 +330,39 @@ export class Adjustments implements OnInit {
     });
   }
 
-  private getErrorMessage(error: any, fallback: string): string {
+  // Local messages are translation keys so they follow the language;
+  // server messages are shown as the server sent them.
+  private setLocalError(key: string): void {
+    this.errorMessage = '';
+    this.errorMessageKey = key;
+  }
+
+  private setError(error: any, fallbackKey: string): void {
+    this.errorMessage = this.serverError(error);
+    this.errorMessageKey = this.errorMessage ? '' : fallbackKey;
+  }
+
+  private setSuccess(message: string | null | undefined, key: string): void {
+    this.successMessage = message || '';
+    this.successMessageKey = message ? '' : key;
+  }
+
+  private clearError(): void {
+    this.errorMessage = '';
+    this.errorMessageKey = '';
+  }
+
+  private clearSuccess(): void {
+    this.successMessage = '';
+    this.successMessageKey = '';
+  }
+
+  private serverError(error: any): string {
     return (
       error?.error?.message ||
       error?.error?.error?.message ||
       error?.message ||
-      fallback
+      ''
     );
   }
 }

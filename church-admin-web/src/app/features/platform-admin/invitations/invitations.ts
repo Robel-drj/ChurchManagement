@@ -8,6 +8,7 @@ import {
   ChurchInvitation,
   InvitationStatus,
 } from '../../../core/service/platform.service';
+import { LanguageService } from '../../../core/i18n/language.service';
 
 const STATUSES: InvitationStatus[] = [
   'pending',
@@ -25,6 +26,7 @@ const STATUSES: InvitationStatus[] = [
   styleUrls: ['../shared/platform-page.scss', './invitations.scss'],
 })
 export class Invitations implements OnInit {
+  readonly i18n = inject(LanguageService);
   private readonly platformService = inject(PlatformService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -58,6 +60,27 @@ export class Invitations implements OnInit {
   errorMessage = '';
   successMessage = '';
 
+  // Local messages are translation keys so they follow the language;
+  // server messages are shown as the server sent them.
+  errorMessageKey = '';
+  errorMessageParams: Record<string, string> | undefined;
+  successMessageKey = '';
+  successMessageParams: Record<string, string> | undefined;
+
+  setErrorKey(key: string, params?: Record<string, string>): void {
+    this.errorMessage = '';
+    this.errorMessageKey = '';
+    this.errorMessageKey = key;
+    this.errorMessageParams = params;
+  }
+
+  setSuccessKey(key: string, params?: Record<string, string>): void {
+    this.successMessage = '';
+    this.successMessageKey = '';
+    this.successMessageKey = key;
+    this.successMessageParams = params;
+  }
+
   ngOnInit(): void {
     const params = this.route.snapshot.queryParamMap;
     const status = params.get('status') as InvitationStatus | null;
@@ -86,7 +109,8 @@ export class Invitations implements OnInit {
       },
       error: (error) => {
         this.loadingChurches = false;
-        this.errorMessage = error.error?.message || 'Unable to load churches.';
+        this.errorMessage =
+          error.error?.message || this.i18n.t('platform.shared.unableLoadChurches');
         this.cdr.markForCheck();
       },
     });
@@ -116,7 +140,9 @@ export class Invitations implements OnInit {
         },
         error: (error) => {
           this.loadingInvitations = false;
-          this.errorMessage = error.error?.message || 'Unable to load invitations.';
+          this.errorMessage =
+          error.error?.message ||
+          this.i18n.t('platform.invitations.unableLoadInvitations');
           this.cdr.markForCheck();
         },
       });
@@ -137,22 +163,23 @@ export class Invitations implements OnInit {
 
   createInvitation(): void {
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
     this.invitationToken = '';
 
     if (!this.createChurchId) {
-      this.errorMessage = 'Please select a church.';
+      this.setErrorKey('platform.shared.selectChurch');
       return;
     }
     const email = this.invitedEmail.trim();
     const phone = this.invitedPhone.trim();
     if (!email) {
-      this.errorMessage =
-        'Invited email is required: the invitation is verified with an email code.';
+      this.setErrorKey('platform.invitations.emailRequired');
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      this.errorMessage = 'Please enter a valid email address.';
+      this.setErrorKey('platform.shared.validEmail');
       return;
     }
 
@@ -165,7 +192,9 @@ export class Invitations implements OnInit {
       .subscribe({
         next: (response) => {
           this.creating = false;
-          this.successMessage = response.message || 'Invitation created successfully.';
+          this.successMessage =
+          response.message ||
+          this.i18n.t('platform.invitations.createdSuccess');
           this.invitationToken = response.data?.invitationToken || '';
           this.invitationChurchName =
             response.data?.churchName || this.createChurchName;
@@ -177,7 +206,8 @@ export class Invitations implements OnInit {
         },
         error: (error) => {
           this.creating = false;
-          this.errorMessage = error.error?.message || 'Unable to create invitation.';
+          this.errorMessage =
+          error.error?.message || this.i18n.t('platform.invitations.unableCreate');
           this.cdr.markForCheck();
         },
       });
@@ -185,22 +215,28 @@ export class Invitations implements OnInit {
 
   revokeInvitation(invitation: ChurchInvitation): void {
     if (invitation.status !== 'pending') return;
-    if (!window.confirm('Are you sure you want to revoke this invitation?')) return;
+    if (!window.confirm(this.i18n.t('platform.invitations.revokeConfirm')))
+      return;
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
     this.revokingId = invitation.id;
     this.platformService
       .revokeInvitation(invitation.church_id, invitation.id)
       .subscribe({
         next: (response) => {
           this.revokingId = null;
-          this.successMessage = response.message || 'Invitation revoked successfully.';
+          this.successMessage =
+          response.message ||
+          this.i18n.t('platform.invitations.revokedSuccess');
           this.loadInvitations();
           this.cdr.markForCheck();
         },
         error: (error) => {
           this.revokingId = null;
-          this.errorMessage = error.error?.message || 'Unable to revoke invitation.';
+          this.errorMessage =
+          error.error?.message || this.i18n.t('platform.invitations.unableRevoke');
           this.cdr.markForCheck();
         },
       });
@@ -210,13 +246,15 @@ export class Invitations implements OnInit {
     if (invitation.status !== 'pending' && invitation.status !== 'expired') return;
     if (
       !window.confirm(
-        'Generate a new link? Any previously shared link for this invitation will stop working.',
+        this.i18n.t('platform.invitations.regenerateConfirm'),
       )
     ) {
       return;
     }
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
+    this.successMessageKey = '';
     this.invitationToken = '';
     this.regeneratingId = invitation.id;
     this.platformService
@@ -228,17 +266,42 @@ export class Invitations implements OnInit {
           this.invitationChurchName =
             response.data?.churchName || invitation.church_name || '';
           this.successMessage =
-            response.message || 'A new invitation link was generated.';
+            response.message ||
+            this.i18n.t('platform.invitations.newLinkGenerated');
           this.loadInvitations();
           this.cdr.markForCheck();
         },
         error: (error) => {
           this.regeneratingId = null;
           this.errorMessage =
-            error.error?.message || 'Unable to generate a new invitation link.';
+            error.error?.message ||
+            this.i18n.t('platform.invitations.unableGenerate');
           this.cdr.markForCheck();
         },
       });
+  }
+
+
+  statusLabel(status: string | null | undefined): string {
+    const keys: Record<string, string> = {
+      pending: 'platform.shared.badgePending',
+      active: 'platform.shared.badgeActive',
+      suspended: 'platform.shared.badgeSuspended',
+      archived: 'platform.shared.badgeArchived',
+      accepted: 'platform.shared.badgeAccepted',
+      expired: 'platform.shared.badgeExpired',
+      revoked: 'platform.shared.badgeRevoked',
+      trial: 'platform.shared.badgeTrial',
+      past_due: 'platform.shared.badgePastDue',
+      cancelled: 'platform.shared.badgeCancelled',
+      scheduled: 'platform.shared.badgeScheduled',
+      ended: 'platform.shared.badgeEnded',
+      unpaid: 'platform.shared.badgeUnpaid',
+      paid: 'platform.shared.badgePaid',
+      void: 'platform.shared.badgeVoid',
+    };
+    const key = status ? keys[status] : undefined;
+    return key ? this.i18n.t(key) : (status ?? '');
   }
 
   isExpiringSoon(invitation: ChurchInvitation): boolean {
@@ -257,16 +320,17 @@ export class Invitations implements OnInit {
       } else {
         this.copyWithFallback(link);
       }
-      this.successMessage = 'Invitation link copied.';
+      this.setSuccessKey('platform.invitations.linkCopied');
       this.errorMessage = '';
+    this.errorMessageKey = '';
     } catch {
       try {
         this.copyWithFallback(link);
-        this.successMessage = 'Invitation link copied.';
+        this.setSuccessKey('platform.invitations.linkCopied');
         this.errorMessage = '';
+    this.errorMessageKey = '';
       } catch {
-        this.errorMessage =
-          'Unable to copy automatically. Select the link and copy it manually.';
+        this.setErrorKey('platform.invitations.copyFailed');
       }
     }
     this.cdr.markForCheck();

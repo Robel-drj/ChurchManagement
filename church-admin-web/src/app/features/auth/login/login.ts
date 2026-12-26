@@ -7,6 +7,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
 import { AuthService } from '../../../core/service/auth.service';
+import { LanguageService } from '../../../core/i18n/language.service';
+import { LanguageToggle } from '../../../core/i18n/language-toggle';
 import { ActivatedRoute, Router } from '@angular/router';
 @Component({
   selector: 'app-login',
@@ -17,17 +19,22 @@ import { ActivatedRoute, Router } from '@angular/router';
     MatInputModule,
     MatButtonModule,
     MatProgressSpinnerModule,
+    LanguageToggle,
   ],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
 export class Login {
+  readonly i18n = inject(LanguageService);
   private readonly route = inject(ActivatedRoute);
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
 private readonly router = inject(Router);
   loading = false;
+  // Local messages are translation keys so they follow the language;
+  // server messages are shown as the server sent them.
   errorMessage = '';
+  errorMessageKey = '';
   successMessage = '';
 
   loginForm = this.fb.nonNullable.group({
@@ -43,6 +50,7 @@ private readonly router = inject(Router);
 
     this.loading = true;
     this.errorMessage = '';
+    this.errorMessageKey = '';
     this.successMessage = '';
 
     this.authService.login(this.loginForm.getRawValue()).subscribe({
@@ -54,10 +62,10 @@ private readonly router = inject(Router);
       error: (error) => {
         this.loading = false;
 
-        this.errorMessage =
-          error.error?.message ||
-          error.message ||
-          'Unable to sign in. Please check your connection and credentials.';
+        this.errorMessage = error.error?.message || error.message || '';
+        this.errorMessageKey = this.errorMessage
+          ? ''
+          : 'auth.login.signInFailed';
       },
     });
   }

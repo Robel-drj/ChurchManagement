@@ -1,60 +1,60 @@
 <header class="topbar">
   <div>
-    <h1>Announcements</h1>
-    <p>Messages shown to church administrators in their workspace.</p>
+    <h1>{{ i18n.t('menus.announcements') }}</h1>
+    <p>{{ i18n.t('platform.announcements.subtitle') }}</p>
   </div>
   <button class="secondary-button" (click)="loadAnnouncements()" [disabled]="loading">
-    Refresh
+    {{ i18n.t('platform.shared.refresh') }}
   </button>
 </header>
 
 <main class="content">
-  @if (errorMessage) {
-    <div class="alert error-alert">{{ errorMessage }}</div>
+  @if (errorMessage || errorMessageKey) {
+    <div class="alert error-alert">{{ errorMessage ? errorMessage : i18n.t(errorMessageKey, errorMessageParams) }}</div>
   }
-  @if (successMessage) {
-    <div class="alert success-alert">{{ successMessage }}</div>
+  @if (successMessage || successMessageKey) {
+    <div class="alert success-alert">{{ successMessage ? successMessage : i18n.t(successMessageKey, successMessageParams) }}</div>
   }
 
   <section class="card">
     <div class="section-heading">
       <div>
-        <h2>New announcement</h2>
-        <p>Send to all churches, or only to selected churches.</p>
+        <h2>{{ i18n.t('platform.announcements.newTitle') }}</h2>
+        <p>{{ i18n.t('platform.announcements.newSubtitle') }}</p>
       </div>
     </div>
 
     <form (ngSubmit)="createAnnouncement()">
       <div class="form-grid">
         <div class="form-group">
-          <label for="announcementTitle">Title *</label>
+          <label for="announcementTitle">{{ i18n.t('platform.announcements.titleLabel') }}</label>
           <input
             id="announcementTitle"
             name="title"
             [(ngModel)]="form.title"
             maxlength="200"
             required
-            placeholder="Announcement title"
+            [placeholder]="i18n.t('platform.announcements.titlePlaceholder')"
           />
         </div>
         <div class="form-group">
-          <label for="announcementPriority">Priority</label>
+          <label for="announcementPriority">{{ i18n.t('platform.announcements.priority') }}</label>
           <select id="announcementPriority" name="priority" [(ngModel)]="form.priority">
-            <option value="low">Low</option>
-            <option value="normal">Normal</option>
-            <option value="high">High</option>
-            <option value="urgent">Urgent</option>
+            <option value="low">{{ i18n.t('platform.shared.priorityLow') }}</option>
+            <option value="normal">{{ i18n.t('platform.shared.priorityNormal') }}</option>
+            <option value="high">{{ i18n.t('platform.shared.priorityHigh') }}</option>
+            <option value="urgent">{{ i18n.t('platform.shared.priorityUrgent') }}</option>
           </select>
         </div>
         <div class="form-group">
-          <label for="announcementTarget">Send to</label>
+          <label for="announcementTarget">{{ i18n.t('platform.announcements.sendTo') }}</label>
           <select id="announcementTarget" name="targetType" [(ngModel)]="form.targetType">
-            <option value="all">All churches</option>
-            <option value="selected">Selected churches</option>
+            <option value="all">{{ i18n.t('platform.announcements.allChurches') }}</option>
+            <option value="selected">{{ i18n.t('platform.announcements.selectedChurches') }}</option>
           </select>
         </div>
         <div class="form-group">
-          <label for="announcementStarts">Starts (optional)</label>
+          <label for="announcementStarts">{{ i18n.t('platform.announcements.startsOptional') }}</label>
           <input
             id="announcementStarts"
             type="datetime-local"
@@ -63,7 +63,7 @@
           />
         </div>
         <div class="form-group">
-          <label for="announcementEnds">Ends (optional)</label>
+          <label for="announcementEnds">{{ i18n.t('platform.announcements.endsOptional') }}</label>
           <input
             id="announcementEnds"
             type="datetime-local"
@@ -74,7 +74,7 @@
       </div>
 
       <div class="form-group">
-        <label for="announcementBody">Message *</label>
+        <label for="announcementBody">{{ i18n.t('platform.announcements.message') }}</label>
         <textarea
           id="announcementBody"
           name="body"
@@ -82,17 +82,17 @@
           rows="4"
           maxlength="5000"
           required
-          placeholder="Write the announcement message..."
+          [placeholder]="i18n.t('platform.announcements.messagePlaceholder')"
         ></textarea>
       </div>
 
       @if (form.targetType === 'selected') {
         <div class="form-group">
-          <span class="field-label">Selected churches *</span>
+          <span class="field-label">{{ i18n.t('platform.announcements.selectedChurchesRequired') }}</span>
           @if (loadingChurches) {
-            <div class="empty-state">Loading churches...</div>
+            <div class="empty-state">{{ i18n.t('platform.shared.loadingChurches') }}</div>
           } @else if (churches.length === 0) {
-            <div class="empty-state">No churches available to select.</div>
+            <div class="empty-state">{{ i18n.t('platform.announcements.noChurchesToSelect') }}</div>
           } @else {
             <div class="checkbox-list">
               @for (church of churches; track church.id) {
@@ -112,7 +112,7 @@
 
       <div class="form-actions">
         <button type="submit" class="primary-button" [disabled]="saving">
-          {{ saving ? 'Creating...' : 'Create Announcement' }}
+          {{ saving ? i18n.t('platform.announcements.creating') : i18n.t('platform.announcements.createAnnouncement') }}
         </button>
       </div>
     </form>
@@ -121,8 +121,8 @@
   <section class="card">
     <div class="section-heading">
       <div>
-        <h2>All announcements</h2>
-        <p>Active, scheduled, ended and archived announcements.</p>
+        <h2>{{ i18n.t('platform.announcements.allTitle') }}</h2>
+        <p>{{ i18n.t('platform.announcements.allSubtitle') }}</p>
       </div>
     </div>
 
@@ -130,54 +130,54 @@
       <div class="search-box">
         <input
           type="search"
-          placeholder="Search announcements..."
+          [placeholder]="i18n.t('platform.announcements.searchPlaceholder')"
           [(ngModel)]="search"
           (keyup.enter)="onFilterChange()"
-          aria-label="Search announcements"
+          [attr.aria-label]="i18n.t('platform.announcements.searchAria')"
         />
-        <button class="secondary-button" (click)="onFilterChange()">Search</button>
+        <button class="secondary-button" (click)="onFilterChange()">{{ i18n.t('platform.shared.search') }}</button>
       </div>
       <select
         [(ngModel)]="selectedStatus"
         (ngModelChange)="onFilterChange()"
-        aria-label="Filter by status"
+        [attr.aria-label]="i18n.t('platform.shared.filterByStatusAria')"
       >
-        <option value="">All statuses</option>
-        <option value="active">Active</option>
-        <option value="scheduled">Scheduled</option>
-        <option value="ended">Ended</option>
-        <option value="archived">Archived</option>
+        <option value="">{{ i18n.t('platform.shared.allStatuses') }}</option>
+        <option value="active">{{ i18n.t('platform.shared.statusActive') }}</option>
+        <option value="scheduled">{{ i18n.t('platform.shared.statusScheduled') }}</option>
+        <option value="ended">{{ i18n.t('platform.shared.statusEnded') }}</option>
+        <option value="archived">{{ i18n.t('platform.shared.statusArchived') }}</option>
       </select>
       <select
         [(ngModel)]="selectedPriority"
         (ngModelChange)="onFilterChange()"
-        aria-label="Filter by priority"
+        [attr.aria-label]="i18n.t('platform.announcements.filterPriorityAria')"
       >
-        <option value="">All priorities</option>
-        <option value="low">Low</option>
-        <option value="normal">Normal</option>
-        <option value="high">High</option>
-        <option value="urgent">Urgent</option>
+        <option value="">{{ i18n.t('platform.announcements.allPriorities') }}</option>
+        <option value="low">{{ i18n.t('platform.shared.priorityLow') }}</option>
+        <option value="normal">{{ i18n.t('platform.shared.priorityNormal') }}</option>
+        <option value="high">{{ i18n.t('platform.shared.priorityHigh') }}</option>
+        <option value="urgent">{{ i18n.t('platform.shared.priorityUrgent') }}</option>
       </select>
     </div>
 
     @if (loading) {
-      <div class="empty-state">Loading announcements...</div>
+      <div class="empty-state">{{ i18n.t('platform.announcements.loading') }}</div>
     } @else if (announcements.length === 0) {
-      <div class="empty-state">No announcements found.</div>
+      <div class="empty-state">{{ i18n.t('platform.announcements.noneFound') }}</div>
     } @else {
       <div class="table-wrapper">
         <table>
           <thead>
             <tr>
-              <th>Title</th>
-              <th>Priority</th>
-              <th>Sent to</th>
-              <th>Status</th>
-              <th>Starts</th>
-              <th>Ends</th>
-              <th>Created</th>
-              <th>Action</th>
+              <th>{{ i18n.t('platform.announcements.titleCol') }}</th>
+              <th>{{ i18n.t('platform.announcements.priority') }}</th>
+              <th>{{ i18n.t('platform.announcements.sentTo') }}</th>
+              <th>{{ i18n.t('platform.shared.status') }}</th>
+              <th>{{ i18n.t('platform.shared.starts') }}</th>
+              <th>{{ i18n.t('platform.shared.ends') }}</th>
+              <th>{{ i18n.t('platform.shared.created') }}</th>
+              <th>{{ i18n.t('platform.shared.action') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -189,20 +189,20 @@
                 </td>
                 <td>
                   <span class="badge" [ngClass]="announcement.priority">
-                    {{ announcement.priority }}
+                    {{ priorityLabel(announcement.priority) }}
                   </span>
                 </td>
                 <td>{{ targetLabel(announcement) }}</td>
                 <td>
                   <span class="badge" [ngClass]="displayStatus(announcement)">
-                    {{ displayStatus(announcement) }}
+                    {{ statusLabel(displayStatus(announcement)) }}
                   </span>
                 </td>
                 <td>
-                  {{ announcement.starts_at ? (announcement.starts_at | date: 'medium') : 'Immediately' }}
+                  {{ announcement.starts_at ? (announcement.starts_at | date: 'medium') : i18n.t('platform.announcements.immediately') }}
                 </td>
                 <td>
-                  {{ announcement.ends_at ? (announcement.ends_at | date: 'medium') : 'No end' }}
+                  {{ announcement.ends_at ? (announcement.ends_at | date: 'medium') : i18n.t('platform.announcements.noEnd') }}
                 </td>
                 <td>{{ announcement.created_at | date: 'mediumDate' }}</td>
                 <td>
@@ -213,7 +213,7 @@
                       [disabled]="archivingId === announcement.id"
                       (click)="archiveAnnouncement(announcement)"
                     >
-                      {{ archivingId === announcement.id ? 'Archiving...' : 'Archive' }}
+                      {{ archivingId === announcement.id ? i18n.t('platform.announcements.archiving') : i18n.t('platform.announcements.archive') }}
                     </button>
                   } @else {
                     <span class="muted">—</span>

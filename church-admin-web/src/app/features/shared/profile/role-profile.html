@@ -1,13 +1,13 @@
 <div class="role-profile-page">
   <div class="profile-page-header">
     <div>
-      <span class="eyebrow">MY ACCOUNT</span>
-      <h1>My Profile</h1>
-      <p>View your account and active church workspace information.</p>
+      <span class="eyebrow">{{ i18n.t('roles.profile.myAccount') }}</span>
+      <h1>{{ i18n.t('common.myProfile') }}</h1>
+      <p>{{ i18n.t('roles.profile.subtitle') }}</p>
     </div>
 
     <a class="dashboard-link" [routerLink]="dashboardRoute">
-      Back to dashboard
+      {{ i18n.t('roles.profile.backToDashboard') }}
     </a>
   </div>
 
@@ -21,30 +21,30 @@
 
     <section class="details-card">
       <div class="card-heading">
-        <h2>Account Information</h2>
+        <h2>{{ i18n.t('roles.profile.accountInformation') }}</h2>
         <span [class.active]="user.accountStatus === 'active'">
-          {{ user.accountStatus | titlecase }}
+          {{ statusLabel(user.accountStatus) }}
         </span>
       </div>
 
       <div class="details-grid">
         <div class="detail-item">
-          <span>Full Name</span>
+          <span>{{ i18n.t('roles.profile.fullName') }}</span>
           <strong>{{ user.fullName }}</strong>
         </div>
 
         <div class="detail-item">
-          <span>Phone Number</span>
+          <span>{{ i18n.t('roles.profile.phoneNumber') }}</span>
           <strong>{{ user.phone }}</strong>
         </div>
 
         <div class="detail-item">
-          <span>Email Address</span>
-          <strong>{{ user.email || 'Not provided' }}</strong>
+          <span>{{ i18n.t('roles.profile.emailAddress') }}</span>
+          <strong>{{ user.email || i18n.t('roles.profile.notProvided') }}</strong>
         </div>
 
         <div class="detail-item">
-          <span>Account Created</span>
+          <span>{{ i18n.t('roles.profile.accountCreated') }}</span>
           <strong>{{ user.createdAt | date:'mediumDate' }}</strong>
         </div>
       </div>
@@ -52,9 +52,9 @@
 
     <section class="details-card church-card">
       <div class="card-heading">
-        <h2>Church Membership</h2>
+        <h2>{{ i18n.t('roles.profile.churchMembership') }}</h2>
         <span [class.active]="membership.membershipStatus === 'active'">
-          {{ membership.membershipStatus | titlecase }}
+          {{ statusLabel(membership.membershipStatus) }}
         </span>
       </div>
 
@@ -63,7 +63,7 @@
           <img
             *ngIf="membership.church.logoUrl"
             [src]="membership.church.logoUrl"
-            [alt]="membership.church.name + ' logo'"
+            [alt]="membership.church.name + ' ' + i18n.t('common.logo')"
           />
           <span *ngIf="!membership.church.logoUrl">
             {{ membership.church.name.charAt(0).toUpperCase() }}
@@ -72,23 +72,23 @@
 
         <div>
           <h3>{{ membership.church.name }}</h3>
-          <p>Church code: {{ membership.church.code }}</p>
+          <p>{{ i18n.t('roles.profile.churchCode', { code: membership.church.code }) }}</p>
         </div>
       </div>
 
       <div class="details-grid membership-details">
         <div class="detail-item">
-          <span>Member Number</span>
-          <strong>{{ membership.memberNumber || 'Not assigned' }}</strong>
+          <span>{{ i18n.t('roles.shared.memberNumber') }}</span>
+          <strong>{{ membership.memberNumber || i18n.t('roles.profile.notAssigned') }}</strong>
         </div>
 
         <div class="detail-item">
-          <span>Active Workspace</span>
+          <span>{{ i18n.t('roles.profile.activeWorkspace') }}</span>
           <strong>{{ formatRole(activeRole || '') }}</strong>
         </div>
 
         <div class="detail-item full-width">
-          <span>Assigned Roles</span>
+          <span>{{ i18n.t('roles.profile.assignedRoles') }}</span>
           <div class="role-list">
             <span *ngFor="let role of membership.roles">
               {{ formatRole(role) }}
@@ -101,8 +101,8 @@
 
   <ng-template #unavailable>
     <div class="profile-unavailable">
-      <h2>Profile unavailable</h2>
-      <p>Select an active church workspace to view your profile.</p>
+      <h2>{{ i18n.t('roles.profile.unavailableTitle') }}</h2>
+      <p>{{ i18n.t('roles.profile.unavailableText') }}</p>
     </div>
   </ng-template>
 </div>
