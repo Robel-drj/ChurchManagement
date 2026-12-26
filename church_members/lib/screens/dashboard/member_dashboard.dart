@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/network/api_exceptions.dart';
+import '../../data/daily_verses.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/user_model.dart';
 import '../../services/auth_service.dart';
@@ -406,6 +407,14 @@ class _HomeTab extends StatelessWidget {
               ),
             )
           else ...[
+            // Verse of the Day (Design A)
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16, 14, 16, 4),
+                child: _VerseOfDayCard(),
+              ),
+            ),
+
             // Horizontal "Stories / Upcoming Events" Strip
             SliverToBoxAdapter(
               child: Container(
@@ -418,6 +427,15 @@ class _HomeTab extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 18),
                       child: Row(
                         children: [
+                          Container(
+                            width: 4,
+                            height: 18,
+                            decoration: BoxDecoration(
+                              gradient: AppColors.primaryGradient,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                          const SizedBox(width: 9),
                            Text(
                             'Upcoming Gatherings',
                             style: TextStyle(
@@ -448,15 +466,15 @@ class _HomeTab extends StatelessWidget {
                       builder: (context, snapshot) {
                         if (snapshot.connectionState == ConnectionState.waiting) {
                           return SizedBox(
-                            height: 112,
+                            height: 124,
                             child: ListView.separated(
                               scrollDirection: Axis.horizontal,
                               padding: const EdgeInsets.symmetric(horizontal: 18),
                               itemCount: 3,
                               separatorBuilder: (_, _) => const SizedBox(width: 12),
                               itemBuilder: (_, _) => const _Placeholder(
-                                width: 220,
-                                height: 112,
+                                width: 248,
+                                height: 124,
                                 radius: 18,
                               ),
                             ),
@@ -495,7 +513,7 @@ class _HomeTab extends StatelessWidget {
                         }
 
                         return SizedBox(
-                          height: 116,
+                          height: 124,
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
                             padding: const EdgeInsets.symmetric(horizontal: 18),
@@ -522,6 +540,15 @@ class _HomeTab extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
                 child: Row(
                   children: [
+                    Container(
+                      width: 4,
+                      height: 18,
+                      decoration: BoxDecoration(
+                        gradient: AppColors.primaryGradient,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                    const SizedBox(width: 9),
                      Text(
                       'Community Feed',
                       style: TextStyle(
@@ -603,6 +630,88 @@ class _HomeTab extends StatelessWidget {
   }
 }
 
+class _VerseOfDayCard extends StatelessWidget {
+  const _VerseOfDayCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final verse = DailyVerses.today();
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      decoration: BoxDecoration(
+        gradient: AppColors.primaryGradient,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x2E4F46E5),
+            blurRadius: 18,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.menu_book_rounded,
+                color: Color(0xFFFFD98A),
+                size: 17,
+              ),
+              const SizedBox(width: 7),
+              const Text(
+                'VERSE OF THE DAY · የዕለቱ ቃል',
+                style: TextStyle(
+                  color: Color(0xFFFFD98A),
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.1,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            verse.amharic,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            verse.english,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.85),
+              fontSize: 13,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              '${verse.referenceAmharic} · ${verse.referenceEnglish}',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _SocialTopBar extends StatelessWidget {
   final UserModel user;
   final String? churchId;
@@ -661,7 +770,7 @@ class _SocialTopBar extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                _greeting(),
+                'ሰላም · ${_greeting()}',
                 style:  TextStyle(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 12,
@@ -674,7 +783,7 @@ class _SocialTopBar extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style:  TextStyle(
                   color: Theme.of(context).colorScheme.onSurface,
-                  fontSize: 19,
+                  fontSize: 21,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.4,
                 ),
@@ -732,26 +841,29 @@ class _EventStoryCard extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(18),
       child: Container(
-        width: 235,
-        padding: const EdgeInsets.all(13),
+        width: 248,
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
   color: colors.surface,
-  borderRadius: BorderRadius.circular(18),
+  borderRadius: BorderRadius.circular(20),
  border: Border.all(
   color: colors.brightness == Brightness.dark
       ? colors.outlineVariant
-      : const Color.fromARGB(255, 161, 168, 247),
+      : const Color(0xFFDCE4FF),
 ),
+ boxShadow: const [
+   BoxShadow(color: Color(0x0A101828), blurRadius: 14, offset: Offset(0, 5)),
+ ],
 ),
         child: Row(
           children: [
             // Date Pill Badge
             Container(
-              width: 50,
-              height: 64,
+              width: 54,
+              height: 70,
               decoration: BoxDecoration(
                 gradient: AppColors.primaryGradient,
-                borderRadius: BorderRadius.circular(13),
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -798,21 +910,17 @@ class _EventStoryCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      Icon(
-                        location.isNotEmpty
-                            ? Icons.location_on_rounded
-                            : Icons.schedule_rounded,
+                      const Icon(
+                        Icons.schedule_rounded,
                         size: 13,
                         color: AppColors.primary,
                       ),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          location.isNotEmpty
-                              ? location
-                              : (parsed != null
-                                  ? DateFormat('h:mm a').format(parsed)
-                                  : 'Upcoming'),
+                          parsed != null
+                              ? DateFormat('EEEE · h:mm a').format(parsed)
+                              : 'Upcoming',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style:  TextStyle(
@@ -824,6 +932,33 @@ class _EventStoryCard extends StatelessWidget {
                       ),
                     ],
                   ),
+                  if (location.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_rounded,
+                          size: 13,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            location,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -1462,7 +1597,7 @@ class _ProfileInfoRow extends StatelessWidget {
 // EXPLORE / LIST PAGE
 // ============================================================================
 
-class _DataListPage extends StatelessWidget {
+class _DataListPage extends StatefulWidget {
   final String title;
   final String subtitle;
   final IconData icon;
@@ -1482,20 +1617,76 @@ class _DataListPage extends StatelessWidget {
   });
 
   @override
+  State<_DataListPage> createState() => _DataListPageState();
+}
+
+class _DataListPageState extends State<_DataListPage> {
+  // Posts filter chip selection. 'All' shows every post; other values are
+  // real post_type values taken from the loaded posts.
+  String _selectedCategory = 'All';
+
+  String _categoryOf(dynamic item) {
+    if (item is! Map) return '';
+    final value = item['post_type'] ?? item['type'];
+    if (value == null) return '';
+    final text = value.toString().trim();
+    if (text.isEmpty) return '';
+    return text[0].toUpperCase() + text.substring(1).toLowerCase();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final type = widget.type;
     return FutureBuilder<List>(
-      future: future,
+      future: widget.future,
       builder: (context, snapshot) {
+        final items = snapshot.data ?? [];
+        final categories = <String>[];
+        if (type == 'post') {
+          for (final item in items) {
+            final category = _categoryOf(item);
+            if (category.isNotEmpty && !categories.contains(category)) {
+              categories.add(category);
+            }
+          }
+        }
+        final showChips = categories.length > 1;
+        final visibleItems =
+            (type == 'post' && _selectedCategory != 'All')
+                ? items
+                    .where((item) => _categoryOf(item) == _selectedCategory)
+                    .toList()
+                : items;
         return ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
           children: [
             _PageTitle(
               eyebrow: type == 'post' ? 'COMMUNITY STREAM' : 'GATHERINGS',
-              title: title,
-              subtitle: subtitle,
-              icon: icon,
+              title: widget.title,
+              subtitle: widget.subtitle,
+              icon: widget.icon,
             ),
+            if (showChips) ...[
+              const SizedBox(height: 14),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final category in ['All', ...categories])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: _FilterChip(
+                          label: category,
+                          selected: _selectedCategory == category,
+                          onTap: () =>
+                              setState(() => _selectedCategory = category),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 18),
             if (snapshot.connectionState == ConnectionState.waiting)
               const _LoadingCards(count: 3)
@@ -1505,7 +1696,7 @@ class _DataListPage extends StatelessWidget {
                 title: 'Unable to load',
                 message: 'Unable to load information. Please try again.',
               )
-            else if ((snapshot.data ?? []).isEmpty)
+            else if (items.isEmpty)
               _EmptyMessage(
                 icon: type == 'post'
                     ? Icons.article_outlined
@@ -1513,18 +1704,68 @@ class _DataListPage extends StatelessWidget {
                 title: type == 'post' ? 'No posts yet' : 'No events yet',
                 message: 'Nothing has been published yet.',
               )
+            else if (visibleItems.isEmpty)
+              const _EmptyMessage(
+                icon: Icons.article_outlined,
+                title: 'No posts in this category',
+                message: 'Try another category above.',
+              )
             else
-              ...(snapshot.data ?? []).map(
+              ...visibleItems.map(
                 (item) => _ContentCard(
                   data: item,
                   type: type,
-                  churchId: churchId,
-                  postService: postService,
+                  churchId: widget.churchId,
+                  postService: widget.postService,
                 ),
               ),
           ],
         );
       },
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        decoration: BoxDecoration(
+          gradient: selected ? AppColors.primaryGradient : null,
+          color: selected ? null : colors.surface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected
+                ? Colors.transparent
+                : (colors.brightness == Brightness.dark
+                    ? colors.outlineVariant
+                    : const Color(0xFFDCE4FF)),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? Colors.white : colors.onSurfaceVariant,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1544,30 +1785,28 @@ class _PageTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: colors.brightness == Brightness.dark
+              ? colors.outlineVariant
+              : const Color(0xFFDCE4FF),
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x07101828),
+            blurRadius: 16,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if (icon != null) ...[
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                gradient: AppColors.primaryGradient,
-                borderRadius: BorderRadius.circular(15),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x244F46E5),
-                    blurRadius: 14,
-                    offset: Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: Icon(icon, color: Colors.white, size: 23),
-            ),
-            const SizedBox(width: 12),
-          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1581,25 +1820,47 @@ class _PageTitle extends StatelessWidget {
                     letterSpacing: 1.1,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 Text(
                   title,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
-                      ),
+                  style: TextStyle(
+                    color: colors.onSurface,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
+                  ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 3),
                 Text(
                   subtitle,
-                  style:  TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
                     fontSize: 13,
+                    height: 1.35,
                   ),
                 ),
               ],
             ),
           ),
+          if (icon != null) ...[
+            const SizedBox(width: 14),
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                gradient: AppColors.primaryGradient,
+                borderRadius: BorderRadius.circular(17),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x244F46E5),
+                    blurRadius: 14,
+                    offset: Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Icon(icon, color: Colors.white, size: 25),
+            ),
+          ],
         ],
       ),
     );
@@ -1668,11 +1929,22 @@ class _ContentCardState extends State<_ContentCard> {
     final canLike =
         isPost && postId.isNotEmpty && churchId != null && postService != null;
 
+    if (!isPost) {
+      return _buildEventCard(
+        context,
+        title: title,
+        description: description,
+        rawDate: rawDate,
+        location: location,
+        authorName: authorName,
+      );
+    }
+
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
        border: Border.all(
   color: Theme.of(context).brightness == Brightness.dark
       ? Theme.of(context).colorScheme.outlineVariant
@@ -1708,12 +1980,16 @@ class _ContentCardState extends State<_ContentCard> {
                             ),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
-                      isPost
-                          ? Icons.church_rounded
-                          : Icons.event_available_rounded,
-                      color: Colors.white,
-                      size: 19,
+                    alignment: Alignment.center,
+                    child: Text(
+                      authorName.trim().isEmpty
+                          ? 'C'
+                          : authorName.trim()[0].toUpperCase(),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 11),
@@ -1792,7 +2068,7 @@ class _ContentCardState extends State<_ContentCard> {
                       maxLines: isPost ? 3 : null,
                       overflow: isPost ? TextOverflow.ellipsis : null,
                       style:  TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 14,
                         height: 1.5,
                       ),
@@ -1908,6 +2184,170 @@ class _ContentCardState extends State<_ContentCard> {
               const SizedBox(height: 16),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildEventCard(
+    BuildContext context, {
+    required String title,
+    required String description,
+    required String rawDate,
+    required String location,
+    required String authorName,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    final parsed = DateTime.tryParse(rawDate)?.toLocal();
+    final weekday =
+        parsed != null ? DateFormat('EEE').format(parsed).toUpperCase() : '';
+    final day = parsed != null ? DateFormat('d').format(parsed) : '•';
+    final month =
+        parsed != null ? DateFormat('MMM').format(parsed).toUpperCase() : 'SOON';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: colors.brightness == Brightness.dark
+              ? colors.outlineVariant
+              : const Color(0xFFDCE4FF),
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x07101828),
+            blurRadius: 16,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 62,
+                  height: 76,
+                  decoration: BoxDecoration(
+                    gradient: AppColors.primaryGradient,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (weekday.isNotEmpty)
+                        Text(
+                          weekday,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.85),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                      Text(
+                        day,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 26,
+                          fontWeight: FontWeight.w900,
+                          height: 1.15,
+                        ),
+                      ),
+                      Text(
+                        month,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.85),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const _TypeBadge(label: 'EVENT', isEvent: true),
+                          const Spacer(),
+                          Flexible(
+                            child: Text(
+                              authorName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: colors.onSurfaceVariant,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        title,
+                        style: TextStyle(
+                          color: colors.onSurface,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16.5,
+                          height: 1.3,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                      if (rawDate.isNotEmpty) ...[
+                        const SizedBox(height: 7),
+                        _MetadataItem(
+                          icon: Icons.schedule_rounded,
+                          label: _formatDate(rawDate),
+                        ),
+                      ],
+                      if (location.isNotEmpty) ...[
+                        const SizedBox(height: 5),
+                        _MetadataItem(
+                          icon: Icons.location_on_rounded,
+                          label: location,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (description.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Text(
+                description,
+                style: TextStyle(
+                  color: colors.onSurfaceVariant,
+                  fontSize: 14,
+                  height: 1.5,
+                ),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: ContentMediaGallery(
+              media: widget.data['media'],
+              enableDownload: false,
+              enableFullScreenImage: true,
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
       ),
     );
   }

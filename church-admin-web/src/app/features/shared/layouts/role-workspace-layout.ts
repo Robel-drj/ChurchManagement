@@ -106,6 +106,11 @@ const WORKSPACES: Record<WorkspaceRole, WorkspaceConfig> = {
         route: '/content-creator/posts',
       },
       {
+        label: 'Daily Verse / የዕለቱ ቃል',
+        icon: '✝',
+        route: '/content-creator/daily-verses',
+      },
+      {
         label: 'Events',
         icon: '▦',
         route: '/content-creator/events',

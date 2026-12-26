@@ -440,33 +440,39 @@ class _BrandHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: AppColors.primary.withValues(alpha: 0.2),
-              width: 1.5,
-            ),
-          ),
+        // Shared element: the splash church icon flies into this
+        // existing brand icon on app launch. Tag must match
+        // _brandHeroTag in main.dart. No size/color/layout change.
+        Hero(
+          tag: 'church-member-brand-icon',
           child: Container(
-            width: 68,
-            height: 68,
-            decoration: const BoxDecoration(
-              gradient: AppColors.primaryGradient,
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Color(0x384F46E5),
-                  blurRadius: 20,
-                  offset: Offset(0, 8),
-                ),
-              ],
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.2),
+                width: 1.5,
+              ),
             ),
-            child: const Icon(
-              Icons.church_rounded,
-              size: 34,
-              color: Colors.white,
+            child: Container(
+              width: 68,
+              height: 68,
+              decoration: const BoxDecoration(
+                gradient: AppColors.primaryGradient,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x384F46E5),
+                    blurRadius: 20,
+                    offset: Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.church_rounded,
+                size: 34,
+                color: Colors.white,
+              ),
             ),
           ),
         ),

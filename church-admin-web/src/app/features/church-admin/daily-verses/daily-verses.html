@@ -1,0 +1,206 @@
+
+<div class="daily-verses-page">
+
+  <div class="page-header">
+    <div>
+      <h1>Daily Verse / የዕለቱ ቃል</h1>
+      <p>Add the verse members see each day, in Amharic, English, or both.</p>
+    </div>
+
+    <button class="primary-btn" (click)="openCreateForm()">
+      + Add Daily Verse
+    </button>
+  </div>
+
+  <div class="alert success" *ngIf="successMessage && !showForm">
+    {{ successMessage }}
+  </div>
+
+  <div class="alert error" *ngIf="errorMessage && !showForm">
+    {{ errorMessage }}
+  </div>
+
+  <div class="verses-card">
+
+    <div class="loading-state" *ngIf="loading">
+      Loading daily verses...
+    </div>
+
+    <div class="empty-state"
+         *ngIf="!loading && verses.length === 0">
+      <div class="empty-icon">✝</div>
+      <h3>No daily verses yet</h3>
+      <p>Add today's verse to get started.</p>
+      <button class="primary-btn" (click)="openCreateForm()">
+        Add Daily Verse
+      </button>
+    </div>
+
+    <div class="verse-list"
+         *ngIf="!loading && verses.length > 0">
+
+      <div class="verse-row"
+           [class.today-row]="isToday(verse)"
+           *ngFor="let verse of verses; trackBy: trackByVerse">
+
+        <div class="verse-date-box">
+          <span class="month">
+            {{ verseDateValue(verse) | date:'MMM' }}
+          </span>
+          <span class="day">
+            {{ verseDateValue(verse) | date:'dd' }}
+          </span>
+          <span class="year">
+            {{ verseDateValue(verse) | date:'yyyy' }}
+          </span>
+        </div>
+
+        <div class="verse-info">
+          <p class="verse-date">
+            {{ verseDateValue(verse) | date:'EEEE, MMM d, yyyy' }}
+          </p>
+
+          <div class="verse-text" *ngIf="verse.amharicText">
+            <p>{{ verse.amharicText }}</p>
+            <span class="verse-reference" *ngIf="verse.referenceAmharic">
+              {{ verse.referenceAmharic }}
+            </span>
+          </div>
+
+          <div class="verse-text" *ngIf="verse.englishText">
+            <p>{{ verse.englishText }}</p>
+            <span class="verse-reference" *ngIf="verse.referenceEnglish">
+              {{ verse.referenceEnglish }}
+            </span>
+          </div>
+        </div>
+
+        <div class="verse-actions">
+          <span class="today-badge" *ngIf="isToday(verse)">
+            Today / ዛሬ
+          </span>
+
+          <button class="secondary-btn"
+                  (click)="openEditForm(verse)">
+            Edit
+          </button>
+
+          <button class="danger-btn"
+                  [disabled]="deletingId === verse.id"
+                  (click)="deleteVerse(verse)">
+            {{ deletingId === verse.id ? 'Deleting...' : 'Delete' }}
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- CREATE / EDIT DAILY VERSE MODAL -->
+
+  <div class="modal-overlay"
+       *ngIf="showForm"
+       (click)="closeForm()">
+
+    <div class="modal-card"
+         (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <div>
+          <h2>{{ editing ? 'Edit Daily Verse' : 'Add Daily Verse' }}</h2>
+          <p>Enter the verse in Amharic, English, or both.</p>
+        </div>
+
+        <button class="close-btn"
+                type="button"
+                (click)="closeForm()">×</button>
+      </div>
+
+      <div class="alert error" *ngIf="errorMessage">
+        {{ errorMessage }}
+      </div>
+
+      <form (ngSubmit)="saveVerse()">
+
+        <div class="form-group">
+          <label>Verse Date *</label>
+
+          <input
+            type="date"
+            name="verseDate"
+            [(ngModel)]="form.verseDate"
+            required />
+        </div>
+
+        <div class="form-group">
+          <label>Amharic Verse / የአማርኛ ቃል</label>
+
+          <textarea
+            name="amharicText"
+            rows="4"
+            [(ngModel)]="form.amharicText"
+            placeholder="የዕለቱን ቃል በአማርኛ ይጻፉ...">
+          </textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Amharic Reference / ማጣቀሻ</label>
+
+          <input
+            type="text"
+            name="referenceAmharic"
+            [(ngModel)]="form.referenceAmharic"
+            maxlength="200"
+            placeholder="ለምሳሌ፦ መዝሙር 23፥1" />
+        </div>
+
+        <div class="form-group">
+          <label>English Verse</label>
+
+          <textarea
+            name="englishText"
+            rows="4"
+            [(ngModel)]="form.englishText"
+            placeholder="Write the verse in English...">
+          </textarea>
+        </div>
+
+        <div class="form-group">
+          <label>English Reference</label>
+
+          <input
+            type="text"
+            name="referenceEnglish"
+            [(ngModel)]="form.referenceEnglish"
+            maxlength="200"
+            placeholder="For example: Psalm 23:1" />
+        </div>
+
+        <p class="form-note">
+          One verse per date. Each language you fill in needs its reference.
+        </p>
+
+        <div class="modal-actions">
+          <button class="secondary-btn"
+                  type="button"
+                  [disabled]="saving"
+                  (click)="closeForm()">
+            Cancel
+          </button>
+
+          <button class="primary-btn"
+                  type="submit"
+                  [disabled]="saving">
+            {{ saving ? 'Saving...' : (editing ? 'Update Verse' : 'Save Verse') }}
+          </button>
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+</div>

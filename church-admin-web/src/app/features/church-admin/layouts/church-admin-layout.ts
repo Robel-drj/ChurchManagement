@@ -152,6 +152,11 @@ export class ChurchAdminLayout implements OnInit {
           route: '/church-admin/content',
         },
         {
+          label: 'Daily Verse / የዕለቱ ቃል',
+          icon: '✝',
+          route: '/church-admin/daily-verses',
+        },
+        {
           label: 'Events',
           icon: '▦',
           route: '/church-admin/events',

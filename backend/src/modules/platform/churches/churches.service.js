@@ -458,6 +458,11 @@ const PERMISSIONS = [
   ["content.delete", "Delete church content."],
   ["media.upload", "Upload content media."],
 
+  ["daily_verses.read_published", "View the daily verse."],
+  ["daily_verses.create", "Create daily verses."],
+  ["daily_verses.update", "Update daily verses."],
+  ["daily_verses.delete", "Delete daily verses."],
+
   ["events.read_published", "View published church events."],
   ["events.create", "Create church events."],
   ["events.update", "Update church events."],
@@ -480,6 +485,7 @@ const ROLE_PERMISSIONS = {
     "finance.payment_methods.read",
     "finance.contribution.create_self",
 "finance.contribution.read_own",
+    "daily_verses.read_published",
   ],
 
   secretary: [
@@ -487,6 +493,7 @@ const ROLE_PERMISSIONS = {
     "members.read",
     "members.create",
     "members.update",
+    "daily_verses.read_published",
   ],
 
   content_creator: [
@@ -502,6 +509,10 @@ const ROLE_PERMISSIONS = {
     "events.update",
     "events.publish",
     "events.delete",
+    "daily_verses.read_published",
+    "daily_verses.create",
+    "daily_verses.update",
+    "daily_verses.delete",
   ],
 
   member: [
@@ -509,6 +520,7 @@ const ROLE_PERMISSIONS = {
     "content.read_published",
     "events.read_published",
     "finance.payment_methods.read",
+    "daily_verses.read_published",
   ],
 };
 

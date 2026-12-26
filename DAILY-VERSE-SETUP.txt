@@ -1,0 +1,75 @@
+DAILY VERSE - STAGE 2 SETUP (backend + admin web)
+=================================================
+Church admin + content creator can add a verse for a date.
+Members will see it in the app in Stage 3 (not connected yet).
+If no verse is added for today, the app keeps using the automatic
+52 verses. Platform admin cannot see or add church verses.
+
+FILES IN THIS PACKAGE (15 files + this note)
+--------------------------------------------
+Backend (new folder backend/src/modules/daily-verses/):
+  daily-verses.routes.js / .controller.js / .service.js / .validation.js
+  backend/migrations/008_daily_verses.sql        (new table + permissions)
+  backend/src/app.js                             (changed: +2 lines, mount)
+  backend/src/modules/platform/churches/churches.service.js
+                                                 (changed: +13 lines, new
+                                                  daily_verses permissions for
+                                                  new churches only)
+  backend/test/daily-verses/daily-verses.test.js (new tests)
+Admin web (new folder features/church-admin/daily-verses/):
+  daily-verses.ts / .html / .scss                (page)
+  church-admin-web/src/app/core/service/daily-verse.service.ts (new)
+  church-admin-web/src/app/app.routes.ts         (changed: 2 routes added)
+  .../church-admin/layouts/church-admin-layout.ts (changed: menu entry)
+  .../shared/layouts/role-workspace-layout.ts     (changed: menu entry,
+                                                  content creator only)
+
+STEP 1 - DATABASE FIRST (Supabase)
+----------------------------------
+1. Open Supabase SQL Editor for the Church database.
+2. Open backend/migrations/008_daily_verses.sql, copy all, paste, Run.
+3. You should see success. It creates table daily_verses and adds the
+   daily_verses permissions to all existing churches.
+   Run this BEFORE deploying the backend, or existing churches get 403.
+
+STEP 2 - COMMIT AND PUSH
+------------------------
+Stage only these paths (auth.validation.js stays unstaged):
+
+  git add -- DAILY-VERSE-SETUP.txt backend/migrations/008_daily_verses.sql backend/src/app.js backend/src/modules/daily-verses backend/src/modules/platform/churches/churches.service.js backend/test/daily-verses church-admin-web/src/app/app.routes.ts church-admin-web/src/app/core/service/daily-verse.service.ts church-admin-web/src/app/features/church-admin/daily-verses church-admin-web/src/app/features/church-admin/layouts/church-admin-layout.ts church-admin-web/src/app/features/shared/layouts/role-workspace-layout.ts
+  git status --short
+  git commit -m "Add daily verse admin for church admin and content creator"
+  git push
+
+STEP 3 - DEPLOY
+---------------
+1. Render backend: wait until Live.
+2. Vercel church-management-admin: wait until Ready.
+   (Ignore the duplicate church-management Vercel project error.)
+3. Open https://church-management-admin.vercel.app and press Ctrl+F5.
+
+STEP 4 - TEST
+-------------
+As church admin:
+1. Login, open Daily Verse / የዕለቱ ቃል in the menu (Content & Activities).
+2. Add verse for today: Amharic + reference, English + reference. Save.
+3. It shows in the list with Today badge. Edit it, save again.
+4. Add another verse for the same date: you must see the error
+   "A daily verse already exists for this date in this church."
+5. Add a verse for tomorrow. Delete it (confirm). It disappears.
+As content creator:
+6. Login, menu shows Daily Verse. Add/edit/delete works the same.
+As member / secretary / money collector:
+7. No Daily Verse menu. They cannot add verses (backend blocks it too).
+As platform admin:
+8. No access to church verses at all. That is correct.
+
+Note: the mobile app does not show the admin verse yet. Stage 3 connects
+the app: server verse for today first, automatic 52 verse if none.
+
+ROLLBACK
+--------
+- Fast: redeploy the previous backend + admin web version, or revert
+  this commit and push. The daily_verses table can stay in the database,
+  unused, no data is deleted.
+- Menu/route disappear with the old admin web. Nothing else changes.

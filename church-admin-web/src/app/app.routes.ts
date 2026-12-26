@@ -206,6 +206,16 @@ export const routes: Routes = [
             .then((m) => m.Content),
       },
       {
+        path: 'daily-verses',
+        loadComponent: () =>
+          import('./features/church-admin/daily-verses/daily-verses')
+            .then((m) => m.DailyVerses),
+        data: {
+          title: 'Daily Verse',
+          description: 'Add and manage the daily verse shown to members.',
+        },
+      },
+      {
         path: 'staff',
         loadComponent: () =>
           import('./features/church-admin/staff/staff')
@@ -354,6 +364,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/church-admin/content/content')
             .then((m) => m.Content),
+      },
+      {
+        path: 'daily-verses',
+        loadComponent: () =>
+          import('./features/church-admin/daily-verses/daily-verses')
+            .then((m) => m.DailyVerses),
       },
       {
         path: 'events',
