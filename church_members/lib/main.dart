@@ -19,9 +19,12 @@ import 'services/notification_service.dart';
 import 'services/payment_service.dart';
 import 'services/post_service.dart';
 import 'core/theme/theme_settings.dart';
+import 'i18n/app_language.dart';
+import 'i18n/language_service.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await loadThemeSetting();
+  await loadLanguageSetting();
 
   // Your existing tokenStorage and service setup continues here.
   WidgetsFlutterBinding.ensureInitialized();
@@ -76,16 +79,24 @@ class ChurchMemberApp extends StatelessWidget {
 
   @override
 Widget build(BuildContext context) {
-  return ValueListenableBuilder<bool>(
-    valueListenable: darkModeEnabled,
-    builder: (context, enabled, child) {
-      return MaterialApp(
-        title: 'Church Member',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
-        darkTheme: AppTheme.darkTheme,
-        themeMode: enabled ? ThemeMode.dark : ThemeMode.light,
-        home: child,
+  // Rebuilds the whole app instantly when the language changes in
+  // Settings, the same way dark mode already works.
+  return ValueListenableBuilder<AppLanguage>(
+    valueListenable: appLanguage,
+    builder: (context, language, child) {
+      return ValueListenableBuilder<bool>(
+        valueListenable: darkModeEnabled,
+        builder: (context, enabled, child) {
+          return MaterialApp(
+            title: 'Church Member',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: enabled ? ThemeMode.dark : ThemeMode.light,
+            home: child,
+          );
+        },
+        child: child,
       );
     },
     child: _SessionGate(

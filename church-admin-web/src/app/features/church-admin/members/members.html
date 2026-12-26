@@ -60,6 +60,30 @@
       </div>
     </div>
 
+    <div *ngIf="isSecretary" class="export-bar">
+      <p class="export-note">{{ i18n.t('churchAdmin.members.exportNote') }}</p>
+
+      <div class="export-actions">
+        <button
+          class="export-btn"
+          type="button"
+          [disabled]="exportingCsv || preparingPrint"
+          (click)="exportMembersCsv()"
+        >
+          {{ exportingCsv ? i18n.t('churchAdmin.members.exporting') : i18n.t('churchAdmin.members.exportCsv') }}
+        </button>
+
+        <button
+          class="print-btn"
+          type="button"
+          [disabled]="exportingCsv || preparingPrint"
+          (click)="printMemberList()"
+        >
+          {{ preparingPrint ? i18n.t('churchAdmin.members.preparingPrint') : i18n.t('churchAdmin.members.printList') }}
+        </button>
+      </div>
+    </div>
+
     <div *ngIf="loading" class="loading-state">
       {{ i18n.t('churchAdmin.members.loading') }}
     </div>
@@ -129,6 +153,15 @@
                   (click)="openMemberDetails(member)"
                 >
                   {{ i18n.t('churchAdmin.shared.view') }}
+                </button>
+
+                <button
+                  *ngIf="isSecretary"
+                  class="id-card-btn"
+                  type="button"
+                  (click)="printMemberIdCard(member)"
+                >
+                  {{ i18n.t('churchAdmin.members.printIdCard') }}
                 </button>
 
                 <button

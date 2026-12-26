@@ -1,0 +1,16 @@
+VERSE IN BOTH LANGUAGES
+=======================
+Today's verse card now always shows:
+1. Amharic verse + Amharic reference
+2. Divider line
+3. English verse + English reference
+
+This is the same in English app language and Amharic app language.
+Card title still follows the chosen app language.
+If the church added a verse in only one language, only that language shows.
+
+TEST
+1. Extract inside ChurchManagement, tell Jolly "I extracted it".
+2. Run the app again.
+3. Home: verse card shows Amharic first, English below.
+4. Change language English <-> Amharic: verse stays both languages.

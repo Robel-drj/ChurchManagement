@@ -22,6 +22,8 @@ import '../posts/post_details_screen.dart';
 import 'member_payments_page.dart';
 import 'notification_bell_button.dart';
 import '../../core/theme/theme_settings.dart';
+import '../../i18n/app_language.dart';
+import '../../i18n/language_service.dart';
 import 'package:iconsax/iconsax.dart';
 class MemberDashboard extends StatefulWidget {
   final UserModel user;
@@ -110,7 +112,7 @@ class _MemberDashboardState extends State<MemberDashboard> {
 
       setState(() => _uploadedPhotoUrl = url);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profile picture updated.')),
+        SnackBar(content: Text(tr('profile.pictureUpdated'))),
       );
     } on ApiException catch (error) {
       if (!mounted) return;
@@ -120,7 +122,7 @@ class _MemberDashboardState extends State<MemberDashboard> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not change your profile picture.')),
+        SnackBar(content: Text(tr('profile.pictureChangeFailed'))),
       );
     } finally {
       if (mounted) setState(() => _uploadingPhoto = false);
@@ -162,7 +164,7 @@ class _MemberDashboardState extends State<MemberDashboard> {
     if (!mounted || changed != true) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Password changed successfully.')),
+      SnackBar(content: Text(tr('profile.passwordChanged'))),
     );
   }
 
@@ -244,29 +246,29 @@ class _ModernBottomNav extends StatelessWidget {
   const _ModernBottomNav({required this.selectedIndex, required this.onTap});
 
 static const _items = [
-    (icon: Iconsax.home_2, active: Iconsax.home_25, label: 'Feed', gap: 7.0),
+    (icon: Iconsax.home_2, active: Iconsax.home_25, labelKey: 'nav.feed', gap: 7.0),
     (
       icon: Iconsax.document_text,
       active: Iconsax.document_text5,
-      label: 'Posts',
+      labelKey: 'nav.posts',
       gap: 7.0,
     ),
     (
       icon: Iconsax.calendar_1,
       active: Iconsax.calendar5,
-      label: 'Events',
+      labelKey: 'nav.events',
       gap: 7.0,
     ),
     (
       icon: Iconsax.wallet_2,
       active: Iconsax.wallet_3,
-      label: 'Giving',
+      labelKey: 'nav.giving',
       gap: 3.0,
     ),
     (
       icon: Iconsax.user,
       active: Iconsax.user_octagon,
-      label: 'Profile',
+      labelKey: 'nav.profile',
       gap: 7.0,
     ),
   ];
@@ -342,7 +344,7 @@ static const _items = [
                                 child: Padding(
                                   padding: const EdgeInsets.only(left: 7),
                                   child: Text(
-                                    item.label,
+                                    tr(item.labelKey),
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 12.5,
@@ -427,15 +429,15 @@ class _HomeTab extends StatelessWidget {
           ),
 
           if (churchId == null)
-            const SliverFillRemaining(
+            SliverFillRemaining(
               hasScrollBody: false,
               child: Padding(
                 padding: EdgeInsets.all(20),
                 child: Center(
                   child: _EmptyMessage(
                     icon: Icons.link_off_rounded,
-                    title: 'No active membership',
-                    message: 'No active church membership was found.',
+                    title: tr('membership.noActive'),
+                    message: tr('membership.noActiveMessage'),
                   ),
                 ),
               ),
@@ -471,7 +473,7 @@ class _HomeTab extends StatelessWidget {
                           ),
                           const SizedBox(width: 9),
                            Text(
-                            'Upcoming Gatherings',
+                            tr('home.upcomingGatherings'),
                             style: TextStyle(
                               color: Theme.of(context).colorScheme.onSurface,
                               fontSize: 15,
@@ -482,8 +484,8 @@ class _HomeTab extends StatelessWidget {
                           const Spacer(),
                           GestureDetector(
                             onTap: onViewAllEvents,
-                            child: const Text(
-                              'See all',
+                            child: Text(
+                              tr('home.seeAll'),
                               style: TextStyle(
                                 color: AppColors.primary,
                                 fontSize: 13,
@@ -533,7 +535,7 @@ class _HomeTab extends StatelessWidget {
                                   ),
                                   SizedBox(width: 10),
                                   Text(
-                                    'No upcoming events scheduled yet.',
+                                    tr('home.noUpcomingEvents'),
                                     style: TextStyle(
                                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                                       fontSize: 13,
@@ -584,7 +586,7 @@ class _HomeTab extends StatelessWidget {
                     ),
                     const SizedBox(width: 9),
                      Text(
-                      'Community Feed',
+                      tr('home.communityFeed'),
                       style: TextStyle(
                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 16,
@@ -595,8 +597,8 @@ class _HomeTab extends StatelessWidget {
                     const Spacer(),
                     GestureDetector(
                       onTap: onViewAllPosts,
-                      child: const Text(
-                        'View all posts',
+                      child: Text(
+                        tr('home.viewAllPosts'),
                         style: TextStyle(
                           color: AppColors.primary,
                           fontSize: 13,
@@ -621,21 +623,21 @@ class _HomeTab extends StatelessWidget {
                     );
                   }
                   if (snapshot.hasError) {
-                    return const SliverToBoxAdapter(
+                    return SliverToBoxAdapter(
                       child: _EmptyMessage(
                         icon: Icons.cloud_off_outlined,
-                        title: 'Feed unavailable',
-                        message: 'Could not load the latest posts.',
+                        title: tr('home.feedUnavailable'),
+                        message: tr('home.feedUnavailableMessage'),
                       ),
                     );
                   }
                   final posts = snapshot.data ?? [];
                   if (posts.isEmpty) {
-                    return const SliverToBoxAdapter(
+                    return SliverToBoxAdapter(
                       child: _EmptyMessage(
                         icon: Icons.dynamic_feed_outlined,
-                        title: 'Your feed is quiet',
-                        message: 'There are no published posts yet.',
+                        title: tr('home.feedQuiet'),
+                        message: tr('home.feedQuietMessage'),
                       ),
                     );
                   }
@@ -673,10 +675,13 @@ class _VerseOfDayCard extends StatelessWidget {
   Widget build(BuildContext context) {
     // Church-added verse for today wins; otherwise the automatic verse.
     final verse = DailyVerses.today(serverVerse: serverVerse);
-    final references = [
-      verse.referenceAmharic,
-      verse.referenceEnglish,
-    ].where((reference) => reference.isNotEmpty).join(' · ');
+    // The verse always shows in both languages, whatever language the
+    // app is set to: Amharic first, then English. When the church added
+    // a verse in only one language, only that language is shown.
+    final hasAmharic =
+        verse.amharic.isNotEmpty || verse.referenceAmharic.isNotEmpty;
+    final hasEnglish =
+        verse.english.isNotEmpty || verse.referenceEnglish.isNotEmpty;
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       decoration: BoxDecoration(
@@ -701,8 +706,8 @@ class _VerseOfDayCard extends StatelessWidget {
                 size: 17,
               ),
               const SizedBox(width: 7),
-              const Text(
-                'VERSE OF THE DAY · የዕለቱ ቃል',
+              Text(
+                tr('home.verseOfTheDay'),
                 style: TextStyle(
                   color: Color(0xFFFFD98A),
                   fontSize: 10.5,
@@ -712,48 +717,70 @@ class _VerseOfDayCard extends StatelessWidget {
               ),
             ],
           ),
-          if (verse.amharic.isNotEmpty) ...[
+          if (hasAmharic) ...[
             const SizedBox(height: 10),
-            Text(
-              verse.amharic,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                height: 1.45,
-              ),
-            ),
-          ],
-          if (verse.english.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(
-              verse.english,
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.85),
-                fontSize: 13,
-                height: 1.4,
-              ),
-            ),
-          ],
-          if (references.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                references,
+            if (verse.amharic.isNotEmpty)
+              Text(
+                verse.amharic,
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 10.5,
+                  fontSize: 17,
                   fontWeight: FontWeight.w700,
+                  height: 1.45,
                 ),
               ),
-            ),
+            if (verse.referenceAmharic.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              _VerseReferenceChip(reference: verse.referenceAmharic),
+            ],
+          ],
+          if (hasAmharic && hasEnglish) ...[
+            const SizedBox(height: 14),
+            Container(height: 1, color: Colors.white.withValues(alpha: 0.25)),
+          ],
+          if (hasEnglish) ...[
+            const SizedBox(height: 12),
+            if (verse.english.isNotEmpty)
+              Text(
+                verse.english,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  height: 1.45,
+                ),
+              ),
+            if (verse.referenceEnglish.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              _VerseReferenceChip(reference: verse.referenceEnglish),
+            ],
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _VerseReferenceChip extends StatelessWidget {
+  final String reference;
+
+  const _VerseReferenceChip({required this.reference});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        reference,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 10.5,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
@@ -817,7 +844,7 @@ class _SocialTopBar extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'ሰላም · ${_greeting()}',
+                _greeting(),
                 style:  TextStyle(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 12,
@@ -869,7 +896,7 @@ class _EventStoryCard extends StatelessWidget {
     final title = _firstValue(
       event,
       ['title', 'event_title', 'name'],
-      'Church Event',
+      tr('home.churchEvent'),
     );
     final rawDate = _firstValue(
       event,
@@ -881,7 +908,7 @@ class _EventStoryCard extends StatelessWidget {
 
     final monthStr = parsed != null
         ? DateFormat('MMM').format(parsed).toUpperCase()
-        : 'SOON';
+        : tr('home.soon');
     final dayStr = parsed != null ? DateFormat('d').format(parsed) : '•';
 
     return InkWell(
@@ -967,7 +994,7 @@ class _EventStoryCard extends StatelessWidget {
                         child: Text(
                           parsed != null
                               ? DateFormat('EEEE · h:mm a').format(parsed)
-                              : 'Upcoming',
+                              : tr('home.upcoming'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style:  TextStyle(
@@ -1029,18 +1056,18 @@ class _PostsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (churchId == null) {
-      return const _CenteredEmpty(
+      return _CenteredEmpty(
         child: _EmptyMessage(
           icon: Icons.link_off_rounded,
-          title: 'No active membership',
-          message: 'No active church membership was found.',
+          title: tr('membership.noActive'),
+          message: tr('membership.noActiveMessage'),
         ),
       );
     }
 
     return _DataListPage(
-      title: 'Explore Posts',
-      subtitle: 'Messages, news, and inspiration from your church.',
+      title: tr('posts.title'),
+      subtitle: tr('posts.subtitle'),
       icon: Icons.explore_rounded,
       future: postService.getPublishedPosts(churchId!),
       type: 'post',
@@ -1065,11 +1092,11 @@ const _EventsTab({
   @override
   Widget build(BuildContext context) {
     if (churchId == null) {
-      return const _CenteredEmpty(
+      return _CenteredEmpty(
         child: _EmptyMessage(
           icon: Icons.link_off_rounded,
-          title: 'No active membership',
-          message: 'No active church membership was found.',
+          title: tr('membership.noActive'),
+          message: tr('membership.noActiveMessage'),
         ),
       );
     }
@@ -1080,15 +1107,15 @@ const _EventsTab({
     Padding(
       padding: const EdgeInsets.only(left: 8, top: 4),
       child: IconButton(
-        tooltip: 'Back to Feed',
+        tooltip: tr('events.backToFeed'),
         icon: const Icon(Icons.arrow_back),
         onPressed: onBack,
       ),
     ),
     Expanded(
       child: _DataListPage(
-        title: 'Church Events',
-        subtitle: 'Discover what is happening in your church community.',
+        title: tr('events.title'),
+        subtitle: tr('events.subtitle'),
         icon: Icons.calendar_month_rounded,
         future: eventService.getPublishedEvents(churchId!),
         type: 'event',
@@ -1108,11 +1135,11 @@ class _PaymentsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (churchId == null) {
-      return const _CenteredEmpty(
+      return _CenteredEmpty(
         child: _EmptyMessage(
           icon: Icons.link_off_rounded,
-          title: 'No active membership',
-          message: 'No active church membership was found.',
+          title: tr('membership.noActive'),
+          message: tr('membership.noActiveMessage'),
         ),
       );
     }
@@ -1168,10 +1195,10 @@ class _ProfileTab extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 4),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Text(
-                    'Account Settings',
+                    tr('settings.title'),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
@@ -1199,8 +1226,8 @@ class _ProfileTab extends StatelessWidget {
           size: 20,
         ),
       ),
-      title: const Text(
-        'Dark Mode',
+      title: Text(
+        tr('settings.darkMode'),
         style: TextStyle(fontWeight: FontWeight.w600),
       ),
       value: enabled,
@@ -1208,6 +1235,33 @@ class _ProfileTab extends StatelessWidget {
     );
   },
 ),
+                ValueListenableBuilder<AppLanguage>(
+                  valueListenable: appLanguage,
+                  builder: (context, language, child) {
+                    final colors = Theme.of(context).colorScheme;
+                    return ListTile(
+                      leading: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: colors.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          Icons.language_rounded,
+                          color: colors.primary,
+                          size: 20,
+                        ),
+                      ),
+                      title: Text(
+                        tr('settings.language'),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(language.nativeName),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => _openLanguagePicker(sheetContext),
+                    );
+                  },
+                ),
                 ListTile(
                   leading: Container(
                     padding: const EdgeInsets.all(8),
@@ -1223,8 +1277,8 @@ class _ProfileTab extends StatelessWidget {
                   ),
                   title: Text(
                     uploadingPhoto
-                        ? 'Uploading picture…'
-                        : 'Change Profile Picture',
+                        ? tr('settings.uploadingPicture')
+                        : tr('settings.changePicture'),
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   enabled: changePhoto != null && !uploadingPhoto,
@@ -1252,8 +1306,8 @@ class _ProfileTab extends StatelessWidget {
                       size: 20,
                     ),
                   ),
-                  title: const Text(
-                    'Change Password',
+                  title: Text(
+                    tr('settings.changePassword'),
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   onTap: () {
@@ -1278,8 +1332,8 @@ class _ProfileTab extends StatelessWidget {
                       size: 20,
                     ),
                   ),
-                  title: const Text(
-                    'Sign Out',
+                  title: Text(
+                    tr('settings.signOut'),
                     style: TextStyle(
                       color: Color(0xFFDC2626),
                       fontWeight: FontWeight.w700,
@@ -1288,6 +1342,91 @@ class _ProfileTab extends StatelessWidget {
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     onLogout();
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _openLanguagePicker(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        side: BorderSide(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Theme.of(context).colorScheme.outlineVariant
+              : const Color(0xFFDCE4FF),
+        ),
+      ),
+      builder: (pickerContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(
+                    tr('settings.language'),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                ValueListenableBuilder<AppLanguage>(
+                  valueListenable: appLanguage,
+                  builder: (context, selected, child) {
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final language in AppLanguage.values)
+                          ListTile(
+                            leading: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Icon(
+                                Icons.language_rounded,
+                                color: AppColors.primary,
+                                size: 20,
+                              ),
+                            ),
+                            title: Text(
+                              language.nativeName,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: Text(language.englishName),
+                            trailing: language == selected
+                                ? const Icon(
+                                    Icons.check_circle_rounded,
+                                    color: AppColors.primary,
+                                  )
+                                : const Icon(
+                                    Icons.radio_button_unchecked_rounded,
+                                  ),
+                            onTap: () {
+                              setAppLanguage(language);
+                              Navigator.of(pickerContext).pop();
+                            },
+                          ),
+                      ],
+                    );
                   },
                 ),
               ],
@@ -1405,7 +1544,7 @@ children: [
                                   ),
                                 )
                               :  IconButton(
-    tooltip: 'Change profile picture',
+    tooltip: tr('profile.changePicture'),
     onPressed: onChangePhoto,
     padding: EdgeInsets.zero,
     icon: const Icon(
@@ -1457,7 +1596,10 @@ children: [
                     ),
                     const SizedBox(width: 5),
                     Text(
-                      '${_titleCase(user.accountStatus)} Member',
+                      tr(
+                        'profile.memberStatus',
+                        params: {'status': _statusLabel(user.accountStatus)},
+                      ),
                       style: const TextStyle(
                         color: AppColors.primary,
                         fontSize: 12,
@@ -1480,7 +1622,7 @@ children: [
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
                Text(
-                'About',
+                tr('profile.about'),
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 15,
@@ -1502,26 +1644,26 @@ children: [
                   children: [
                     _ProfileInfoRow(
                       icon: Icons.person_outline_rounded,
-                      label: 'Full name',
+                      label: tr('profile.fullName'),
                       value: user.fullName,
                     ),
                     const Divider(height: 1, indent: 68),
                     _ProfileInfoRow(
                       icon: Icons.phone_outlined,
-                      label: 'Phone',
+                      label: tr('profile.phone'),
                       value: user.phone,
                     ),
                     const Divider(height: 1, indent: 68),
                     _ProfileInfoRow(
                       icon: Icons.email_outlined,
-                      label: 'Email',
-                      value: user.email ?? 'Not provided',
+                      label: tr('profile.email'),
+                      value: user.email ?? tr('profile.notProvided'),
                     ),
                     const Divider(height: 1, indent: 68),
                     _ProfileInfoRow(
                       icon: Icons.verified_user_outlined,
-                      label: 'Account status',
-                      value: _titleCase(user.accountStatus),
+                      label: tr('profile.accountStatus'),
+                      value: _statusLabel(user.accountStatus),
                       valueColor: user.accountStatus.toLowerCase() == 'active'
                           ? AppColors.success
                           : Theme.of(context).colorScheme.onSurfaceVariant,
@@ -1547,8 +1689,8 @@ children: [
                   ),
                   onPressed: () => _openSettings(context),
                   icon: const Icon(Icons.settings_outlined, size: 20),
-                  label: const Text(
-                    'Manage Account & Settings',
+                  label: Text(
+                    tr('profile.manageSettings'),
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -1709,7 +1851,7 @@ class _DataListPageState extends State<_DataListPage> {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
           children: [
             _PageTitle(
-              eyebrow: type == 'post' ? 'COMMUNITY STREAM' : 'GATHERINGS',
+              eyebrow: type == 'post' ? tr('posts.eyebrow') : tr('events.eyebrow'),
               title: widget.title,
               subtitle: widget.subtitle,
               icon: widget.icon,
@@ -1724,7 +1866,7 @@ class _DataListPageState extends State<_DataListPage> {
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: _FilterChip(
-                          label: category,
+                          label: category == 'All' ? tr('common.all') : category,
                           selected: _selectedCategory == category,
                           onTap: () =>
                               setState(() => _selectedCategory = category),
@@ -1738,24 +1880,26 @@ class _DataListPageState extends State<_DataListPage> {
             if (snapshot.connectionState == ConnectionState.waiting)
               const _LoadingCards(count: 3)
             else if (snapshot.hasError)
-              const _EmptyMessage(
+              _EmptyMessage(
                 icon: Icons.cloud_off_outlined,
-                title: 'Unable to load',
-                message: 'Unable to load information. Please try again.',
+                title: tr('list.unableToLoad'),
+                message: tr('list.unableToLoadMessage'),
               )
             else if (items.isEmpty)
               _EmptyMessage(
                 icon: type == 'post'
                     ? Icons.article_outlined
                     : Icons.event_busy_outlined,
-                title: type == 'post' ? 'No posts yet' : 'No events yet',
-                message: 'Nothing has been published yet.',
+                title: type == 'post'
+                    ? tr('list.noPostsYet')
+                    : tr('list.noEventsYet'),
+                message: tr('list.nothingPublished'),
               )
             else if (visibleItems.isEmpty)
-              const _EmptyMessage(
+              _EmptyMessage(
                 icon: Icons.article_outlined,
-                title: 'No posts in this category',
-                message: 'Try another category above.',
+                title: tr('list.noPostsInCategory'),
+                message: tr('list.tryAnotherCategory'),
               )
             else
               ...visibleItems.map(
@@ -1949,7 +2093,7 @@ class _ContentCardState extends State<_ContentCard> {
       isPost
           ? ['title', 'post_title', 'name']
           : ['title', 'event_title', 'name'],
-      isPost ? 'Church Post' : 'Church Event',
+      isPost ? tr('card.churchPost') : tr('home.churchEvent'),
     );
 
     final description = _firstValue(data, [
@@ -1970,7 +2114,7 @@ class _ContentCardState extends State<_ContentCard> {
     final authorName = _firstValue(
       data,
       ['church_name', 'churchName', 'author_name', 'authorName'],
-      'Church Community',
+      tr('card.churchCommunity'),
     );
     final postId = _firstValue(data, ['id', 'post_id', 'postId'], '');
     final canLike =
@@ -2084,8 +2228,8 @@ class _ContentCardState extends State<_ContentCard> {
                   ),
                   _TypeBadge(
                     label: isPost
-                        ? (postType.isNotEmpty ? postType.toUpperCase() : 'POST')
-                        : 'EVENT',
+                        ? (postType.isNotEmpty ? postType.toUpperCase() : tr('card.postBadge'))
+                        : tr('card.eventBadge'),
                     isEvent: !isPost,
                   ),
                 ],
@@ -2204,11 +2348,11 @@ class _ContentCardState extends State<_ContentCard> {
                         color: AppColors.primary.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'Read post',
+                            tr('card.readPost'),
                             style: TextStyle(
                               color: AppColors.primary,
                               fontSize: 12.5,
@@ -2249,7 +2393,7 @@ class _ContentCardState extends State<_ContentCard> {
         parsed != null ? DateFormat('EEE').format(parsed).toUpperCase() : '';
     final day = parsed != null ? DateFormat('d').format(parsed) : '•';
     final month =
-        parsed != null ? DateFormat('MMM').format(parsed).toUpperCase() : 'SOON';
+        parsed != null ? DateFormat('MMM').format(parsed).toUpperCase() : tr('home.soon');
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -2326,7 +2470,7 @@ class _ContentCardState extends State<_ContentCard> {
                     children: [
                       Row(
                         children: [
-                          const _TypeBadge(label: 'EVENT', isEvent: true),
+                          _TypeBadge(label: tr('card.eventBadge'), isEvent: true),
                           const Spacer(),
                           Flexible(
                             child: Text(
@@ -2681,16 +2825,16 @@ String _timeAgo(String value) {
   if (parsed == null) return value;
 
   final diff = DateTime.now().difference(parsed);
-  if (diff.inSeconds < 60) return 'Just now';
-  if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-  if (diff.inHours < 24) return '${diff.inHours}h ago';
-  if (diff.inDays < 7) return '${diff.inDays}d ago';
+  if (diff.inSeconds < 60) return tr('card.justNow');
+  if (diff.inMinutes < 60) return tr('card.minutesAgo', params: {'count': '${diff.inMinutes}'});
+  if (diff.inHours < 24) return tr('card.hoursAgo', params: {'count': '${diff.inHours}'});
+  if (diff.inDays < 7) return tr('card.daysAgo', params: {'count': '${diff.inDays}'});
   return DateFormat('MMM d, y').format(parsed);
 }
 
 String _firstName(String fullName) {
   final parts = fullName.trim().split(RegExp(r'\s+'));
-  return parts.isEmpty || parts.first.isEmpty ? 'Friend' : parts.first;
+  return parts.isEmpty || parts.first.isEmpty ? tr('home.friend') : parts.first;
 }
 
 String _initials(String fullName) {
@@ -2721,11 +2865,18 @@ String _titleCase(String value) {
       .join(' ');
 }
 
+/// Account status word in the chosen language. Unknown statuses keep
+/// their original title-case text.
+String _statusLabel(String status) {
+  if (status.toLowerCase() == 'active') return tr('profile.statusActive');
+  return _titleCase(status);
+}
+
 String _greeting() {
   final hour = DateTime.now().hour;
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
+  if (hour < 12) return tr('home.greetingMorning');
+  if (hour < 17) return tr('home.greetingAfternoon');
+  return tr('home.greetingEvening');
 }
 void _viewProfilePicture(BuildContext context, String? url) {
   if (url == null || url.isEmpty) return;
@@ -2783,7 +2934,7 @@ void _viewProfilePicture(BuildContext context, String? url) {
                               ),
                             );
                           },
-                          errorBuilder: (_, _, _) => const SizedBox(
+                          errorBuilder: (_, _, _) => SizedBox(
                             width: 300,
                             height: 260,
                             child: Center(
@@ -2799,7 +2950,7 @@ void _viewProfilePicture(BuildContext context, String? url) {
                                     ),
                                     SizedBox(height: 10),
                                     Text(
-                                      'Could not load the profile picture.',
+                                      tr('profile.pictureLoadFailed'),
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
                                         color: Colors.white70,
@@ -2835,17 +2986,17 @@ void _viewProfilePicture(BuildContext context, String? url) {
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(color: Colors.white12),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.account_circle_outlined,
                             color: Colors.white,
                             size: 17,
                           ),
                           SizedBox(width: 7),
                           Text(
-                            'Profile Picture',
+                            tr('profile.pictureTitle'),
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 13.5,
@@ -2857,7 +3008,7 @@ void _viewProfilePicture(BuildContext context, String? url) {
                     ),
                     const Spacer(),
                     IconButton(
-                      tooltip: 'Close',
+                      tooltip: tr('common.close'),
                       style: IconButton.styleFrom(
                         backgroundColor: Colors.white.withValues(alpha: 0.14),
                         foregroundColor: Colors.white,
@@ -2885,17 +3036,17 @@ void _viewProfilePicture(BuildContext context, String? url) {
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: Colors.white12),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.pinch_rounded,
                           color: Colors.white70,
                           size: 15,
                         ),
                         SizedBox(width: 6),
                         Text(
-                          'Pinch to zoom • Tap outside to close',
+                          tr('profile.pinchHint'),
                           style: TextStyle(
                             color: Colors.white70,
                             fontSize: 12,

@@ -1,0 +1,23 @@
+MOBILE LANGUAGE STAGE 1 - CONST FIX
+====================================
+Fixes build error:
+  member_dashboard.dart:2926:39 Error: Method invocation is not a constant expression.
+  tr('profile.pictureLoadFailed')
+
+Cause: tr() was inside a const SizedBox (line 2910). Translation text is
+decided at runtime, so it cannot be const.
+
+Change (only 1 word removed, line 2910):
+  errorBuilder: (_, _, _) => const SizedBox(
+becomes:
+  errorBuilder: (_, _, _) => SizedBox(
+
+Whole file + main.dart + i18n files were scanned for any other tr()
+inside a const widget/list/default value: none found. This was the only one.
+No behavior, style, or bottom-nav change.
+
+STEPS
+1. Extract this ZIP inside ChurchManagement.
+2. Tell Jolly "I extracted it" - file is moved/verified into
+   church_members/lib/screens/dashboard/member_dashboard.dart
+3. Run the app again wireless and test Profile -> gear -> Language.

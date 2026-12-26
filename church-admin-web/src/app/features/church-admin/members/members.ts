@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { LanguageService } from '../../../core/i18n/language.service';
 
 import { AuthService } from '../../../core/service/auth.service';
@@ -32,6 +33,9 @@ export class Members implements OnInit {
 
   loading = false;
   saving = false;
+  exportingCsv = false;
+  preparingPrint = false;
+  churchName = '';
   detailsLoading = false;
   statusUpdatingMembershipId: string | null = null;
 
@@ -136,6 +140,11 @@ updateMemberPassword(): void {
     private authService: AuthService
   ) {}
 
+  /** Export/print is a secretary-only tool; church admin does not see it. */
+  get isSecretary(): boolean {
+    return this.authService.getActiveChurchRole() === 'secretary';
+  }
+
   ngOnInit(): void {
     const membership = this.authService.getActiveMembership();
 
@@ -146,6 +155,7 @@ updateMemberPassword(): void {
     }
 
     this.churchId = membership.churchId;
+    this.churchName = membership.church?.name || '';
     this.loadMembers();
 
     if (this.route.snapshot.queryParamMap.get('action') === 'register') {
@@ -513,6 +523,312 @@ if (
     }
 
     return pages;
+  }
+
+
+  // --------------------------------------------------
+  // SECRETARY EXPORT / PRINT
+  // --------------------------------------------------
+
+  /** Every member matching the current search, across all API pages. */
+  private async fetchAllFilteredMembers(): Promise<ChurchMember[]> {
+    const pageLimit = 100; // backend listMembersQuerySchema max
+    const all: ChurchMember[] = [];
+    let page = 1;
+    let totalPages = 1;
+
+    do {
+      const response = await firstValueFrom(
+        this.memberService.getMembers(
+          this.churchId,
+          page,
+          pageLimit,
+          this.searchTerm
+        )
+      );
+      all.push(...response.data.members);
+      totalPages = response.data.pagination.totalPages;
+      page++;
+    } while (page <= totalPages);
+
+    return all;
+  }
+
+  async exportMembersCsv(): Promise<void> {
+    if (!this.isSecretary || this.exportingCsv || this.preparingPrint) return;
+
+    this.errorMessage = '';
+    this.errorMessageKey = '';
+    this.successMessage = '';
+    this.successMessageKey = '';
+    this.exportingCsv = true;
+    this.cdr.markForCheck();
+
+    try {
+      const members = await this.fetchAllFilteredMembers();
+
+      if (members.length === 0) {
+        this.errorMessageKey = 'churchAdmin.members.exportNoMembers';
+        return;
+      }
+
+      const headers = [
+        this.i18n.t('churchAdmin.shared.memberNumber'),
+        this.i18n.t('churchAdmin.shared.fullName'),
+        this.i18n.t('churchAdmin.shared.phone'),
+        this.i18n.t('churchAdmin.shared.email'),
+        this.i18n.t('churchAdmin.shared.gender'),
+        this.i18n.t('churchAdmin.shared.dateOfBirth'),
+        this.i18n.t('churchAdmin.shared.address'),
+        this.i18n.t('churchAdmin.shared.emergencyContact'),
+        this.i18n.t('churchAdmin.shared.joined'),
+        this.i18n.t('churchAdmin.shared.status'),
+      ];
+
+      const rows = members.map((member) => [
+        this.csvCell(member.member_number || '', true),
+        this.csvCell(member.full_name),
+        this.csvCell(member.phone, true),
+        this.csvCell(member.email || ''),
+        this.csvCell(member.gender ? this.genderLabel(member.gender) : ''),
+        this.csvCell(this.dateOnly(member.date_of_birth)),
+        this.csvCell(member.address || ''),
+        this.csvCell(member.emergency_contact || '', true),
+        this.csvCell(this.dateOnly(member.joined_at)),
+        this.csvCell(this.statusLabel(member.membership_status)),
+      ]);
+
+      const csv = [headers.map((h) => this.csvCell(h)), ...rows]
+        .map((row) => row.join(','))
+        .join('\r\n');
+
+      // UTF-8 BOM so Excel shows Amharic names correctly.
+      const blob = new Blob(['\uFEFF' + csv], {
+        type: 'text/csv;charset=utf-8;',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `church-members-${this.todayStamp()}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+
+      this.successMessage = this.i18n.t(
+        'churchAdmin.members.exportSuccess',
+        { count: String(members.length) }
+      );
+    } catch (error) {
+      this.setErrorMessage(error, 'churchAdmin.members.exportFailed');
+    } finally {
+      this.exportingCsv = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  async printMemberList(): Promise<void> {
+    if (!this.isSecretary || this.exportingCsv || this.preparingPrint) return;
+
+    // Open the print window on the click itself so popup blockers allow it.
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      this.errorMessage = '';
+      this.errorMessageKey = 'churchAdmin.members.printPopupBlocked';
+      return;
+    }
+
+    this.errorMessage = '';
+    this.errorMessageKey = '';
+    this.successMessage = '';
+    this.successMessageKey = '';
+    this.preparingPrint = true;
+    this.cdr.markForCheck();
+
+    try {
+      const members = await this.fetchAllFilteredMembers();
+
+      if (members.length === 0) {
+        printWindow.close();
+        this.errorMessageKey = 'churchAdmin.members.exportNoMembers';
+        return;
+      }
+
+      const rows = members
+        .map(
+          (member) => `<tr>
+            <td>${this.escapeHtml(member.member_number || '—')}</td>
+            <td>${this.escapeHtml(member.full_name)}</td>
+            <td>${this.escapeHtml(member.phone)}</td>
+            <td>${this.escapeHtml(this.statusLabel(member.membership_status))}</td>
+            <td>${this.escapeHtml(this.dateOnly(member.joined_at))}</td>
+          </tr>`
+        )
+        .join('');
+
+      const searchNote = this.searchTerm.trim()
+        ? `<p class="meta">${this.escapeHtml(
+            this.i18n.t('churchAdmin.members.searchFilter', {
+              term: this.searchTerm.trim(),
+            })
+          )}</p>`
+        : '';
+
+      printWindow.document.write(`<!DOCTYPE html>
+<html lang="${this.i18n.language()}">
+<head>
+<meta charset="utf-8" />
+<title>${this.escapeHtml(this.i18n.t('churchAdmin.members.memberList'))}</title>
+<style>
+  body { font-family: Arial, sans-serif; color: #1f2937; margin: 32px; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  h2 { margin: 0 0 12px; font-size: 16px; color: #2563eb; }
+  .meta { margin: 2px 0; color: #6b7280; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 13px; }
+  th { text-align: left; padding: 8px 10px; background: #eff6ff; color: #1d4ed8;
+       border-bottom: 2px solid #2563eb; text-transform: uppercase; font-size: 11px; }
+  td { padding: 8px 10px; border-bottom: 1px solid #e5e7eb; }
+  tr { page-break-inside: avoid; }
+  @media print { body { margin: 12mm; } }
+</style>
+</head>
+<body>
+  <h1>${this.escapeHtml(this.churchName)}</h1>
+  <h2>${this.escapeHtml(this.i18n.t('churchAdmin.members.memberList'))}</h2>
+  <p class="meta">${this.escapeHtml(
+    this.i18n.t('churchAdmin.members.printedOn', { date: this.todayStamp() })
+  )}</p>
+  <p class="meta">${this.escapeHtml(
+    this.i18n.t('churchAdmin.members.totalCount', {
+      count: String(members.length),
+    })
+  )}</p>
+  ${searchNote}
+  <table>
+    <thead><tr>
+      <th>${this.escapeHtml(this.i18n.t('churchAdmin.shared.memberNumber'))}</th>
+      <th>${this.escapeHtml(this.i18n.t('churchAdmin.shared.fullName'))}</th>
+      <th>${this.escapeHtml(this.i18n.t('churchAdmin.shared.phone'))}</th>
+      <th>${this.escapeHtml(this.i18n.t('churchAdmin.shared.status'))}</th>
+      <th>${this.escapeHtml(this.i18n.t('churchAdmin.shared.joined'))}</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>
+  <script>window.onload = function () { setTimeout(function () { window.print(); }, 100); };</script>
+</body>
+</html>`);
+      printWindow.document.close();
+      printWindow.focus();
+    } catch (error) {
+      printWindow.close();
+      this.setErrorMessage(error, 'churchAdmin.members.printFailed');
+    } finally {
+      this.preparingPrint = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  printMemberIdCard(member: ChurchMember): void {
+    if (!this.isSecretary) return;
+
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      this.errorMessage = '';
+      this.errorMessageKey = 'churchAdmin.members.printPopupBlocked';
+      return;
+    }
+
+    const photo = member.profile_image
+      ? `<img class="photo" src="${this.escapeHtml(member.profile_image)}" alt="" />`
+      : `<div class="photo initials">${this.escapeHtml(
+          member.full_name.charAt(0).toUpperCase()
+        )}</div>`;
+
+    const line = (labelKey: string, value: string) =>
+      `<div class="row"><span>${this.escapeHtml(
+        this.i18n.t(labelKey)
+      )}</span><strong>${this.escapeHtml(value || '—')}</strong></div>`;
+
+    printWindow.document.write(`<!DOCTYPE html>
+<html lang="${this.i18n.language()}">
+<head>
+<meta charset="utf-8" />
+<title>${this.escapeHtml(this.i18n.t('churchAdmin.members.memberIdCard'))}</title>
+<style>
+  body { font-family: Arial, sans-serif; color: #1f2937; margin: 24px; }
+  .card { width: 85.6mm; height: 54mm; box-sizing: border-box; overflow: hidden;
+          border: 2px solid #2563eb; border-radius: 4mm; padding: 5mm;
+          background: linear-gradient(135deg, #eff6ff, #ffffff 55%); }
+  .church { font-size: 13px; font-weight: 700; color: #1d4ed8; margin: 0; }
+  .card-title { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+                color: #6b7280; margin: 1mm 0 3mm; }
+  .body { display: flex; gap: 4mm; align-items: flex-start; }
+  .photo { width: 22mm; height: 26mm; object-fit: cover; border-radius: 2mm;
+           border: 1px solid #bfdbfe; flex-shrink: 0; }
+  .initials { display: grid; place-items: center; background: #dbeafe;
+              color: #1d4ed8; font-size: 22px; font-weight: 700; }
+  .name { font-size: 15px; font-weight: 700; margin: 0 0 2mm; }
+  .row { display: flex; gap: 2mm; font-size: 11px; margin: 1.2mm 0; }
+  .row span { color: #6b7280; min-width: 24mm; }
+  @media print { body { margin: 0; } .card { page-break-inside: avoid; } }
+  @page { size: auto; margin: 10mm; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <p class="church">${this.escapeHtml(this.churchName)}</p>
+    <p class="card-title">${this.escapeHtml(
+      this.i18n.t('churchAdmin.members.memberIdCard')
+    )}</p>
+    <div class="body">
+      ${photo}
+      <div>
+        <p class="name">${this.escapeHtml(member.full_name)}</p>
+        ${line('churchAdmin.shared.memberNumber', member.member_number || '')}
+        ${line('churchAdmin.shared.phone', member.phone)}
+        ${line('churchAdmin.shared.joined', this.dateOnly(member.joined_at))}
+        ${line(
+          'churchAdmin.shared.status',
+          this.statusLabel(member.membership_status)
+        )}
+      </div>
+    </div>
+  </div>
+  <script>window.onload = function () { setTimeout(function () { window.print(); }, 100); };</script>
+</body>
+</html>`);
+    printWindow.document.close();
+    printWindow.focus();
+  }
+
+  /** One CSV field: always quoted, quotes doubled. Phone-like values keep
+   *  their leading 0 / + in Excel via the ="..." form. */
+  private csvCell(value: string, phoneLike = false): string {
+    const text = value ?? '';
+    if (phoneLike && /^[+0][\d\s-]*$/.test(text.trim())) {
+      return `="${text.trim().replace(/"/g, '""')}"`;
+    }
+    const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+
+  private dateOnly(value: string | null): string {
+    return value ? value.substring(0, 10) : '';
+  }
+
+  private todayStamp(): string {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  }
+
+  private escapeHtml(value: string): string {
+    return (value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   private formatDateForInput(value: string | null): string {

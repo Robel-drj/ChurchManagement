@@ -1,0 +1,51 @@
+MOBILE LANGUAGE STAGE 1 - ENGLISH / AMHARIC
+============================================
+
+WHAT IT DOES
+- Profile -> settings (gear) -> Language row shows current language.
+- Tap Language -> picker: English / Amharic with check mark.
+- Choosing changes the app instantly, no restart. Choice is saved on
+  the phone (shared_preferences, already in the app - no new package)
+  and stays after closing and opening the app.
+- Translated now: bottom nav words (style unchanged), Home, Posts,
+  Events, Profile and Settings. Verse card follows the language:
+  Amharic shows the Amharic verse, English shows the English verse.
+  If the church added a verse in only one language, that one shows.
+- Church data (post/event text, names, categories) is not translated.
+- English mode words are identical to before.
+- Later stages: Giving page, login/register, post details/comments,
+  notifications, backend error messages, dates/numbers.
+- Other languages later: add one value in lib/i18n/app_language.dart
+  and one map in lib/i18n/translations.dart. Picker updates itself.
+
+FILES (5)
+- church_members/lib/i18n/app_language.dart        (new)
+- church_members/lib/i18n/translations.dart        (new, 72 words x2)
+- church_members/lib/i18n/language_service.dart    (new)
+- church_members/lib/main.dart                     (changed)
+- church_members/lib/screens/dashboard/member_dashboard.dart (changed)
+
+TEST
+1. Rebuild/run the app on the phone (wireless). English looks same.
+2. Profile -> gear -> Language -> Amharic.
+   Nav, Home, Posts, Events, Profile change to Amharic instantly.
+   Verse card shows Amharic verse only.
+3. Close the app completely, open again: still Amharic.
+4. Language -> English: everything back, verse English only.
+5. Bottom nav style same as before. Giving/login still English
+   (next stages).
+
+GLOSSARY (correct any word you do not like)
+Feed = ዋና ገጽ        Posts = ልጥፎች      Events = ዝግጅቶች
+Giving = መዋጮ       Profile = መገለጫ    Language = ቋንቋ
+Settings = ቅንብሮች   Dark Mode = ጨለማ ገጽታ
+Verse of the Day = የዕለቱ ቃል
+Upcoming Gatherings = መጪ ዝግጅቶች
+Community Feed = የማህበረሰብ ልጥፎች
+Explore Posts = ልጥፎችን እይ
+Church Events = የቤተ ክርስቲያን ዝግጅቶች
+Sign Out = ውጣ      About = ስለ እኔ
+
+ROLLBACK
+Restore original main.dart + member_dashboard.dart and delete the
+lib/i18n folder. Saved language choice on the phone is then ignored.
