@@ -1,0 +1,373 @@
+import { createHmac } from "node:crypto";
+
+import bcrypt from "bcrypt";
+
+import { pool } from "../../../config/database.js";
+import {
+  generateOtpCode,
+  getEmailOtpConfig,
+  getEmailOtpSettings,
+  normalizeOtpEmail,
+  timingSafeHexEqual,
+} from "../../platform/invitations/invitation-otp.js";
+
+// Forgot-password Stage 1: email self-reset.
+//
+// The code is sent ONLY to the email saved on the account at
+// registration. The address the user types must match that registered
+// email (trimmed, case-insensitive); a different or unknown address
+// gets the same generic response and no email is sent anywhere, so
+// nobody can redirect a reset code to an address they control.
+
+export const GENERIC_FORGOT_MESSAGE =
+  "If an account exists with that registered email, a code was sent.";
+
+const BCRYPT_ROUNDS = Number(process.env.BCRYPT_ROUNDS || 12);
+
+export function isPasswordResetEnabled(env = process.env) {
+  // Rollback switch: PASSWORD_RESET_ENABLED=false on Render turns the
+  // whole feature off. Otherwise it is on when the existing Brevo
+  // sender is configured (same env as invitation OTP).
+  if (env.PASSWORD_RESET_ENABLED === "false") return false;
+  return getEmailOtpConfig(env).configured;
+}
+
+export function hashPasswordResetCode(hashSecret, userId, email, code) {
+  return createHmac("sha256", hashSecret)
+    .update(
+      `password-reset-otp:${userId}:${normalizeOtpEmail(email)}:${code}`
+    )
+    .digest("hex");
+}
+
+async function sendPasswordResetEmail({
+  config,
+  toEmail,
+  code,
+  ttlMinutes,
+  fetchImpl = fetch,
+  timeoutMs = 10_000,
+}) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const response = await fetchImpl("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        accept: "application/json",
+        "api-key": config.brevoApiKey,
+        "content-type": "application/json",
+      },
+      signal: controller.signal,
+      body: JSON.stringify({
+        sender: {
+          name: config.fromName || "Church Management",
+          email: config.fromEmail,
+        },
+        to: [{ email: toEmail }],
+        subject: "Your password reset code",
+        textContent:
+          `Your password reset code is ${code}. ` +
+          `It expires in ${ttlMinutes} minutes. ` +
+          "If you did not request this code, ignore this email and " +
+          "your password stays the same.",
+        htmlContent:
+          "<p>Your password reset code is:</p>" +
+          `<p style="font-size:28px;font-weight:700;letter-spacing:4px">${code}</p>` +
+          `<p>It expires in ${ttlMinutes} minutes.</p>` +
+          "<p>If you did not request this code, ignore this email and " +
+          "your password stays the same.</p>",
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error("Email provider rejected the reset email.");
+    }
+  } catch (error) {
+    if (error?.name === "AbortError") {
+      throw new Error("Email provider timed out sending the reset email.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function resetError(message, statusCode = 400) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
+
+export function createPasswordResetService({
+  db = pool,
+  env = process.env,
+  sendEmail = sendPasswordResetEmail,
+  generateCode = generateOtpCode,
+  hashPassword = (password) => bcrypt.hash(password, BCRYPT_ROUNDS),
+  comparePassword = (password, hash) => bcrypt.compare(password, hash),
+  now = () => new Date(),
+  logger = console,
+} = {}) {
+  const config = getEmailOtpConfig(env);
+  const settings = getEmailOtpSettings(env);
+  const ttlMinutes = Math.min(settings.ttlMinutes, 10) || 10;
+
+  async function requestPasswordReset({ email, ipAddress = null }) {
+    const generic = { message: GENERIC_FORGOT_MESSAGE };
+
+    if (!isPasswordResetEnabled(env)) return generic;
+
+    const normalizedEmail = normalizeOtpEmail(email);
+    if (!normalizedEmail) return generic;
+
+    // The typed email must match the email saved at registration.
+    // We look the account up by that exact registered email and later
+    // send only to the stored address, never to a typed different one.
+    const { rows } = await db.query(
+      `SELECT id, email
+         FROM users
+        WHERE LOWER(email) = $1
+          AND account_status = 'active'
+        LIMIT 1`,
+      [normalizedEmail]
+    );
+    const user = rows[0];
+    if (!user || normalizeOtpEmail(user.email) !== normalizedEmail) {
+      return generic;
+    }
+
+    const currentTime = now();
+    const hourAgo = new Date(currentTime.getTime() - 60 * 60 * 1000);
+
+    const { rows: recentRows } = await db.query(
+      `SELECT COUNT(*)::int AS send_count,
+              MAX(created_at) AS last_sent_at
+         FROM password_reset_otps
+        WHERE user_id = $1
+          AND created_at > $2`,
+      [user.id, hourAgo]
+    );
+    const recent = recentRows[0] || { send_count: 0, last_sent_at: null };
+
+    if (recent.send_count >= settings.maxSendsPerHour) return generic;
+
+    if (recent.last_sent_at) {
+      const cooldownMs = settings.resendCooldownSeconds * 1000;
+      if (currentTime.getTime() - new Date(recent.last_sent_at).getTime() < cooldownMs) {
+        return generic;
+      }
+    }
+
+    const code = generateCode();
+    const codeHash = hashPasswordResetCode(
+      config.hashSecret,
+      user.id,
+      user.email,
+      code
+    );
+    const expiresAt = new Date(
+      currentTime.getTime() + ttlMinutes * 60 * 1000
+    );
+
+    // A new code invalidates every earlier unused code.
+    await db.query(
+      `UPDATE password_reset_otps
+          SET invalidated_at = $2
+        WHERE user_id = $1
+          AND used_at IS NULL
+          AND invalidated_at IS NULL`,
+      [user.id, currentTime]
+    );
+
+    const { rows: insertedRows } = await db.query(
+      `INSERT INTO password_reset_otps
+         (user_id, code_hash, expires_at, max_attempts, request_ip,
+          created_at)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING id`,
+      [
+        user.id,
+        codeHash,
+        expiresAt,
+        settings.maxAttempts,
+        ipAddress,
+        currentTime,
+      ]
+    );
+
+    try {
+      await sendEmail({
+        config,
+        toEmail: user.email,
+        code,
+        ttlMinutes,
+      });
+    } catch (error) {
+      // Never log the code or the email body. Kill the code we could
+      // not deliver and keep the response generic.
+      logger.error("Password reset email could not be sent.", {
+        reason: error?.message || "unknown",
+      });
+      await db.query(
+        `UPDATE password_reset_otps
+            SET invalidated_at = $2
+          WHERE id = $1
+            AND used_at IS NULL
+            AND invalidated_at IS NULL`,
+        [insertedRows[0].id, now()]
+      );
+    }
+
+    return generic;
+  }
+
+  async function resetPassword({ email, code, newPassword }) {
+    if (!isPasswordResetEnabled(env)) {
+      throw resetError(
+        "Password reset is not available right now. Ask your church administrator.",
+        503
+      );
+    }
+
+    const normalizedEmail = normalizeOtpEmail(email);
+    const client = await db.connect();
+
+    try {
+      await client.query("BEGIN");
+
+      const { rows } = await client.query(
+        `SELECT o.id AS otp_id,
+                o.code_hash,
+                o.expires_at,
+                o.attempts,
+                o.max_attempts,
+                u.id AS user_id,
+                u.email,
+                u.password_hash
+           FROM password_reset_otps o
+           JOIN users u ON u.id = o.user_id
+          WHERE LOWER(u.email) = $1
+            AND u.account_status = 'active'
+            AND o.used_at IS NULL
+            AND o.invalidated_at IS NULL
+          ORDER BY o.created_at DESC
+          LIMIT 1
+          FOR UPDATE OF o`,
+        [normalizedEmail]
+      );
+      const row = rows[0];
+      const currentTime = now();
+
+      if (!row) {
+        throw resetError(
+          "That code is invalid or expired. Request a new code."
+        );
+      }
+
+      if (new Date(row.expires_at).getTime() <= currentTime.getTime()) {
+        await client.query(
+          `UPDATE password_reset_otps
+              SET invalidated_at = $2
+            WHERE id = $1`,
+          [row.otp_id, currentTime]
+        );
+        await client.query("COMMIT");
+        throw resetError(
+          "That code is invalid or expired. Request a new code."
+        );
+      }
+
+      if (row.attempts >= row.max_attempts) {
+        throw resetError(
+          "Too many wrong tries. Request a new code."
+        );
+      }
+
+      const expectedHash = hashPasswordResetCode(
+        config.hashSecret,
+        row.user_id,
+        row.email,
+        code
+      );
+
+      if (!timingSafeHexEqual(expectedHash, row.code_hash)) {
+        await client.query(
+          `UPDATE password_reset_otps
+              SET attempts = attempts + 1
+            WHERE id = $1`,
+          [row.otp_id]
+        );
+        await client.query("COMMIT");
+        throw resetError(
+          "That code is invalid or expired. Request a new code."
+        );
+      }
+
+      if (await comparePassword(newPassword, row.password_hash)) {
+        throw resetError(
+          "Choose a password different from your current password."
+        );
+      }
+
+      const passwordHash = await hashPassword(newPassword);
+
+      await client.query(
+        `UPDATE users
+            SET password_hash = $1
+          WHERE id = $2
+            AND account_status = 'active'`,
+        [passwordHash, row.user_id]
+      );
+
+      await client.query(
+        `UPDATE password_reset_otps
+            SET used_at = $2
+          WHERE id = $1`,
+        [row.otp_id, currentTime]
+      );
+
+      await client.query(
+        `UPDATE password_reset_otps
+            SET invalidated_at = $2
+          WHERE user_id = $1
+            AND id <> $3
+            AND used_at IS NULL
+            AND invalidated_at IS NULL`,
+        [row.user_id, currentTime, row.otp_id]
+      );
+
+      // Every old session dies with the old password.
+      await client.query(
+        `UPDATE auth_sessions
+            SET revoked_at = $2
+          WHERE user_id = $1
+            AND revoked_at IS NULL`,
+        [row.user_id, currentTime]
+      );
+
+      await client.query("COMMIT");
+      return { message: "Password reset successful. Sign in with your new password." };
+    } catch (error) {
+      // Wrong-code and expired paths already committed their attempt /
+      // invalidation above; a rollback after commit is a no-op error
+      // in pg, so only roll back when the transaction is still open.
+      try {
+        await client.query("ROLLBACK");
+      } catch {
+        // Transaction already finished.
+      }
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  return { requestPasswordReset, resetPassword };
+}
+
+const defaultService = createPasswordResetService();
+
+export const requestPasswordReset = defaultService.requestPasswordReset;
+export const resetPassword = defaultService.resetPassword;

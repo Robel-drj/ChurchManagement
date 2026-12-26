@@ -57,6 +57,33 @@ Future<void> changePassword({
     },
   );
 }
+
+  /// Stage 1 forgot password: asks the backend to email a 6-digit
+  /// code. The backend sends it ONLY to the email saved at
+  /// registration; a different address gets the same generic answer
+  /// and no code.
+  Future<void> requestPasswordReset({required String email}) async {
+    await apiClient.post(
+      '/auth/forgot-password',
+      data: {'email': email.trim()},
+    );
+  }
+
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    await apiClient.post(
+      '/auth/reset-password',
+      data: {
+        'email': email.trim(),
+        'code': code.trim(),
+        'newPassword': newPassword,
+      },
+    );
+  }
+
   Future<UserModel> getCurrentUser() async {
     final response = await apiClient.get('/auth/me');
     final data = _responseData(response, 'account');
