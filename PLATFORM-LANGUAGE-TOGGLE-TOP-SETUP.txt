@@ -1,0 +1,20 @@
+PLATFORM ADMIN LANGUAGE BUTTON ON TOP
+=====================================
+
+What changed (2 files, platform-admin layout folder only):
+1. church-admin-web/src/app/features/platform-admin/layout/platform-admin-layout.html
+2. church-admin-web/src/app/features/platform-admin/layout/platform-admin-layout.scss
+
+- EN / አማርኛ button moved from sidebar bottom to a new top bar, top-right,
+  same style as church-admin top bar (65px, white, sticky).
+- Top bar left title: Platform Administration (translated with language).
+- Sidebar menu, icons, colors, profile and Sign out unchanged.
+- One language button only. Toggle component unchanged. No backend change.
+
+Steps:
+1. Extract ZIP inside ChurchManagement, say "I extracted it" for move/verify.
+2. Commit and push. Wait Vercel church-management-admin Ready.
+3. Ctrl+F5, open Platform Admin: language button must be on top right.
+   Click አማርኛ / EN and check words change. Check mobile width too.
+
+Rollback: restore the 2 original layout files, commit and push.

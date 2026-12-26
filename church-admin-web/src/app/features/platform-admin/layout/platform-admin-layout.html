@@ -104,7 +104,6 @@
     </nav>
 
     <div class="sidebar-bottom">
-      <app-language-toggle></app-language-toggle>
       <div class="admin-profile">
         <div class="avatar">{{ (userName || 'A').charAt(0).toUpperCase() }}</div>
         <div class="profile-info">
@@ -120,6 +119,16 @@
   </aside>
 
   <main class="main-content">
+    <header class="topbar">
+      <div class="topbar-title">
+        <span>{{ i18n.t('menus.platformAdministration') }}</span>
+      </div>
+
+      <div class="topbar-right">
+        <app-language-toggle></app-language-toggle>
+      </div>
+    </header>
+
     <router-outlet></router-outlet>
   </main>
 </div>
