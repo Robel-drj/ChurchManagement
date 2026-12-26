@@ -1,6 +1,7 @@
 import dotenv from "dotenv";
 import app from "./app.js";
 import { pool } from "./config/database.js";
+import { expirePendingContributions } from "./modules/church/finance.service.js";
 
 dotenv.config();
 
@@ -16,6 +17,24 @@ async function startServer() {
     app.listen(PORT, HOST, () => {
       console.log(`Server running at http://${HOST}:${PORT}`);
     });
+
+    // Pending contributions expire after 2 hours (all pending).
+    // Sweep once at startup (clears old pending rows), then every
+    // 15 minutes. unref() so the timer never keeps the process
+    // alive on its own; finance reads also sweep lazily.
+    const runExpirySweep = async () => {
+      try {
+        const expired = await expirePendingContributions();
+        if (expired > 0) {
+          console.log(`Expired ${expired} pending contribution(s).`);
+        }
+      } catch (error) {
+        console.error("Pending contribution expiry sweep failed:", error.message);
+      }
+    };
+
+    runExpirySweep();
+    setInterval(runExpirySweep, 15 * 60 * 1000).unref();
   } catch (error) {
   console.error("Server startup failed:");
   console.error(error);

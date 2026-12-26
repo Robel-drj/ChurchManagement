@@ -401,6 +401,7 @@ export class Contributions implements OnInit {
       confirmed: 'finance.common.confirmed',
       rejected: 'finance.common.rejected',
       reversed: 'finance.common.reversed',
+      expired: 'finance.common.expired',
       approved: 'finance.common.approved',
     };
     const key = keys[status];

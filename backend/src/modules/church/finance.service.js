@@ -1,5 +1,36 @@
 import { pool } from "../../config/database.js";
 
+// --------------------------------------------------
+// PENDING CONTRIBUTION EXPIRY (2 hours, all pending)
+// --------------------------------------------------
+// Robel's rule: EVERY pending contribution (manual cash record or
+// online Chapa/SantimPay) expires 2 hours after it was created.
+// Expiry is a lazy sweep: it runs before finance reads/edits and on
+// a periodic timer from server.js, so no paid cron is needed.
+// The UPDATE only touches rows still 'pending', so it is atomic,
+// idempotent, and race-safe against payment verification. A later
+// verified provider success can still confirm an expired row (see
+// payment.service.js) so money actually received is never lost.
+export const PENDING_EXPIRY_HOURS = 2;
+
+export async function expirePendingContributions(
+  db = pool,
+  churchId = null
+) {
+  const result = await db.query(
+    `UPDATE contributions
+     SET payment_status = 'expired',
+         expired_at = CURRENT_TIMESTAMP,
+         updated_at = CURRENT_TIMESTAMP
+     WHERE payment_status = 'pending'
+       AND created_at <= CURRENT_TIMESTAMP - INTERVAL '${PENDING_EXPIRY_HOURS} hours'
+       AND ($1::uuid IS NULL OR church_id = $1)`,
+    [churchId]
+  );
+
+  return result.rowCount;
+}
+
 function createHttpError(message, statusCode) {
   const error = new Error(message);
   error.statusCode = statusCode;
@@ -377,6 +408,8 @@ export async function createContribution(
 // --------------------------------------------------
 
 export async function listContributions(churchId, filters) {
+  await expirePendingContributions(pool, churchId);
+
   const {
     page,
     limit,
@@ -509,6 +542,8 @@ export async function listContributions(churchId, filters) {
 // --------------------------------------------------
 
 export async function getContributionDetails(churchId, contributionId) {
+  await expirePendingContributions(pool, churchId);
+
   const result = await pool.query(
     `SELECT
        co.id,
@@ -570,6 +605,10 @@ export async function updateContribution(
   try {
     await client.query("BEGIN");
 
+    // Expire first (same transaction) so a pending row older than
+    // 2 hours cannot be confirmed manually after its deadline.
+    await expirePendingContributions(client, churchId);
+
     const existingResult = await client.query(
       `SELECT id, payment_status
        FROM contributions
@@ -584,6 +623,13 @@ export async function updateContribution(
     }
 
     const existing = existingResult.rows[0];
+
+    if (existing.payment_status === "expired") {
+      throw createHttpError(
+        "This contribution expired after 2 hours pending and cannot be updated. Record a new contribution if the money was received.",
+        409
+      );
+    }
 
     if (
       existing.payment_status === "rejected" ||
@@ -683,6 +729,8 @@ function buildFinanceDateFilter(dateFrom, dateTo) {
 }
 
 export async function getFinanceReport(churchId, filters) {
+  await expirePendingContributions(pool, churchId);
+
   const { date_from, date_to } = filters;
 
   const conditions = ["co.church_id = $1"];
@@ -725,6 +773,10 @@ export async function getFinanceReport(churchId, filters) {
          WHERE payment_status = 'reversed'
        )::int AS reversed_count,
 
+       COUNT(*) FILTER (
+         WHERE payment_status = 'expired'
+       )::int AS expired_count,
+
        COALESCE(
          SUM(amount) FILTER (
            WHERE payment_status = 'confirmed'
@@ -751,7 +803,14 @@ export async function getFinanceReport(churchId, filters) {
            WHERE payment_status = 'reversed'
          ),
          0
-       ) AS reversed_amount
+       ) AS reversed_amount,
+
+       COALESCE(
+         SUM(amount) FILTER (
+           WHERE payment_status = 'expired'
+         ),
+         0
+       ) AS expired_amount
 
      FROM contributions co
      WHERE ${whereClause}`,

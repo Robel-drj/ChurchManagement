@@ -405,6 +405,8 @@ let checkout;
   };
 }
 
+// Verified provider success confirms pending AND expired rows:
+// money actually received must never be lost to the 2-hour expiry.
 async function confirmAttempt(attempt, verification) {
   const valid =
     verification?.status === "SUCCESS" &&
@@ -438,10 +440,11 @@ async function confirmAttempt(attempt, verification) {
     await client.query(
       `UPDATE contributions
        SET payment_status = 'confirmed',
+           expired_at = NULL,
            updated_at = CURRENT_TIMESTAMP
        WHERE id = $1
          AND church_id = $2
-         AND payment_status = 'pending'`,
+         AND payment_status IN ('pending', 'expired')`,
       [attempt.contribution_id, attempt.church_id],
     );
 
@@ -506,10 +509,11 @@ async function confirmSantimPayAttempt(attempt, transaction) {
     await client.query(
       `UPDATE contributions
        SET payment_status = 'confirmed',
+           expired_at = NULL,
            updated_at = CURRENT_TIMESTAMP
        WHERE id = $1
        AND church_id = $2
-       AND payment_status = 'pending'`,
+       AND payment_status IN ('pending', 'expired')`,
       [attempt.contribution_id, attempt.church_id],
     );
 

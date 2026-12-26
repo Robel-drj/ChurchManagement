@@ -1,0 +1,47 @@
+PENDING CONTRIBUTION EXPIRY - 2 HOURS (ALL PENDING)
+====================================================
+
+Rule (Robel's choice): EVERY pending contribution - manual cash
+record or online Chapa/SantimPay - becomes "expired" 2 hours
+after it was created. Confirmed money is never touched.
+
+HOW IT WORKS
+- No paid cron. The backend sweeps: once at startup, every
+  15 minutes, and before finance list/report/dashboard reads
+  and before a manual status edit.
+- Old pending rows (for example the December rows) expire on
+  the first sweep after deploy. Pending Amount will drop.
+- Expired cannot be edited/confirmed manually. If cash really
+  arrives late, record a NEW contribution.
+- If Chapa/SantimPay later verifies a real successful payment
+  for an expired row, it becomes confirmed automatically -
+  money actually received is never lost.
+- Contributions page: new Expired filter + gray Expired badge,
+  English and Amharic (ጊዜው አልፏል).
+
+DEPLOY ORDER (important)
+1. Supabase SQL Editor: run
+   backend/migrations/009_pending_contribution_expiry.sql
+   FIRST. It adds the 'expired' status and expired_at column.
+   Deploying the backend before this migration will break
+   finance reads (the sweep writes 'expired').
+2. Commit/push the package files. Wait Render Live and
+   Vercel church-management-admin Ready. Ctrl+F5.
+3. Open Money Collector dashboard: old pending amounts should
+   be gone from Pending Amount. Contributions -> filter
+   Expired shows the old rows.
+
+TEST
+- Record a contribution with status Pending. It shows Pending.
+- After 2 hours (or next dashboard open after 2 hours) it
+  shows Expired and Pending Amount no longer counts it.
+- Record one Confirmed: never expires.
+- Safe quick check in Supabase (test data only): backdating a
+  test pending row's created_at by 3 hours, then opening the
+  dashboard, expires it. Do not backdate real records.
+
+ROLLBACK
+- Redeploy the previous backend/frontend commit. The 'expired'
+  status and expired_at column can stay in the database;
+  expired rows simply remain expired (they were pending money
+  never confirmed). Do not delete them.

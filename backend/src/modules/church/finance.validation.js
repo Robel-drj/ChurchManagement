@@ -67,6 +67,7 @@ export const listContributionsQuerySchema = z.object({
     "confirmed",
     "rejected",
     "reversed",
+    "expired",
   ]).optional(),
   date_from: z.string().date().optional(),
   date_to: z.string().date().optional(),
