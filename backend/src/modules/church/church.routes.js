@@ -4,6 +4,7 @@ import { authenticate } from "../../middleware/authenticate.js";
 import {
   requireChurchPermission,
 } from "../../middleware/requireChurchPermission.js";
+import { requireChurchAdmin } from "../../middleware/requireChurchAdmin.js";
 import rateLimit from "express-rate-limit";
 import {
   initializeMemberPayment,
@@ -165,10 +166,13 @@ router.put(
   requireSantimPayChurchAdmin,
   saveSantimPayAccountSettings,
 );
+// Only the church admin can change/reset a member's password.
+// Secretary keeps member edit/export, but not this action.
 router.patch(
   "/:churchId/members/:membershipId/password",
   authenticate,
   requireChurchPermission("members.update"),
+  requireChurchAdmin,
   updateMemberPassword
 );
 // A member can view their own contribution history.

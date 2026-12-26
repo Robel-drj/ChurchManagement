@@ -15,6 +15,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_text_field.dart';
 import '../churches/church_selection_screen.dart';
 import '../dashboard/member_dashboard.dart';
+import 'change_password_screen.dart';
 import 'forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -89,6 +90,18 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
+      if (user.mustChangePassword) {
+        final changed = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => ChangePasswordScreen(
+              authService: widget.authService,
+              forced: true,
+            ),
+          ),
+        );
+        if (!mounted || changed != true) return;
+      }
+
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
           builder: (_) => MemberDashboard(
@@ -134,7 +147,10 @@ class _LoginScreenState extends State<LoginScreen> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) =>
-            ForgotPasswordScreen(authService: widget.authService),
+            ForgotPasswordScreen(
+              authService: widget.authService,
+              churchService: widget.churchService,
+            ),
       ),
     );
   }

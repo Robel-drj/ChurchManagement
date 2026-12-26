@@ -8,6 +8,7 @@ import 'core/storage/token_storage.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'models/user_model.dart';
+import 'screens/auth/change_password_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/dashboard/member_dashboard.dart';
 import 'services/auth_service.dart';
@@ -178,6 +179,7 @@ class _SessionGateState extends State<_SessionGate>
   Timer? _minSplashTimer;
 
   bool _sessionResolved = false;
+  bool _passwordChanged = false;
   UserModel? _user;
   Object? _sessionError;
   bool _minSplashElapsed = false;
@@ -390,6 +392,19 @@ class _SessionGateState extends State<_SessionGate>
     }
 
     final user = _user;
+
+    // Signed in with a temporary password (Stage 2): choose a new
+    // password before the dashboard, also on session restore.
+    if (_sessionResolved &&
+        user != null &&
+        user.mustChangePassword &&
+        !_passwordChanged) {
+      return ChangePasswordScreen(
+        authService: widget.authService,
+        forced: true,
+        onChanged: () => setState(() => _passwordChanged = true),
+      );
+    }
 
     // Still restoring, or logged out (splash stays until the Hero
     // transition replaces this route with the login screen).

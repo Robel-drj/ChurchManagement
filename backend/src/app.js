@@ -8,6 +8,7 @@ import authRoutes from "./modules/auth/auth.routes.js";
 import platformRoutes from "./modules/platform/platform.routes.js";
 import churchRoutes from "./modules/church/church.routes.js";
 import dailyVersesRoutes from "./modules/daily-verses/daily-verses.routes.js";
+import passwordResetRequestsRoutes from "./modules/auth/password-reset/password-reset-requests.routes.js";
 import chapaNotificationRoutes from "./modules/payments/chapa-notification.routes.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { handleSantimPayWebhook } from "./modules/payments/payment.service.js";
@@ -63,6 +64,7 @@ app.use(
 
 app.use("/api/churches", churchRoutes);
 app.use("/api/churches", dailyVersesRoutes);
+app.use("/api/churches", passwordResetRequestsRoutes);
 app.use("/api/payments/chapa", chapaNotificationRoutes);
 function sendSantimPayAppRedirect(res, outcome, title, subtitle) {
   const appLink = `churchmember://payment-result?outcome=${encodeURIComponent(outcome)}`;

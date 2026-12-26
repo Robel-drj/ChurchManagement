@@ -32,3 +32,10 @@ export const resetPasswordSchema = z
       .max(72, "Password must be at most 72 characters."),
   })
   .strict();
+
+export const passwordResetRequestSchema = z
+  .object({
+    identifier: z.string().trim().min(3).max(64),
+    churchId: z.string().uuid("Choose your church."),
+  })
+  .strict();

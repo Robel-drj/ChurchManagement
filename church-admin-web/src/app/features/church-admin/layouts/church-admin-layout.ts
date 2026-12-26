@@ -106,6 +106,11 @@ export class ChurchAdminLayout implements OnInit {
           route: '/church-admin/members',
         },
         {
+          labelKey: 'menus.passwordResetRequests',
+          icon: '⚿',
+          route: '/church-admin/password-reset-requests',
+        },
+        {
           labelKey: 'menus.staffRoles',
           icon: '♟',
           route: '/church-admin/staff',

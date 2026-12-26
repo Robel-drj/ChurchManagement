@@ -84,6 +84,18 @@ Future<void> changePassword({
     );
   }
 
+  /// Stage 2: cannot-access-email request to the church office.
+  /// The backend answer is generic whether the details match or not.
+  Future<void> requestAdminPasswordReset({
+    required String identifier,
+    required String churchId,
+  }) async {
+    await apiClient.post(
+      '/auth/password-reset-requests',
+      data: {'identifier': identifier.trim(), 'churchId': churchId},
+    );
+  }
+
   Future<UserModel> getCurrentUser() async {
     final response = await apiClient.get('/auth/me');
     final data = _responseData(response, 'account');

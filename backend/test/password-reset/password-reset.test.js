@@ -533,3 +533,199 @@ test("failed Brevo send stays generic to member, reason logged, code killed", as
   assert.doesNotMatch(JSON.stringify(logErrors), /483920/);
   assert.ok(db.state.otps[0].invalidated_at);
 });
+
+// ---- Stage 2: cannot-access-email requests ----
+
+const {
+  GENERIC_REQUEST_MESSAGE,
+  createPasswordResetRequestsService,
+  generateTemporaryPassword,
+} = await import(
+  "../../src/modules/auth/password-reset/password-reset-requests.service.js"
+);
+const { passwordResetRequestSchema } = await import(
+  "../../src/modules/auth/password-reset/password-reset.validation.js"
+);
+
+const CHURCH_A = "11111111-1111-4111-8111-111111111111";
+const CHURCH_B = "22222222-2222-4222-8222-222222222222";
+
+function fakeRequestDb() {
+  const state = {
+    users: [
+      { id: "user-1", full_name: "Abebe", phone: "+251911234567", account_status: "active", password_hash: "old", must_change_password: false },
+    ],
+    memberships: [
+      { user_id: "user-1", church_id: CHURCH_A, member_number: "M-001", membership_status: "active" },
+    ],
+    requests: [],
+    sessions: [{ user_id: "user-1", revoked_at: null }],
+    nextId: 1,
+  };
+
+  async function query(sql, params = []) {
+    const text = sql.replace(/\s+/g, " ");
+    if (["BEGIN", "COMMIT", "ROLLBACK"].includes(text)) return { rows: [], rowCount: 0 };
+
+    if (text.includes("UPDATE password_reset_requests SET status = 'expired'")) {
+      let rowCount = 0;
+      for (const r of state.requests) {
+        if (r.status === "pending" && r.expires_at <= params[0] && (!params[1] || r.church_id === params[1])) {
+          r.status = "expired"; r.resolved_at = params[0]; rowCount++;
+        }
+      }
+      return { rows: [], rowCount };
+    }
+    if (text.includes("FROM users u JOIN church_memberships")) {
+      const [identifier, churchId, normalized, key] = params;
+      const rows = state.memberships
+        .filter((m) => m.church_id === churchId && m.membership_status === "active")
+        .map((m) => ({ m, u: state.users.find((u) => u.id === m.user_id) }))
+        .filter(({ m, u }) => u.account_status === "active" && (
+          m.member_number.toLowerCase() === identifier.toLowerCase() ||
+          (normalized && u.phone === normalized) ||
+          u.phone === identifier ||
+          (key && u.phone.replace(/[^0-9]/g, "").slice(-9) === key)
+        ))
+        .map(({ u }) => ({ user_id: u.id }));
+      return { rows, rowCount: rows.length };
+    }
+    if (text.includes("INSERT INTO password_reset_requests")) {
+      const exists = state.requests.some((r) => r.user_id === params[0] && r.church_id === params[1] && r.status === "pending");
+      if (!exists) {
+        state.requests.push({ id: `req-${state.nextId++}`, user_id: params[0], church_id: params[1], status: "pending", requested_at: params[2], expires_at: params[3] });
+      }
+      return { rows: [], rowCount: exists ? 0 : 1 };
+    }
+    if (text.includes("FROM password_reset_requests r")) {
+      const rows = state.requests
+        .filter((r) => r.church_id === params[0] && r.status === "pending")
+        .map((r) => {
+          const u = state.users.find((x) => x.id === r.user_id);
+          const m = state.memberships.find((x) => x.user_id === r.user_id && x.church_id === r.church_id);
+          return { id: r.id, status: r.status, requested_at: r.requested_at, expires_at: r.expires_at, full_name: u.full_name, phone: u.phone, member_number: m.member_number };
+        });
+      return { rows, rowCount: rows.length };
+    }
+    if (text.includes("FROM password_reset_requests WHERE id = $1")) {
+      const rows = state.requests.filter((r) => r.id === params[0] && r.church_id === params[1])
+        .map((r) => ({ id: r.id, user_id: r.user_id, status: r.status }));
+      return { rows, rowCount: rows.length };
+    }
+    if (text.includes("UPDATE users SET password_hash")) {
+      const u = state.users.find((x) => x.id === params[1] && x.account_status === "active");
+      if (!u) return { rows: [], rowCount: 0 };
+      u.password_hash = params[0]; u.must_change_password = true;
+      return { rows: [], rowCount: 1 };
+    }
+    if (text.includes("UPDATE auth_sessions")) {
+      let rowCount = 0;
+      for (const s of state.sessions) if (s.user_id === params[0] && !s.revoked_at) { s.revoked_at = params[1]; rowCount++; }
+      return { rows: [], rowCount };
+    }
+    if (text.includes("UPDATE password_reset_requests SET status = $3")) {
+      const r = state.requests.find((x) => x.id === params[0] && x.church_id === params[1]);
+      if (!r) return { rows: [], rowCount: 0 };
+      r.status = params[2]; r.resolved_by = params[3]; r.resolved_at = params[4];
+      return { rows: [], rowCount: 1 };
+    }
+    throw new Error(`Unexpected SQL in fake: ${text}`);
+  }
+
+  return { state, query, connect: async () => ({ query, release() {} }) };
+}
+
+function requestService(db, nowValue = START) {
+  return createPasswordResetRequestsService({
+    db,
+    hashPassword: async (pw) => `hashed:${pw}`,
+    generateTemp: () => "Church-4839",
+    now: () => nowValue,
+  });
+}
+
+test("stage2 validation requires identifier and church uuid", () => {
+  assert.equal(passwordResetRequestSchema.safeParse({ identifier: "0911234567", churchId: CHURCH_A }).success, true);
+  assert.equal(passwordResetRequestSchema.safeParse({ identifier: "0911234567", churchId: "x" }).success, false);
+});
+
+test("stage2 unknown or wrong-church details get generic answer, no request", async () => {
+  const db = fakeRequestDb();
+  const svc = requestService(db);
+  const a = await svc.createRequest({ identifier: "0999999999", churchId: CHURCH_A });
+  const b = await svc.createRequest({ identifier: "0911234567", churchId: CHURCH_B });
+  assert.equal(a.message, GENERIC_REQUEST_MESSAGE);
+  assert.equal(b.message, GENERIC_REQUEST_MESSAGE);
+  assert.equal(db.state.requests.length, 0);
+});
+
+test("stage2 matching phone/member number creates one deduped pending request", async () => {
+  const db = fakeRequestDb();
+  const svc = requestService(db);
+  await svc.createRequest({ identifier: "0911234567", churchId: CHURCH_A });
+  await svc.createRequest({ identifier: "M-001", churchId: CHURCH_A });
+  assert.equal(db.state.requests.length, 1);
+  const list = await svc.listRequests(CHURCH_A);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].memberName, "Abebe");
+  assert.equal((await svc.listRequests(CHURCH_B)).length, 0);
+});
+
+test("stage2 approve sets temp hash, must-change, revokes sessions, returns temp once", async () => {
+  const db = fakeRequestDb();
+  const svc = requestService(db);
+  await svc.createRequest({ identifier: "0911234567", churchId: CHURCH_A });
+  const id = db.state.requests[0].id;
+  // Cross-church approve looks like not found.
+  await assert.rejects(() => svc.approveRequest({ churchId: CHURCH_B, requestId: id, resolvedBy: "sec-1" }), /not found/);
+  const result = await svc.approveRequest({ churchId: CHURCH_A, requestId: id, resolvedBy: "sec-1" });
+  assert.equal(result.temporaryPassword, "Church-4839");
+  assert.equal(db.state.users[0].password_hash, "hashed:Church-4839");
+  assert.equal(db.state.users[0].must_change_password, true);
+  assert.ok(db.state.sessions[0].revoked_at);
+  assert.equal(db.state.requests[0].status, "approved");
+  await assert.rejects(() => svc.approveRequest({ churchId: CHURCH_A, requestId: id, resolvedBy: "sec-1" }), /already handled/);
+});
+
+test("stage2 reject closes request without touching password", async () => {
+  const db = fakeRequestDb();
+  const svc = requestService(db);
+  await svc.createRequest({ identifier: "0911234567", churchId: CHURCH_A });
+  const id = db.state.requests[0].id;
+  await svc.rejectRequest({ churchId: CHURCH_A, requestId: id, resolvedBy: "admin-1" });
+  assert.equal(db.state.requests[0].status, "rejected");
+  assert.equal(db.state.users[0].password_hash, "old");
+});
+
+test("stage2 pending request expires after 7 days", async () => {
+  const db = fakeRequestDb();
+  await requestService(db).createRequest({ identifier: "0911234567", churchId: CHURCH_A });
+  const later = new Date(START.getTime() + 8 * 24 * 60 * 60 * 1000);
+  const list = await requestService(db, later).listRequests(CHURCH_A);
+  assert.equal(list.length, 0);
+  assert.equal(db.state.requests[0].status, "expired");
+});
+
+test("stage2 temporary password is readable Church-NNNN", () => {
+  assert.match(generateTemporaryPassword(() => 3839), /^Church-4839$/);
+});
+
+test("only church_admin passes requireChurchAdmin; secretary denied", async () => {
+  const { requireChurchAdmin } = await import(
+    "../../src/middleware/requireChurchAdmin.js"
+  );
+  const run = (churchRoles) => {
+    let status = null;
+    let nextCalled = false;
+    requireChurchAdmin(
+      { churchRoles },
+      { status(code) { status = code; return { json() {} }; } },
+      () => { nextCalled = true; }
+    );
+    return { status, nextCalled };
+  };
+  assert.deepEqual(run(["church_admin"]), { status: null, nextCalled: true });
+  for (const roles of [["secretary"], ["money_collector"], ["content_creator"], ["member"], [], undefined]) {
+    assert.deepEqual(run(roles), { status: 403, nextCalled: false });
+  }
+});

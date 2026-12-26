@@ -4,6 +4,7 @@ class UserModel {
   final String phone;
   final String? email;
   final String accountStatus;
+  final bool mustChangePassword;
   final List<dynamic> platformRoles;
   final List<dynamic> memberships;
 
@@ -13,6 +14,7 @@ class UserModel {
     required this.phone,
     this.email,
     required this.accountStatus,
+    this.mustChangePassword = false,
     required this.platformRoles,
     required this.memberships,
   });
@@ -26,6 +28,8 @@ class UserModel {
       email: json['email']?.toString(),
       accountStatus: json['accountStatus']?.toString() ??
           json['account_status']?.toString() ?? '',
+      mustChangePassword: json['mustChangePassword'] == true ||
+          json['must_change_password'] == true,
       platformRoles: json['platformRoles'] is List
           ? json['platformRoles']
           : [],

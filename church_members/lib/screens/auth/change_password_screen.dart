@@ -4,12 +4,23 @@ import 'package:flutter/material.dart';
 
 import '../../core/network/api_exceptions.dart';
 import '../../core/theme/app_colors.dart';
+import '../../i18n/language_service.dart';
 import '../../services/auth_service.dart';
 
 class ChangePasswordScreen extends StatefulWidget {
-  const ChangePasswordScreen({super.key, required this.authService});
+  const ChangePasswordScreen({
+    super.key,
+    required this.authService,
+    this.forced = false,
+    this.onChanged,
+  });
 
   final AuthService authService;
+
+  /// True after signing in with a temporary password: no way back
+  /// until a new password is chosen.
+  final bool forced;
+  final VoidCallback? onChanged;
 
   @override
   State<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
@@ -59,7 +70,11 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     }
 
     if (!mounted) return;
-    Navigator.of(context).pop(true);
+    if (widget.onChanged != null) {
+      widget.onChanged!();
+    } else {
+      Navigator.of(context).pop(true);
+    }
   }
 
   InputDecoration _fieldDecoration({
@@ -107,14 +122,16 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Scaffold(
+    return PopScope(
+      canPop: !widget.forced,
+      child: Scaffold(
       appBar: AppBar(
         elevation: 0,
         scrolledUnderElevation: 0.5,
         backgroundColor: colors.surface,
         surfaceTintColor: Colors.transparent,
         title:  Text(
-          'Change Password',
+          widget.forced ? tr('auth.mustChangeTitle') : 'Change Password',
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurface,
             fontSize: 18,
@@ -170,7 +187,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                           ),
                         ),
                         const SizedBox(width: 14),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -195,7 +212,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                               ),
                               SizedBox(height: 3),
                               Text(
-                                'Choose a strong password with at least 8 characters.',
+                                widget.forced
+                                    ? tr('auth.mustChangeBody')
+                                    : 'Choose a strong password with at least 8 characters.',
                                 style: TextStyle(
                                   color: Color(0xE6FFFFFF),
                                   fontSize: 12,
@@ -412,6 +431,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               ),
             ),
           ),
+        ),
         ),
       ),
     );

@@ -51,6 +51,7 @@ function publicUser(user) {
     phone: user.phone,
     email: user.email,
     accountStatus: user.account_status,
+    mustChangePassword: user.must_change_password === true,
     createdAt: user.created_at,
   };
 }
@@ -318,7 +319,7 @@ export async function login(identifier, password, context = {}) {
   const result = await pool.query(
     `SELECT DISTINCT
             u.id, u.full_name, u.phone, u.email, u.password_hash,
-            u.account_status, u.created_at
+            u.account_status, u.created_at, u.must_change_password
      FROM users u
      LEFT JOIN church_memberships cm
        ON cm.user_id = u.id
@@ -421,7 +422,7 @@ export async function refresh(refreshToken, context = {}) {
               s.ip_address::text AS session_ip_address,
               s.user_agent AS session_user_agent, u.id,
               u.full_name, u.phone, u.email,
-              u.account_status, u.created_at
+              u.account_status, u.created_at, u.must_change_password
        FROM auth_sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.refresh_token_hash = $1
@@ -501,7 +502,7 @@ export async function logout(refreshToken) {
 export async function getCurrentUser(userId) {
   const result = await pool.query(
     `SELECT id, full_name, phone, email,
-            account_status, created_at
+            account_status, created_at, must_change_password
      FROM users
      WHERE id = $1`,
     [userId]
@@ -544,7 +545,8 @@ export async function changePassword(userId, currentPassword, newPassword) {
 
   const result = await pool.query(
     `UPDATE users
-     SET password_hash = $1
+     SET password_hash = $1,
+         must_change_password = false
      WHERE id = $2
        AND password_hash = $3
        AND account_status = 'active'`,

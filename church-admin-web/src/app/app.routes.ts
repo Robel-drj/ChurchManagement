@@ -216,6 +216,16 @@ export const routes: Routes = [
         },
       },
       {
+        path: 'password-reset-requests',
+        loadComponent: () =>
+          import('./features/church-admin/password-reset-requests/password-reset-requests')
+            .then((m) => m.PasswordResetRequests),
+        data: {
+          title: 'Password Reset Requests',
+          description: 'Approve member password reset requests.',
+        },
+      },
+      {
         path: 'staff',
         loadComponent: () =>
           import('./features/church-admin/staff/staff')

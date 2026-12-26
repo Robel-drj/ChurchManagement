@@ -2,9 +2,11 @@ import { Router } from "express";
 import rateLimit from "express-rate-limit";
 
 import * as controller from "./password-reset.controller.js";
+import * as requestsController from "./password-reset-requests.controller.js";
 import {
   forgotPasswordSchema,
   resetPasswordSchema,
+  passwordResetRequestSchema,
 } from "./password-reset.validation.js";
 
 const router = Router();
@@ -63,6 +65,15 @@ router.post(
   resetLimiter,
   validate(resetPasswordSchema),
   controller.resetPassword
+);
+
+// Stage 2: cannot-access-email request to the church office.
+// Generic answer, rate-limited like the email code request.
+router.post(
+  "/password-reset-requests",
+  forgotLimiter,
+  validate(passwordResetRequestSchema),
+  requestsController.createPasswordResetRequest
 );
 
 export default router;
