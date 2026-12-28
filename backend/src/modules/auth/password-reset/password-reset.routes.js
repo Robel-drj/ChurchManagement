@@ -5,6 +5,7 @@ import * as controller from "./password-reset.controller.js";
 import * as requestsController from "./password-reset-requests.controller.js";
 import {
   forgotPasswordSchema,
+  verifyPasswordResetCodeSchema,
   resetPasswordSchema,
   passwordResetRequestSchema,
 } from "./password-reset.validation.js";
@@ -58,6 +59,13 @@ router.post(
   forgotLimiter,
   validate(forgotPasswordSchema),
   controller.forgotPassword
+);
+
+router.post(
+  "/forgot-password/verify-code",
+  resetLimiter,
+  validate(verifyPasswordResetCodeSchema),
+  controller.verifyPasswordResetCode
 );
 
 router.post(

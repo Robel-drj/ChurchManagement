@@ -18,7 +18,7 @@ const {
 } = await import(
   "../../src/modules/auth/password-reset/password-reset.service.js"
 );
-const { forgotPasswordSchema, resetPasswordSchema } = await import(
+const { forgotPasswordSchema, verifyPasswordResetCodeSchema, resetPasswordSchema } = await import(
   "../../src/modules/auth/password-reset/password-reset.validation.js"
 );
 
@@ -110,9 +110,61 @@ function fakeDb(users) {
         attempts: 0,
         used_at: null,
         invalidated_at: null,
+        verification_proof_hash: null,
+        proof_expires_at: null,
+        proof_used_at: null,
       };
       state.otps.push(otp);
       return { rows: [{ id: otp.id }], rowCount: 1 };
+    }
+
+    if (
+      text.includes("SET proof_used_at = $2") &&
+      text.includes("verification_proof_hash IS NOT NULL") &&
+      text.includes("WHERE user_id = $1")
+    ) {
+      let rowCount = 0;
+      for (const otp of state.otps) {
+        if (otp.user_id === params[0] && otp.verification_proof_hash && !otp.proof_used_at) {
+          otp.proof_used_at = params[1];
+          rowCount++;
+        }
+      }
+      return { rows: [], rowCount };
+    }
+
+    if (
+      text.includes("FROM password_reset_otps o") &&
+      text.includes("verification_proof_hash IS NOT NULL")
+    ) {
+      const candidates = state.otps
+        .filter((otp) => otp.verification_proof_hash && !otp.proof_used_at && !otp.invalidated_at)
+        .map((otp) => ({
+          otp,
+          user: state.users.find((user) => user.id === otp.user_id),
+        }))
+        .filter(
+          ({ user }) =>
+            user &&
+            user.email?.toLowerCase() === params[0] &&
+            user.account_status === "active"
+        )
+        .sort((a, b) => b.otp.created_at - a.otp.created_at);
+      if (!candidates.length) return { rows: [], rowCount: 0 };
+      const { otp, user } = candidates[0];
+      return {
+        rows: [
+          {
+            otp_id: otp.id,
+            verification_proof_hash: otp.verification_proof_hash,
+            proof_expires_at: otp.proof_expires_at,
+            user_id: user.id,
+            email: user.email,
+            password_hash: user.password_hash,
+          },
+        ],
+        rowCount: 1,
+      };
     }
 
     if (text.includes("FROM password_reset_otps o")) {
@@ -161,6 +213,46 @@ function fakeDb(users) {
         return { rows: [], rowCount: 1 };
       }
       return { rows: [], rowCount: 0 };
+    }
+
+    if (text.includes("verification_proof_hash = $3")) {
+      const otp = state.otps.find((row) => row.id === params[0]);
+      if (otp) {
+        otp.used_at = params[1];
+        otp.verification_proof_hash = params[2];
+        otp.proof_expires_at = params[3];
+        otp.proof_used_at = null;
+      }
+      return { rows: [], rowCount: otp ? 1 : 0 };
+    }
+
+    if (
+      text.includes("proof_used_at = COALESCE") &&
+      text.includes("id <> $3")
+    ) {
+      let rowCount = 0;
+      for (const otp of state.otps) {
+        if (
+          otp.user_id === params[0] &&
+          otp.id !== params[2] &&
+          !otp.invalidated_at &&
+          (!otp.used_at || otp.verification_proof_hash)
+        ) {
+          otp.invalidated_at = params[1];
+          otp.proof_used_at = otp.proof_used_at || params[1];
+          rowCount++;
+        }
+      }
+      return { rows: [], rowCount };
+    }
+
+    if (
+      text.includes("SET proof_used_at = $2") &&
+      text.includes("WHERE id = $1")
+    ) {
+      const otp = state.otps.find((row) => row.id === params[0]);
+      if (otp) otp.proof_used_at = params[1];
+      return { rows: [], rowCount: otp ? 1 : 0 };
     }
 
     if (text.includes("SET used_at = $2")) {
@@ -240,6 +332,7 @@ function setup({ codes = ["483920"], env = ENV, sendEmail } = {}) {
   const logErrors = [];
   let clock = new Date(START);
   let codeIndex = 0;
+  let proofIndex = 0;
   const service = createPasswordResetService({
     db,
     env,
@@ -249,6 +342,7 @@ function setup({ codes = ["483920"], env = ENV, sendEmail } = {}) {
         sent.push(message);
       }),
     generateCode: () => codes[Math.min(codeIndex++, codes.length - 1)],
+    generateProof: () => `proof-${++proofIndex}-secret-value`,
     hashPassword: async (password) => `hash:${password}`,
     comparePassword: async (password, hash) => hash === `hash:${password}`,
     now: () => new Date(clock),
@@ -728,4 +822,176 @@ test("only church_admin passes requireChurchAdmin; secretary denied", async () =
   for (const roles of [["secretary"], ["money_collector"], ["content_creator"], ["member"], [], undefined]) {
     assert.deepEqual(run(roles), { status: 403, nextCalled: false });
   }
+});
+
+test("auto-verify: correct code consumed, proof resets once, sessions revoked", async () => {
+  const { db, service } = setup();
+  await service.requestPasswordReset({ email: "abebe@example.com" });
+
+  const verified = await service.verifyPasswordResetCode({
+    email: "abebe@example.com",
+    code: "483920",
+  });
+  assert.ok(verified.verificationProof);
+  assert.equal(verified.expiresInMinutes, 15);
+  assert.ok(db.state.otps[0].used_at);
+  // Only the proof hash is stored, never the plain proof.
+  assert.notEqual(
+    db.state.otps[0].verification_proof_hash,
+    verified.verificationProof
+  );
+
+  // The consumed code cannot verify again.
+  await assert.rejects(
+    service.verifyPasswordResetCode({
+      email: "abebe@example.com",
+      code: "483920",
+    }),
+    /invalid or expired/
+  );
+
+  await service.resetPassword({
+    email: "abebe@example.com",
+    verificationProof: verified.verificationProof,
+    newPassword: "brand-new-password",
+  });
+  assert.equal(db.state.users[0].password_hash, "hash:brand-new-password");
+  assert.ok(db.state.sessions.every((session) => session.revoked_at));
+
+  // Proof is one-time.
+  await assert.rejects(
+    service.resetPassword({
+      email: "abebe@example.com",
+      verificationProof: verified.verificationProof,
+      newPassword: "another-password",
+    }),
+    /Verification expired/
+  );
+});
+
+test("auto-verify: wrong code counts attempt, unknown email same answer", async () => {
+  const { db, service } = setup();
+  await service.requestPasswordReset({ email: "abebe@example.com" });
+
+  await assert.rejects(
+    service.verifyPasswordResetCode({
+      email: "abebe@example.com",
+      code: "000000",
+    }),
+    /invalid or expired/
+  );
+  assert.equal(db.state.otps[0].attempts, 1);
+  assert.equal(db.state.otps[0].verification_proof_hash, null);
+
+  await assert.rejects(
+    service.verifyPasswordResetCode({
+      email: "nobody@example.com",
+      code: "483920",
+    }),
+    /invalid or expired/
+  );
+});
+
+test("auto-verify: expired code and expired proof are rejected", async () => {
+  const { service, advance } = setup();
+  await service.requestPasswordReset({ email: "abebe@example.com" });
+  advance(11 * 60 * 1000);
+  await assert.rejects(
+    service.verifyPasswordResetCode({
+      email: "abebe@example.com",
+      code: "483920",
+    }),
+    /invalid or expired/
+  );
+
+  const second = setup();
+  await second.service.requestPasswordReset({ email: "abebe@example.com" });
+  const verified = await second.service.verifyPasswordResetCode({
+    email: "abebe@example.com",
+    code: "483920",
+  });
+  second.advance(16 * 60 * 1000);
+  await assert.rejects(
+    second.service.resetPassword({
+      email: "abebe@example.com",
+      verificationProof: verified.verificationProof,
+      newPassword: "brand-new-password",
+    }),
+    /Verification expired/
+  );
+});
+
+test("auto-verify: resend invalidates old proof; same password keeps proof", async () => {
+  const { service, advance } = setup({ codes: ["111111", "222222"] });
+  await service.requestPasswordReset({ email: "abebe@example.com" });
+  const verified = await service.verifyPasswordResetCode({
+    email: "abebe@example.com",
+    code: "111111",
+  });
+
+  // Same-as-current is rejected but the proof stays usable.
+  await assert.rejects(
+    service.resetPassword({
+      email: "abebe@example.com",
+      verificationProof: verified.verificationProof,
+      newPassword: "old-password",
+    }),
+    /different from your current/
+  );
+
+  advance(61 * 1000);
+  await service.requestPasswordReset({ email: "abebe@example.com" });
+  await assert.rejects(
+    service.resetPassword({
+      email: "abebe@example.com",
+      verificationProof: verified.verificationProof,
+      newPassword: "brand-new-password",
+    }),
+    /Verification expired/
+  );
+
+  // The new code verifies and resets normally.
+  const reverified = await service.verifyPasswordResetCode({
+    email: "abebe@example.com",
+    code: "222222",
+  });
+  await service.resetPassword({
+    email: "abebe@example.com",
+    verificationProof: reverified.verificationProof,
+    newPassword: "brand-new-password",
+  });
+});
+
+test("auto-verify validation: verify schema and exactly one reset proof/code", () => {
+  assert.equal(
+    verifyPasswordResetCodeSchema.safeParse({
+      email: "abebe@example.com",
+      code: "123456",
+    }).success,
+    true
+  );
+  assert.equal(
+    resetPasswordSchema.safeParse({
+      email: "abebe@example.com",
+      verificationProof: "proof-value-long-enough",
+      newPassword: "new-password",
+    }).success,
+    true
+  );
+  assert.equal(
+    resetPasswordSchema.safeParse({
+      email: "abebe@example.com",
+      code: "123456",
+      verificationProof: "proof-value-long-enough",
+      newPassword: "new-password",
+    }).success,
+    false
+  );
+  assert.equal(
+    resetPasswordSchema.safeParse({
+      email: "abebe@example.com",
+      newPassword: "new-password",
+    }).success,
+    false
+  );
 });

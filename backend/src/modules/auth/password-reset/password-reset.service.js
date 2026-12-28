@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 
 import bcrypt from "bcrypt";
 
@@ -36,6 +36,16 @@ export function hashPasswordResetCode(hashSecret, userId, email, code) {
   return createHmac("sha256", hashSecret)
     .update(
       `password-reset-otp:${userId}:${normalizeOtpEmail(email)}:${code}`
+    )
+    .digest("hex");
+}
+
+export const VERIFICATION_PROOF_TTL_MINUTES = 15;
+
+export function hashPasswordResetProof(hashSecret, userId, email, proof) {
+  return createHmac("sha256", hashSecret)
+    .update(
+      `password-reset-proof:${userId}:${normalizeOtpEmail(email)}:${proof}`
     )
     .digest("hex");
 }
@@ -157,6 +167,7 @@ export function createPasswordResetService({
   env = process.env,
   sendEmail = sendPasswordResetEmail,
   generateCode = generateOtpCode,
+  generateProof = () => randomBytes(32).toString("base64url"),
   hashPassword = (password) => bcrypt.hash(password, BCRYPT_ROUNDS),
   comparePassword = (password, hash) => bcrypt.compare(password, hash),
   now = () => new Date(),
@@ -223,7 +234,16 @@ export function createPasswordResetService({
       currentTime.getTime() + ttlMinutes * 60 * 1000
     );
 
-    // A new code invalidates every earlier unused code.
+    // A new code invalidates every earlier unused code and any
+    // verification proof issued from an earlier code.
+    await db.query(
+      `UPDATE password_reset_otps
+          SET proof_used_at = $2
+        WHERE user_id = $1
+          AND verification_proof_hash IS NOT NULL
+          AND proof_used_at IS NULL`,
+      [user.id, currentTime]
+    );
     await db.query(
       `UPDATE password_reset_otps
           SET invalidated_at = $2
@@ -275,7 +295,145 @@ export function createPasswordResetService({
     return generic;
   }
 
-  async function resetPassword({ email, code, newPassword }) {
+  async function verifyPasswordResetCode({ email, code }) {
+    if (!isPasswordResetEnabled(env)) {
+      throw resetError(
+        "Password reset is not available right now. Ask your church administrator.",
+        503
+      );
+    }
+
+    const normalizedEmail = normalizeOtpEmail(email);
+    const client = await db.connect();
+
+    try {
+      await client.query("BEGIN");
+
+      const { rows } = await client.query(
+        `SELECT o.id AS otp_id,
+                o.code_hash,
+                o.expires_at,
+                o.attempts,
+                o.max_attempts,
+                u.id AS user_id,
+                u.email
+           FROM password_reset_otps o
+           JOIN users u ON u.id = o.user_id
+          WHERE LOWER(u.email) = $1
+            AND u.account_status = 'active'
+            AND o.used_at IS NULL
+            AND o.invalidated_at IS NULL
+          ORDER BY o.created_at DESC
+          LIMIT 1
+          FOR UPDATE OF o`,
+        [normalizedEmail]
+      );
+      const row = rows[0];
+      const currentTime = now();
+
+      // Same answer for unknown email, no live code, and wrong code:
+      // the verify step must not reveal whether an account exists.
+      if (!row) {
+        throw resetError(
+          "That code is invalid or expired. Request a new code."
+        );
+      }
+
+      if (new Date(row.expires_at).getTime() <= currentTime.getTime()) {
+        await client.query(
+          `UPDATE password_reset_otps
+              SET invalidated_at = $2
+            WHERE id = $1`,
+          [row.otp_id, currentTime]
+        );
+        await client.query("COMMIT");
+        throw resetError(
+          "That code is invalid or expired. Request a new code."
+        );
+      }
+
+      if (row.attempts >= row.max_attempts) {
+        throw resetError("Too many wrong tries. Request a new code.");
+      }
+
+      const expectedHash = hashPasswordResetCode(
+        config.hashSecret,
+        row.user_id,
+        row.email,
+        code
+      );
+
+      if (!timingSafeHexEqual(expectedHash, row.code_hash)) {
+        await client.query(
+          `UPDATE password_reset_otps
+              SET attempts = attempts + 1
+            WHERE id = $1`,
+          [row.otp_id]
+        );
+        await client.query("COMMIT");
+        throw resetError(
+          "That code is invalid or expired. Request a new code."
+        );
+      }
+
+      // Correct code: consume it and issue a short-lived proof.
+      // Only the proof HMAC hash is stored, bound to this user and
+      // registered email. The app shows the new-password form only
+      // after this step succeeds, like the invitation OTP flow.
+      const verificationProof = generateProof();
+      const proofHash = hashPasswordResetProof(
+        config.hashSecret,
+        row.user_id,
+        row.email,
+        verificationProof
+      );
+      const proofExpiresAt = new Date(
+        currentTime.getTime() + VERIFICATION_PROOF_TTL_MINUTES * 60 * 1000
+      );
+
+      await client.query(
+        `UPDATE password_reset_otps
+            SET used_at = $2,
+                verification_proof_hash = $3,
+                proof_expires_at = $4,
+                proof_used_at = NULL
+          WHERE id = $1`,
+        [row.otp_id, currentTime, proofHash, proofExpiresAt]
+      );
+
+      await client.query(
+        `UPDATE password_reset_otps
+            SET invalidated_at = $2,
+                proof_used_at = COALESCE(proof_used_at, $2)
+          WHERE user_id = $1
+            AND id <> $3
+            AND invalidated_at IS NULL
+            AND (used_at IS NULL OR verification_proof_hash IS NOT NULL)`,
+        [row.user_id, currentTime, row.otp_id]
+      );
+
+      await client.query("COMMIT");
+      return {
+        message: "Code verified. Choose your new password.",
+        verificationProof,
+        expiresInMinutes: VERIFICATION_PROOF_TTL_MINUTES,
+      };
+    } catch (error) {
+      try {
+        await client.query("ROLLBACK");
+      } catch {
+        // Transaction already finished.
+      }
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async function resetPassword({ email, code, verificationProof, newPassword }) {
+    if (verificationProof) {
+      return resetPasswordWithProof({ email, verificationProof, newPassword });
+    }
     if (!isPasswordResetEnabled(env)) {
       throw resetError(
         "Password reset is not available right now. Ask your church administrator.",
@@ -416,10 +574,137 @@ export function createPasswordResetService({
     }
   }
 
-  return { requestPasswordReset, resetPassword };
+  async function resetPasswordWithProof({ email, verificationProof, newPassword }) {
+    if (!isPasswordResetEnabled(env)) {
+      throw resetError(
+        "Password reset is not available right now. Ask your church administrator.",
+        503
+      );
+    }
+
+    const normalizedEmail = normalizeOtpEmail(email);
+    const client = await db.connect();
+
+    try {
+      await client.query("BEGIN");
+
+      const { rows } = await client.query(
+        `SELECT o.id AS otp_id,
+                o.verification_proof_hash,
+                o.proof_expires_at,
+                u.id AS user_id,
+                u.email,
+                u.password_hash
+           FROM password_reset_otps o
+           JOIN users u ON u.id = o.user_id
+          WHERE LOWER(u.email) = $1
+            AND u.account_status = 'active'
+            AND o.verification_proof_hash IS NOT NULL
+            AND o.proof_used_at IS NULL
+            AND o.invalidated_at IS NULL
+          ORDER BY o.created_at DESC
+          LIMIT 1
+          FOR UPDATE OF o`,
+        [normalizedEmail]
+      );
+      const row = rows[0];
+      const currentTime = now();
+
+      if (!row) {
+        throw resetError(
+          "Verification expired. Request a new code."
+        );
+      }
+
+      if (new Date(row.proof_expires_at).getTime() <= currentTime.getTime()) {
+        await client.query(
+          `UPDATE password_reset_otps
+              SET proof_used_at = $2
+            WHERE id = $1`,
+          [row.otp_id, currentTime]
+        );
+        await client.query("COMMIT");
+        throw resetError(
+          "Verification expired. Request a new code."
+        );
+      }
+
+      const expectedHash = hashPasswordResetProof(
+        config.hashSecret,
+        row.user_id,
+        row.email,
+        verificationProof
+      );
+
+      if (!timingSafeHexEqual(expectedHash, row.verification_proof_hash)) {
+        throw resetError(
+          "Verification expired. Request a new code."
+        );
+      }
+
+      // Same-as-current keeps the proof usable so the member can
+      // simply choose a different password.
+      if (await comparePassword(newPassword, row.password_hash)) {
+        throw resetError(
+          "Choose a password different from your current password."
+        );
+      }
+
+      const passwordHash = await hashPassword(newPassword);
+
+      await client.query(
+        `UPDATE users
+            SET password_hash = $1
+          WHERE id = $2
+            AND account_status = 'active'`,
+        [passwordHash, row.user_id]
+      );
+
+      await client.query(
+        `UPDATE password_reset_otps
+            SET proof_used_at = $2
+          WHERE id = $1`,
+        [row.otp_id, currentTime]
+      );
+
+      await client.query(
+        `UPDATE password_reset_otps
+            SET invalidated_at = $2,
+                proof_used_at = COALESCE(proof_used_at, $2)
+          WHERE user_id = $1
+            AND id <> $3
+            AND invalidated_at IS NULL
+            AND (used_at IS NULL OR verification_proof_hash IS NOT NULL)`,
+        [row.user_id, currentTime, row.otp_id]
+      );
+
+      await client.query(
+        `UPDATE auth_sessions
+            SET revoked_at = $2
+          WHERE user_id = $1
+            AND revoked_at IS NULL`,
+        [row.user_id, currentTime]
+      );
+
+      await client.query("COMMIT");
+      return { message: "Password reset successful. Sign in with your new password." };
+    } catch (error) {
+      try {
+        await client.query("ROLLBACK");
+      } catch {
+        // Transaction already finished.
+      }
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  return { requestPasswordReset, verifyPasswordResetCode, resetPassword };
 }
 
 const defaultService = createPasswordResetService();
 
 export const requestPasswordReset = defaultService.requestPasswordReset;
+export const verifyPasswordResetCode = defaultService.verifyPasswordResetCode;
 export const resetPassword = defaultService.resetPassword;

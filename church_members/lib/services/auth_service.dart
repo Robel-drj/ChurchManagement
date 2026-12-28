@@ -69,16 +69,38 @@ Future<void> changePassword({
     );
   }
 
-  Future<void> resetPassword({
+  /// Auto-verify step, like the invitation OTP: the sixth digit
+  /// verifies the code immediately. A correct code is consumed and
+  /// the backend returns a short-lived verification proof; only
+  /// then does the app show the new-password form.
+  Future<String> verifyPasswordResetCode({
     required String email,
     required String code,
+  }) async {
+    final response = await apiClient.post(
+      '/auth/forgot-password/verify-code',
+      data: {'email': email.trim(), 'code': code.trim()},
+    );
+    final data = _responseData(response, 'verification');
+    final proof = data['verificationProof']?.toString();
+    if (proof == null || proof.isEmpty) {
+      throw ApiException(
+        message: 'The server returned incomplete verification information.',
+      );
+    }
+    return proof;
+  }
+
+  Future<void> resetPassword({
+    required String email,
+    required String verificationProof,
     required String newPassword,
   }) async {
     await apiClient.post(
       '/auth/reset-password',
       data: {
         'email': email.trim(),
-        'code': code.trim(),
+        'verificationProof': verificationProof,
         'newPassword': newPassword,
       },
     );

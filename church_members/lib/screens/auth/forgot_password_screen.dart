@@ -33,6 +33,8 @@ class ForgotPasswordScreen extends StatefulWidget {
 
 enum _ForgotStep { choose, email, code, askAdmin }
 
+enum _CodeState { none, verifying, success, error }
+
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _emailFormKey = GlobalKey<FormState>();
   final _askAdminFormKey = GlobalKey<FormState>();
@@ -52,6 +54,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   _ForgotStep _step = _ForgotStep.choose;
   bool _loading = false;
+  // Auto-verify (like invitation OTP): the new-password form stays
+  // hidden until the sixth digit verifies and the backend returns
+  // a verification proof.
+  _CodeState _codeState = _CodeState.none;
+  String? _verificationProof;
+  String? _codeError;
+  String _lastAttemptedCode = '';
   bool _obscureNewPassword = true;
   bool _obscureConfirmPassword = true;
 
@@ -82,8 +91,25 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     );
   }
 
+  void _resetCodeUi() {
+    _verificationProof = null;
+    _codeState = _CodeState.none;
+    _codeError = null;
+    _lastAttemptedCode = '';
+    for (final controller in _codeControllers) {
+      controller.clear();
+    }
+    _newPasswordController.clear();
+    _confirmPasswordController.clear();
+  }
+
   Future<void> _sendCode() async {
-    if (!_emailFormKey.currentState!.validate()) return;
+    // On resend the email form is not on screen; only validate it
+    // on the email step.
+    if (_step == _ForgotStep.email &&
+        !_emailFormKey.currentState!.validate()) {
+      return;
+    }
 
     setState(() => _loading = true);
     try {
@@ -91,7 +117,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         email: _emailController.text,
       );
       if (!mounted) return;
-      setState(() => _step = _ForgotStep.code);
+      setState(() {
+        _resetCodeUi();
+        _step = _ForgotStep.code;
+      });
       _showMessage(tr('auth.codeSent'));
     } on ApiException catch (error) {
       if (!mounted) return;
@@ -104,18 +133,88 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     }
   }
 
-  Future<void> _resetPassword() async {
-    if (_code.length != 6) {
-      _showMessage(tr('auth.codeRequired'), error: true);
-      return;
+  void _onCodeChanged(int index, String value) {
+    final digits = value.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.length > 1) {
+      // Paste / autofill: spread the digits across the boxes.
+      for (var i = 0; i < 6; i++) {
+        final pos = index + i;
+        if (pos > 5) break;
+        _codeControllers[pos].text =
+            i < digits.length ? digits[i] : '';
+      }
+      final next = index + digits.length;
+      _codeFocusNodes[next > 5 ? 5 : next].requestFocus();
+    } else {
+      if (digits.isNotEmpty && index < 5) {
+        _codeFocusNodes[index + 1].requestFocus();
+      } else if (digits.isEmpty && index > 0) {
+        _codeFocusNodes[index - 1].requestFocus();
+      }
     }
+
+    // Editing clears the red state; completing a changed code
+    // verifies again automatically.
+    if (_codeState == _CodeState.error) {
+      setState(() {
+        _codeState = _CodeState.none;
+        _codeError = null;
+      });
+    }
+    if (_code.length == 6 && _code != _lastAttemptedCode) {
+      _verifyCode();
+    }
+  }
+
+  Future<void> _verifyCode() async {
+    final code = _code;
+    if (code.length != 6 || _codeState == _CodeState.verifying) return;
+    _lastAttemptedCode = code;
+    setState(() {
+      _codeState = _CodeState.verifying;
+      _codeError = null;
+    });
+    try {
+      final proof = await widget.authService.verifyPasswordResetCode(
+        email: _emailController.text,
+        code: code,
+      );
+      if (!mounted || _code != code) return;
+      setState(() {
+        _verificationProof = proof;
+        _codeState = _CodeState.success;
+      });
+      FocusScope.of(context).unfocus();
+    } on ApiException catch (error) {
+      if (!mounted || _code != code) return;
+      setState(() {
+        _codeState = _CodeState.error;
+        _codeError = error.message.contains('Too many')
+            ? tr('auth.codeTooManyTries')
+            : tr('auth.codeInvalid');
+      });
+    } catch (_) {
+      if (!mounted || _code != code) return;
+      setState(() {
+        _codeState = _CodeState.error;
+        _codeError = tr('auth.resetFailed');
+        // Network failure is not a wrong code: allow retry by
+        // editing, or completing the same code again.
+        _lastAttemptedCode = '';
+      });
+    }
+  }
+
+  Future<void> _resetPassword() async {
+    final proof = _verificationProof;
+    if (proof == null) return;
     if (!_codeFormKey.currentState!.validate()) return;
 
     setState(() => _loading = true);
     try {
       await widget.authService.resetPassword(
         email: _emailController.text,
-        code: _code,
+        verificationProof: proof,
         newPassword: _newPasswordController.text,
       );
       if (!mounted) return;
@@ -123,7 +222,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       Navigator.of(context).pop();
     } on ApiException catch (error) {
       if (!mounted) return;
-      _showMessage(error.message, error: true);
+      if (error.message.contains('Verification expired')) {
+        // Proof died: hide the form again and ask for a new code.
+        setState(_resetCodeUi);
+        _showMessage(tr('auth.codeInvalid'), error: true);
+      } else {
+        _showMessage(error.message, error: true);
+      }
     } catch (_) {
       if (!mounted) return;
       _showMessage(tr('auth.resetFailed'), error: true);
@@ -327,9 +432,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   child: TextFormField(
                     controller: _codeControllers[index],
                     focusNode: _codeFocusNodes[index],
+                    enabled: _codeState != _CodeState.verifying &&
+                        _verificationProof == null,
                     keyboardType: TextInputType.number,
                     textAlign: TextAlign.center,
-                    maxLength: 1,
+                    maxLength: 6,
                     style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
@@ -337,21 +444,71 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     inputFormatters: [
                       FilteringTextInputFormatter.digitsOnly,
                     ],
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       counterText: '',
-                      contentPadding: EdgeInsets.symmetric(vertical: 14),
+                      contentPadding:
+                          const EdgeInsets.symmetric(vertical: 14),
+                      filled: _codeState == _CodeState.success ||
+                          _codeState == _CodeState.error,
+                      fillColor: _codeState == _CodeState.success
+                          ? AppColors.success.withValues(alpha: 0.12)
+                          : AppColors.error.withValues(alpha: 0.10),
+                      enabledBorder: _codeBorder(),
+                      focusedBorder: _codeBorder(width: 2),
+                      disabledBorder: _codeBorder(),
                     ),
-                    onChanged: (value) {
-                      if (value.isNotEmpty && index < 5) {
-                        _codeFocusNodes[index + 1].requestFocus();
-                      } else if (value.isEmpty && index > 0) {
-                        _codeFocusNodes[index - 1].requestFocus();
-                      }
-                    },
+                    onChanged: (value) => _onCodeChanged(index, value),
                   ),
                 ),
             ],
           ),
+          if (_codeState == _CodeState.verifying) ...[
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  tr('auth.codeVerifying'),
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (_codeState == _CodeState.error && _codeError != null) ...[
+            const SizedBox(height: 14),
+            Text(
+              _codeError!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.error,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+          if (_codeState == _CodeState.success) ...[
+            const SizedBox(height: 14),
+            Text(
+              tr('auth.codeVerified'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.success,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+          // The new-password form opens only after verification.
+          if (_verificationProof != null) ...[
           const SizedBox(height: 20),
           AppTextField(
             label: tr('auth.newPassword'),
@@ -411,6 +568,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             loading: _loading,
             onPressed: _resetPassword,
           ),
+          ],
           const SizedBox(height: 8),
           TextButton(
             onPressed: _loading ? null : _sendCode,
@@ -418,6 +576,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  OutlineInputBorder _codeBorder({double width = 1.4}) {
+    final color = switch (_codeState) {
+      _CodeState.success => AppColors.success,
+      _CodeState.error => AppColors.error,
+      _ => AppColors.border,
+    };
+    return OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: color, width: width),
     );
   }
 

@@ -17,6 +17,23 @@ export async function forgotPassword(req, res, next) {
   }
 }
 
+export async function verifyPasswordResetCode(req, res, next) {
+  try {
+    const result = await passwordResetService.verifyPasswordResetCode(req.body);
+
+    return res.status(200).json({
+      success: true,
+      message: result.message,
+      data: {
+        verificationProof: result.verificationProof,
+        expiresInMinutes: result.expiresInMinutes,
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 export async function resetPassword(req, res, next) {
   try {
     const result = await passwordResetService.resetPassword(req.body);
